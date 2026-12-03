@@ -1,180 +1,140 @@
 package network.lynx.app;
 
-import static android.content.Context.MODE_PRIVATE;
-
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
-import android.media.MediaPlayer;
+import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.Toast;
 
-import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
-
-import java.util.Random;
-
+/**
+ * Swiss-minimalist reward wheel. Draws N equal segments with labels and a top
+ * pointer, and animates to a chosen segment. Purely visual; reward logic lives
+ * in DailySpinManager (shown via DailySpinBottomSheet). No monetary/chance-for-cash
+ * concepts — rewards are LYX.
+ */
 public class SpinWheelView extends View {
 
-    private Paint paint, textPaint, centerPaint;
-    private int[] colors = {
-            Color.parseColor("#F94144"),
-            Color.parseColor("#F3722C"),
-            Color.parseColor("#F9C74F"),
-            Color.parseColor("#90BE6D"),
-            Color.parseColor("#43AA8B"),
-            Color.parseColor("#577590")
-    };
+    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF arc = new RectF();
 
-    private String[] labels = {"10 Coins", "50 Coins", "Try Again", "100 Coins", "5 Coins", "Better Luck"};
-    private float angle = 0;
-    private boolean spinning = false;
-    private MediaPlayer spinSound;
-    private DatabaseReference databaseReference;
-    private FirebaseAuth auth;
-    private SharedPreferences sharedPreferences;
-    private FirebaseUser currentUser;
+    private String[] labels = new String[0];
+    private int colorA;
+    private int colorB;
+    private int borderColor;
+    private int textColor;
+    private float rotation = 0f;
 
-    public SpinWheelView(Context context, AttributeSet attrs) {
-        super(context, attrs);
+    public SpinWheelView(Context context) { super(context); init(context); }
+    public SpinWheelView(Context context, AttributeSet attrs) { super(context, attrs); init(context); }
 
-        paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        textPaint.setColor(Color.WHITE);
-        textPaint.setTextSize(33);
+    private void init(Context c) {
+        colorA = ContextCompat.getColor(c, R.color.colorPrimary);
+        colorB = ContextCompat.getColor(c, R.color.surfaceVariant);
+        borderColor = ContextCompat.getColor(c, R.color.borderColor);
+        textColor = ContextCompat.getColor(c, R.color.white);
+        borderPaint.setStyle(Paint.Style.STROKE);
+        borderPaint.setStrokeWidth(dp(c, 1.5f));
+        borderPaint.setColor(borderColor);
+        textPaint.setColor(textColor);
         textPaint.setTextAlign(Paint.Align.CENTER);
-
-        centerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        centerPaint.setColor(Color.parseColor("#1E2237")); // Matches your background
-
-        spinSound = MediaPlayer.create(context, R.raw.spin); // Add spin.mp3 in res/raw
+        textPaint.setFakeBoldText(true);
+        textPaint.setTextSize(dp(c, 12));
     }
+
+    private float dp(Context c, float v) { return v * c.getResources().getDisplayMetrics().density; }
+
+    public void setLabels(String[] labels) {
+        this.labels = labels != null ? labels : new String[0];
+        invalidate();
+    }
+
+    private int count() { return labels.length > 0 ? labels.length : 8; }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        int w = getWidth(), h = getHeight();
-        float radius = Math.min(w, h) / 2 - 20;
-        float centerX = w / 2f, centerY = h / 2f;
-        float sweepAngle = 360f / labels.length;
+        if (getWidth() <= 0 || getHeight() <= 0) return;
+        int n = count();
+        float cx = getWidth() / 2f, cy = getHeight() / 2f;
+        float radius = Math.min(getWidth(), getHeight()) / 2f - dp(getContext(), 4);
+        if (radius <= 0f) return;
+        arc.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        float sweep = 360f / n;
 
-        canvas.save();
-        canvas.rotate(angle, centerX, centerY);
-        for (int i = 0; i < labels.length; i++) {
-            paint.setColor(colors[i]);
-            canvas.drawArc(centerX - radius, centerY - radius, centerX + radius, centerY + radius,
-                    i * sweepAngle, sweepAngle, true, paint);
+        for (int i = 0; i < n; i++) {
+            float start = rotation + i * sweep;
+            fillPaint.setColor(i % 2 == 0 ? colorA : colorB);
+            canvas.drawArc(arc, start, sweep, true, fillPaint);
+            canvas.drawArc(arc, start, sweep, true, borderPaint);
 
-            float textAngle = (i + 0.5f) * sweepAngle;
-            float textX = (float) (centerX + radius / 1.5 * Math.cos(Math.toRadians(textAngle)));
-            float textY = (float) (centerY + radius / 1.5 * Math.sin(Math.toRadians(textAngle)));
+            float mid = (float) Math.toRadians(start + sweep / 2f);
+            float lx = cx + (radius * 0.62f) * (float) Math.cos(mid);
+            float ly = cy + (radius * 0.62f) * (float) Math.sin(mid);
             canvas.save();
-            canvas.rotate(textAngle, textX, textY);
-            canvas.drawText(labels[i], textX, textY, textPaint);
+            canvas.rotate(start + sweep / 2f + 90f, lx, ly);
+            String label = i < labels.length ? labels[i] : "";
+            // Contrast text on the coral (even) segments vs neutral (odd).
+            textPaint.setColor(i % 2 == 0 ? textColor : ContextCompat.getColor(getContext(), R.color.textPrimary));
+            canvas.drawText(label, lx, ly + dp(getContext(), 4), textPaint);
             canvas.restore();
         }
-        canvas.restore();
 
-        // Center Circle
-        float centerRadius = radius / 3;
-        canvas.drawCircle(centerX, centerY, centerRadius, centerPaint);
-
-        // White dot in center
-        Paint smallCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        smallCirclePaint.setColor(Color.WHITE);
-        canvas.drawCircle(centerX, centerY, 25, smallCirclePaint);
+        // Center hub
+        fillPaint.setColor(ContextCompat.getColor(getContext(), R.color.cardBackground));
+        canvas.drawCircle(cx, cy, radius * 0.16f, fillPaint);
+        canvas.drawCircle(cx, cy, radius * 0.16f, borderPaint);
     }
 
-    public void spin() {
-        if (spinning) return;
+    /**
+     * Animate so the center of segment {@code index} lands under the top pointer.
+     */
+    private ValueAnimator spinAnimator;
 
-        if (spinSound != null) spinSound.start();
-
-        spinning = true;
-        float sweep = 360f / labels.length;
-
-        float randomAngle = new Random().nextFloat() * 360;
-        float targetAngle = 360 * 5 + randomAngle; // 5 full rotations + random stop
-        ValueAnimator animator = ValueAnimator.ofFloat(angle, angle + targetAngle);
-        animator.setDuration(4000);
-        animator.setInterpolator(new DecelerateInterpolator());
-
-        animator.addUpdateListener(animation -> {
-            angle = (float) animation.getAnimatedValue() % 360;
-            invalidate();
-        });
-
-        animator.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                spinning = false;
-
-                float adjustedAngle = (360 - angle + 270) % 360;
-
-                int landedIndex = (int) (adjustedAngle / sweep);
-                String reward = labels[landedIndex];
-
-                ToastUtils.showInfo(getContext(), "You won: " + reward);
-
-                sharedPreferences = getContext().getSharedPreferences("userData", MODE_PRIVATE);
-                auth = FirebaseAuth.getInstance();
-                currentUser = auth.getCurrentUser();
-                String userId = sharedPreferences.getString("userid", null);
-
-                if (currentUser != null && userId != null && !userId.isEmpty()) {
-                    databaseReference = FirebaseDatabase.getInstance().getReference("users").child(userId);
-
-                    int coinsWon = 0;
-                    if (reward.equals("10 Coins")) coinsWon = 10;
-                    else if (reward.equals("50 Coins")) coinsWon = 50;
-                    else if (reward.equals("100 Coins")) coinsWon = 100;
-                    else if (reward.equals("5 Coins")) coinsWon = 5;
-
-                    if (coinsWon > 0) {
-                        int finalCoinsWon = coinsWon;
-                        databaseReference.child("totalcoins").addListenerForSingleValueEvent(new ValueEventListener() {
-                            @Override
-                            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                Double currentCoins = snapshot.getValue(Double.class);
-                                if (currentCoins == null) currentCoins = 0.0;
-                                Double updatedCoins = currentCoins + finalCoinsWon;
-
-                                databaseReference.child("totalcoins").setValue(updatedCoins)
-                                        .addOnSuccessListener(aVoid -> {
-                                            ToastUtils.showInfo(getContext(), "+ " + finalCoinsWon + " Coins!");
-                                        })
-                                        .addOnFailureListener(e -> {
-                                            ToastUtils.showInfo(getContext(), "Failed to update coins");
-                                        });
-                            }
-
-                            @Override
-                            public void onCancelled(@NonNull DatabaseError error) {
-                                ToastUtils.showInfo(getContext(), "Error: " + error.getMessage());
-                            }
-                        });
-                    }
-                } else {
-                    ToastUtils.showInfo(getContext(), "User not logged in");
-                }
+    public void spinTo(final int index, long durationMs, final Runnable onEnd) {
+        if (spinAnimator != null) {
+            spinAnimator.cancel();
+        }
+        int n = count();
+        float sweep = 360f / n;
+        float current = rotation;
+        // Normalize current into [0,360)
+        float base = current % 360f;
+        // Desired final rotation so segment mid aligns to top (-90°).
+        float desired = -90f - (index * sweep + sweep / 2f);
+        // Add 5 full turns and ensure forward motion.
+        float target = current + (360f * 5) + ((desired - (current % 360f)) + 360f) % 360f;
+        ValueAnimator anim = ValueAnimator.ofFloat(current, target);
+        spinAnimator = anim;
+        anim.setDuration(durationMs);
+        anim.setInterpolator(new DecelerateInterpolator(1.6f));
+        anim.addUpdateListener(a -> { rotation = (float) a.getAnimatedValue(); invalidate(); });
+        anim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                rotation = desired % 360f;
+                invalidate();
+                if (onEnd != null) onEnd.run();
             }
         });
+        anim.start();
+    }
 
-        animator.start();
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        // Previously never stored/cancelled - if the user backed out of the host Activity
+        // mid-spin, this animator kept running on the main thread's animation loop and still
+        // fired its onEnd callback (SpinActivity.doSpin()'s completion lambda) against a
+        // detached screen.
+        if (spinAnimator != null) {
+            spinAnimator.cancel();
+            spinAnimator = null;
+        }
     }
 }

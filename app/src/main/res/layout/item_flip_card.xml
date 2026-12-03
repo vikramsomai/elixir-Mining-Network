@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One Daily Flip card. Included 3x by bottom_sheet_daily_flip.xml; the include's id
+     (flipCard0..2) replaces this root id, child ids are looked up within each include. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="136dp"
+    android:layout_weight="1"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="48dp"
+    android:contentDescription="Face-down card. Double tap to watch an ad and flip it.">
+
+    <!-- Face-down side (shown first) -->
+    <LinearLayout
+        android:id="@+id/flipCardFront"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_flip_card_back"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical">
+
+        <ImageView
+            android:layout_width="@dimen/icon_lg"
+            android:layout_height="@dimen/icon_lg"
+            android:src="@drawable/ic_lynx_logo_swiss"
+            app:tint="@color/white"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.12"
+            android:text="TAP TO FLIP"
+            android:textColor="@color/white"
+            android:textSize="@dimen/text_overline"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Face-up side (revealed by the 3D flip) -->
+    <LinearLayout
+        android:id="@+id/flipCardBack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_swiss_card"
+        android:gravity="center"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/spacing_xs"
+        android:rotationY="180"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/txtFlipPrizeLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_xs"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.12"
+            android:text="YOU WON"
+            android:textColor="@color/colorPrimary"
+            android:textSize="@dimen/text_overline"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtFlipPrize"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="+20"
+            android:textColor="@color/textPrimary"
+            android:textSize="@dimen/text_headline"
+            android:textStyle="bold"
+            app:autoSizeTextType="uniform"
+            app:autoSizeMinTextSize="16sp"
+            app:autoSizeMaxTextSize="28sp"
+            tools:text="+100" />
+
+        <TextView
+            android:id="@+id/txtFlipPrizeUnit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08"
+            android:text="LYX"
+            android:textColor="@color/textSecondary"
+            android:textSize="@dimen/text_caption"
+            android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>

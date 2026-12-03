@@ -1,0 +1,140 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+
+        "mining": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "isMiningActive": { ".validate": "newData.isBoolean()" },
+          "startTime": { ".validate": "newData.isNumber()" },
+          "totalcoins": { ".validate": "newData.isNumber() && newData.val() >= 0" }
+        },
+
+        "totalcoins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+
+        "fcmToken": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+
+        "dailyActivation": {
+          ".write": "auth != null && auth.uid === $uid",
+          "lastActivation": { ".validate": "newData.isNumber()" },
+          "activationDate": { ".validate": "newData.isString()" },
+          "consecutiveDays": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "totalActivations": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "sessionExpiresAt": { ".validate": "newData.isNumber()" }
+        },
+
+        "activityLock": {
+          ".write": "auth != null && auth.uid === $uid",
+          "lastActivityTime": { ".validate": "newData.isNumber()" },
+          "isLocked": { ".validate": "newData.isBoolean()" },
+          "lockReason": { ".validate": "newData.isString()" },
+          "lockedAt": { ".validate": "newData.isNumber()" },
+          "unlockCount": { ".validate": "newData.isNumber() && newData.val() >= 0" }
+        },
+
+        "turboHour": {
+          ".write": "auth != null && auth.uid === $uid",
+          "activatedAt": { ".validate": "newData.isNumber()" },
+          "expiresAt": { ".validate": "newData.isNumber()" },
+          "cooldownUntil": { ".validate": "newData.isNumber()" },
+          "activationsToday": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" }
+        },
+
+        "activeBoosts": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
+
+        "securityCircle": {
+          ".write": "auth != null && auth.uid === $uid"
+        },
+
+        "notificationInbox": {
+          ".write": "auth != null && auth.uid === $uid",
+          "$notifId": {
+            "type": { ".validate": "newData.isString()" },
+            "read": { ".validate": "newData.isBoolean()" },
+            "receivedAt": { ".validate": "newData.isNumber()" }
+          }
+        }
+      }
+    },
+
+    "securityCircle": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "members": {
+          "$memberId": {
+            ".validate": "newData.hasChildren(['odamUserId', 'username'])"
+          }
+        }
+      }
+    },
+
+    "teams": {
+      "$teamId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+
+    "offerwallRewards": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+
+    "offerwallTransactions": {
+      ".read": false,
+      ".write": false
+    },
+
+    "pendingOfferwallRewards": {
+      "$transactionId": {
+        ".read": false,
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['transactionId', 'userId', 'provider', 'amount', 'status'])"
+      }
+    },
+
+    "offerwallSessions": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "notificationAnalytics": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "appConfig": {
+      ".read": "auth != null",
+      ".write": false
+    },
+
+    "turboHourHistory": {
+      ".read": false,
+      ".write": false
+    },
+
+    "fcmTokens": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
+

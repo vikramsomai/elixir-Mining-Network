@@ -1,159 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ============================================ -->
-    <!-- MINIMAL DARK THEME - MATCHING APP DESIGN -->
+    <!-- SWISS DESIGN - LIGHT THEME (DEFAULT)         -->
+    <!-- International Typographic Style              -->
+    <!-- Neutral palette + single accent              -->
     <!-- ============================================ -->
 
-    <!-- Primary Brand Colors -->
-    <color name="colorPrimary">#6C5CE7</color>
-    <color name="colorPrimaryDark">#5849C2</color>
-    <color name="colorPrimaryLight">#8B7EF0</color>
-    <color name="colorAccent">#2ECC71</color>
+    <!-- Single brand accent (coral) - only color used -->
+    <color name="colorPrimary">#F2542D</color>
+    <color name="colorPrimaryDark">#D9431D</color>
+    <color name="colorAccent">@color/colorPrimary</color>
+    <color name="accent">@color/colorPrimary</color>
+    <color name="primary">@color/colorPrimary</color>
 
-    <!-- Background Colors - Deep Dark Blue -->
-    <color name="backgroundColor">#131A2E</color>
-    <color name="backgroundSecondary">#1C2541</color>
-    <color name="cardBackground">#1C2541</color>
-    <color name="cardBackgroundElevated">#243154</color>
-    <color name="surfaceColor">#131A2E</color>
+    <!-- Neutral grayscale backgrounds -->
+    <color name="backgroundColor">#FFFFFF</color>
+    <color name="backgroundSecondary">#F5F5F5</color>
+    <color name="cardBackground">#FFFFFF</color>
+    <color name="cardBackgroundElevated">#FFFFFF</color>
+    <color name="surfaceColor">#FFFFFF</color>
+    <color name="surfaceVariant">#F5F5F5</color>
+    <color name="surface">@color/backgroundColor</color>
+    <color name="card_background">@color/cardBackground</color>
+    <color name="iconBackground">#F5F5F5</color>
+    <color name="colorPrimaryLight">#FF704B</color>
+    <color name="primary_dark">@color/colorPrimaryDark</color>
+    <color name="surface_variant">@color/surfaceVariant</color>
+    <color name="surface_container">@color/backgroundSecondary</color>
+    <color name="success_color">#10B981</color>
+    <color name="error_color">#EF4444</color>
+    <color name="warning_color">#F59E0B</color>
+    <color name="progress_bg">#E5E7EB</color>
 
-    <!-- Text Colors -->
-    <color name="textPrimary">#FFFFFF</color>
-    <color name="textSecondary">#A8B2D1</color>
-    <color name="textTertiary">#6B7A99</color>
-    <color name="primaryText">#FFFFFF</color>
-    <color name="secondaryText">#A8B2D1</color>
-    <color name="divider">#1F2937</color>
+    <!-- Token Tier Milestone Colors -->
+    <color name="tierBronze">#CD7F32</color>
+    <color name="tierBronzeBg">#1ACD7F32</color>
+    <color name="tierSilver">#94A3B8</color>
+    <color name="tierSilverBg">#1A94A3B8</color>
+    <color name="tierGold">#F59E0B</color>
+    <color name="tierGoldBg">#1AF59E0B</color>
+    <color name="tierPlatinum">#0284C7</color>
+    <color name="tierPlatinumBg">#1A0284C7</color>
+    <color name="tierDiamond">#9333EA</color>
+    <color name="tierDiamondBg">#1A9333EA</color>
+    <color name="tierLegend">#F2542D</color>
+    <color name="tierLegendBg">#1AF2542D</color>
 
-    <!-- Accent Colors -->
-    <color name="accent">#6C5CE7</color>
-    <color name="accentGreen">#2ECC71</color>
-    <color name="accentBlue">#3498DB</color>
-    <color name="accentPurple">#6C5CE7</color>
-    <color name="accentOrange">#F39C12</color>
-    <color name="accentCyan">#00CEC9</color>
-    <color name="accentPink">#FD79A8</color>
+    <!-- Neutral grayscale text -->
+    <color name="textPrimary">#000000</color>
+    <color name="textSecondary">#4A4A4A</color>
+    <color name="textTertiary">#8A8A8A</color>
+    <color name="primaryText">@color/textPrimary</color>
+    <color name="secondaryText">@color/textSecondary</color>
+    <color name="text_primary">@color/textPrimary</color>
+    <color name="text_secondary">@color/textSecondary</color>
+    <color name="on_surface">@color/textPrimary</color>
+    <color name="on_surface_variant">@color/textSecondary</color>
+    <color name="on_primary">#FFFFFF</color>
 
-    <!-- Gold/Premium -->
-    <color name="gold">#F1C40F</color>
-    <color name="goldDark">#D4A30B</color>
-    <color name="goldLight">#F7DC6F</color>
-    <color name="accentGold">#F1C40F</color>
-    <color name="gold_gradient_start">#F1C40F</color>
-    <color name="gold_gradient_end">#F39C12</color>
+    <!-- Borders & dividers (neutral) -->
+    <color name="borderColor">#D9D9D9</color>
+    <color name="border_color">@color/borderColor</color>
+    <color name="dividerColor">@color/borderColor</color>
+    <color name="divider">@color/borderColor</color>
+    <color name="cardStrokeColor">@color/borderColor</color>
+    <color name="outline">@color/borderColor</color>
+    <color name="outline_variant">#BFBFBF</color>
+    <color name="stroke_color">@color/borderColor</color>
 
-    <!-- Status Colors -->
-    <color name="success">#2ECC71</color>
-    <color name="success_color">#2ECC71</color>
-    <color name="error">#E74C3C</color>
-    <color name="error_color">#E74C3C</color>
-    <color name="warning">#F39C12</color>
-    <color name="warning_color">#F39C12</color>
-    <color name="info">#3498DB</color>
+    <!-- Welcome dialog (scoped - exact hexes per spec, distinct from the global borderColor/
+         cardBackground above so this one dialog's redesign can't drift the rest of the app) -->
+    <color name="welcomeDialogBorder">#E4E7EC</color>
+    <color name="welcomeEmblemBg">#F3F4F6</color>
 
-    <!-- Borders & Dividers -->
-    <color name="borderColor">#2D3A5C</color>
-    <color name="border_color">#2D3A5C</color>
-    <color name="dividerColor">#1C2541</color>
-    <color name="cardStrokeColor">#2D3A5C</color>
+    <!-- Button colors -->
+    <color name="buttonPrimary">@color/colorPrimary</color>
+    <color name="buttonPrimaryDark">@color/colorPrimaryDark</color>
+    <color name="buttonSecondary">#F5F5F5</color>
+    <color name="buttonText">#000000</color>
+    <color name="buttonTextLight">#FFFFFF</color>
 
-    <!-- Button Colors -->
-    <color name="buttonPrimary">#6C5CE7</color>
-    <color name="buttonText">#FFFFFF</color>
-    <color name="rippleLight">#1AFFFFFF</color>
-    <color name="rippleGold">#1AF1C40F</color>
-
-    <!-- Icon Colors -->
-    <color name="iconPrimary">#FFFFFF</color>
-    <color name="iconSecondary">#8892B0</color>
-    <color name="iconBackground">#243154</color>
+    <!-- Icon colors (neutral) -->
+    <color name="iconPrimary">#000000</color>
+    <color name="iconSecondary">#4A4A4A</color>
 
     <!-- Navigation -->
-    <color name="navIconActive">#6C5CE7</color>
-    <color name="navIconInactive">#5C6784</color>
-    <color name="navTextActive">#6C5CE7</color>
-    <color name="navTextInactive">#5C6784</color>
-    <color name="navBackground">#1C2541</color>
+    <color name="navIconActive">@color/colorPrimary</color>
+    <color name="navIconInactive">#4A4A4A</color>
+    <color name="navTextActive">@color/colorPrimary</color>
+    <color name="navTextInactive">#4A4A4A</color>
+    <color name="navBackground">#FFFFFF</color>
 
-    <!-- Gradients -->
-    <color name="gradientBlueStart">#3498DB</color>
-    <color name="gradientBlueEnd">#6C5CE7</color>
-    <color name="gradientOrangeStart">#F39C12</color>
-    <color name="gradientOrangeEnd">#E74C3C</color>
-    <color name="gradientPurpleStart">#8B7EF0</color>
-    <color name="gradientPurpleEnd">#6C5CE7</color>
-
-    <!-- Card Colors -->
-    <color name="card1">#2ECC71</color>
-    <color name="card2">#3498DB</color>
-    <color name="card3">#F39C12</color>
-    <color name="card_background">#1C2541</color>
-    <color name="progress_bg">#243154</color>
-
-    <!-- Badge Colors -->
-    <color name="badgeRed">#E74C3C</color>
-    <color name="badgeGreen">#2ECC71</color>
-    <color name="badgeBlue">#3498DB</color>
-
-    <!-- Basic Colors -->
+    <!-- Basic colors -->
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
-    <color name="white60">#99FFFFFF</color>
-    <color name="white20">#33FFFFFF</color>
-    <color name="green">#2ECC71</color>
 
-    <!-- Legacy Support -->
-    <color name="contentBodyColor">#131A2E</color>
-    <color name="contentTextColor">#FFFFFF</color>
-    <color name="imageBorderColor">#6C5CE7</color>
-    <color name="miniTitle">#8892B0</color>
-    <color name="forgroundColor">#1C2541</color>
-    <color name="highlight_color">#243154</color>
-    <color name="darkBackground">#131A2E</color>
-    <color name="cardDark">#1C2541</color>
-    <color name="darkPrimary">#1C2541</color>
+    <!-- Status colors (neutralized - no emotional color) -->
+    <color name="success">#000000</color>
+    <color name="error">#F2542D</color>
+    <color name="warning">#F2542D</color>
+    <color name="info">#000000</color>
+    <color name="profitGreen">#000000</color>
+    <color name="lossRed">#F2542D</color>
+    <color name="neutralGray">#8A8A8A</color>
+
+    <!-- Deprecated accent colors retained for compatibility (neutralized) -->
+    <color name="accentGreen">#000000</color>
+    <color name="accentBlue">#000000</color>
+    <color name="accentPurple">#000000</color>
+    <color name="accentOrange">#F2542D</color>
+    <color name="accentCyan">#000000</color>
+    <color name="accentPink">#F2542D</color>
+    <color name="accentYellow">#F2542D</color>
+    <color name="accentMint">#000000</color>
+    <color name="accentIndigo">#000000</color>
+
+    <!-- Gold neutralized -->
+    <color name="gold">#F2542D</color>
+    <color name="goldDark">#D9431D</color>
+    <color name="goldLight">#F2542D</color>
+
+    <!-- Mining status neutralized -->
+    <color name="miningActive">#F2542D</color>
+    <color name="miningIdle">#8A8A8A</color>
+    <color name="miningBoost">#F2542D</color>
+
+    <!-- ============================================================ -->
+    <!-- DARK THEME (Swiss: near-black background, white text)        -->
+    <!-- ============================================================ -->
+    <color name="darkBackground">#0A0A0A</color>
+    <color name="darkCard">#121212</color>
+    <color name="darkBorder">#262626</color>
+    <color name="darkTextPrimary">#FFFFFF</color>
+    <color name="darkTextSecondary">#A0A0A0</color>
+    <color name="darkTextTertiary">#5A5A5A</color>
+    <color name="darkSurface">#0A0A0A</color>
+    <color name="darkSurfaceVariant">#181818</color>
+
+    <!-- Legacy support colors (neutralized) -->
+    <color name="contentBodyColor">#F5F5F5</color>
+    <color name="contentTextColor">#000000</color>
+    <color name="imageBorderColor">@color/colorPrimary</color>
+    <color name="miniTitle">#4A4A4A</color>
+    <color name="forgroundColor">#FFFFFF</color>
+    <color name="highlight_color">#F5F5F5</color>
+    <color name="cardDark">#121212</color>
+    <color name="darkPrimary">#121212</color>
     <color name="lightBackground">#FFFFFF</color>
 
-    <!-- Material Colors -->
-    <color name="purple_200">#D8B4FE</color>
-    <color name="purple_500">#8B7EF0</color>
-    <color name="purple_700">#6C5CE7</color>
-    <color name="teal_200">#81ECEC</color>
-    <color name="teal_700">#00CEC9</color>
-    <color name="green_200">#55EFC4</color>
-
-    <!-- Text Variants -->
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#8892B0</color>
-    <color name="text_shadow">#40000000</color>
-    <color name="flame_shadow">#40F39C12</color>
-
-    <!-- Other Colors -->
-    <color name="primary_color">#6C5CE7</color>
-    <color name="primary_color_dark">#5849C2</color>
-    <color name="primary_color_disabled">#4A3DAD</color>
-    <color name="secondary_color">#243154</color>
-    <color name="secondary_color_pressed">#2D3A5C</color>
-    <color name="background_color">#131A2E</color>
-
-    <!-- Material Design 3 -->
-    <color name="primary">#6C5CE7</color>
-    <color name="on_primary">#FFFFFF</color>
-    <color name="primary_container">#4A3DAD</color>
-    <color name="on_primary_container">#EDE9FE</color>
-    <color name="surface">#131A2E</color>
-    <color name="on_surface">#FFFFFF</color>
-    <color name="surface_variant">#1C2541</color>
-    <color name="on_surface_variant">#8892B0</color>
-    <color name="surface_container">#1C2541</color>
-    <color name="outline">#3D4A6C</color>
-    <color name="outline_variant">#2D3A5C</color>
-    <color name="stroke_color">#2D3A5C</color>
-    <color name="success_container">#1D4A2D</color>
-    <color name="on_success_container">#A7F3D0</color>
-    <color name="warning_container">#78350F</color>
-    <color name="primary_dark">#8B7EF0</color>
-    <color name="surface_dark">#131A2E</color>
+    <!-- Material compat -->
+    <color name="purple_200">#FFFFFF</color>
+    <color name="purple_500">#FFFFFF</color>
+    <color name="purple_700">#FFFFFF</color>
+    <color name="teal_200">#FFFFFF</color>
+    <color name="teal_700">#FFFFFF</color>
+    <color name="green_200">#FFFFFF</color>
+    <color name="text_shadow">#00000000</color>
+    <color name="flame_shadow">#00000000</color>
+    <color name="primary_container">#FFFFFF</color>
+    <color name="on_primary_container">#000000</color>
+    <color name="success_container">#FFFFFF</color>
+    <color name="on_success_container">#000000</color>
+    <color name="warning_container">#FFFFFF</color>
+    <color name="surface_dark">#0A0A0A</color>
     <color name="on_surface_dark">#FFFFFF</color>
-    <color name="surface_container_dark">#1C2541</color>
+    <color name="surface_container_dark">#121212</color>
+
+    <!-- Legacy -->
+    <color name="rippleLight">#1F000000</color>
+    <color name="rippleDark">#1FFFFFFF</color>
+    <color name="primary_color">@color/colorPrimary</color>
+    <color name="primary_color_dark">@color/colorPrimaryDark</color>
+    <color name="primary_color_disabled">#BFBFBF</color>
+    <color name="secondary_color">#F5F5F5</color>
+    <color name="secondary_color_pressed">#E5E5E5</color>
+    <color name="background_color">@color/backgroundColor</color>
 </resources>

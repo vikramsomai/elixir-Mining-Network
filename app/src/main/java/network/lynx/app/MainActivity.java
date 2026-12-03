@@ -1,128 +1,315 @@
 package network.lynx.app;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.FrameLayout;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.google.ads.mediation.inmobi.InMobiConsent;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.RequestConfiguration;
-import com.google.android.gms.ads.initialization.AdapterStatus;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.inmobi.sdk.InMobiSdk;
+
+import network.lynx.app.SeasonRolloverService;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+import java.util.concurrent.Executors;
 
 import java.util.Collections;
-import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
+    private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 1001;
 
     FrameLayout frameLayout;
     BottomNavigationView bottomNavigationView;
     private AdManager adManager;
 
+    // Fragment instances for persistent state across tabs
+    private Fragment homeFragment;
+    private Fragment miningFragment;
+    private Fragment squadFragment;
+    private Fragment networkFragment;
+    private Fragment profileFragment;
+    private Fragment activeFragment;
+
     // FIX: Track current user to detect user changes
     private String currentUserId = null;
     private FirebaseAuth.AuthStateListener authStateListener;
+    private com.google.firebase.database.ChildEventListener realTimeNotifListener;
+    private DatabaseReference notifsRef;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-        // Record app open for smart notifications
-        SmartNotificationService.recordAppOpen(this);
-
-        // Schedule smart notifications instead of asking user for preferences
-        SmartNotificationScheduler.scheduleSmartNotifications(this);
-        // Initialize Facebook Audience Network and AdMob
-
-
-        MobileAds.initialize(this, initializationStatus -> {
-            Map<String, AdapterStatus> statusMap = initializationStatus.getAdapterStatusMap();
-            for (Map.Entry<String, AdapterStatus> entry : statusMap.entrySet()) {
-                Log.d("Adapter", entry.getKey() + ": " + entry.getValue().getDescription());
-            }
-        });
-
-        // ✅ Initialize AdManager for rewarded ad preload
-        initializeAdManager();
-        JSONObject consentObject = new JSONObject();
         try {
-            consentObject.put(InMobiSdk.IM_GDPR_CONSENT_AVAILABLE, true);
-            consentObject.put("gdpr", "1");
-        } catch (JSONException e) {
-            Log.e(TAG, "Error creating consent object", e);
-        }
-        InMobiSdk.setLogLevel(InMobiSdk.LogLevel.DEBUG);
-        RequestConfiguration configuration =
-                new RequestConfiguration.Builder()
-                        .setTestDeviceIds(Collections.singletonList("YOUR_DEVICE_ID"))
-                        .build();
-        MobileAds.setRequestConfiguration(configuration);
+            getWindow().setFormat(android.graphics.PixelFormat.RGBA_8888);
+            getWindow().setFlags(
+                    android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                    android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+            );
+        } catch (Throwable ignored) {}
+        try {
+            EdgeToEdge.enable(this);
+        } catch (Throwable ignored) {}
+        setContentView(R.layout.activity_main);
 
-
-        InMobiConsent.updateGDPRConsent(consentObject);
-//        JSONObject consent = new JSONObject();
-//        try {
-//            consent.put(InMobiSdk.IM_GDPR_CONSENT_AVAILABLE, true);
-//            consent.put("gdpr", "1");
-//        } catch (JSONException e) {
-//            e.printStackTrace();
-//        }
-//
-//        InMobiSdk.init(this, "a27d4991145846658b2990c33aabf996", consent, new SdkInitializationListener() {
-//            @Override
-//            public void onInitializationComplete(@Nullable Error error) {
-//                Log.d("InMobi", "SDK Init Complete: " + error.toString());
-//            }
-//
-//            public void onInitializationComplete(@NonNull InitializationStatus status) {
-//                Log.d("InMobi", "SDK Init Complete: " + status.toString());
-//            }
-//        });
-
-
-        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-            currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-            checkForNotifications();
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            SessionManager.getInstance(this).performLogout(this);
+            return;
         }
 
-        // FIX: Setup auth state listener to handle user changes
-        setupAuthStateListener();
+        currentUserId = currentUser.getUid();
 
+        // 1. FAST FIRST-FRAME RENDERING: Setup views, navigation & initial fragment immediately
         setupViews();
         setupNavigation();
 
-        // Load default fragment
+        // Load default fragment right away so initial frame draws in <16ms
         if (savedInstanceState == null) {
-            loadFragment(new HomeFragment());
+            handleTestNotificationIntent(getIntent());
+            int targetTab = getIntent().getIntExtra("target_tab", -1);
+            if (targetTab != -1 && bottomNavigationView != null) {
+                bottomNavigationView.setSelectedItemId(targetTab);
+            } else {
+                String targetTabStr = getIntent().getStringExtra("target_tab");
+                if (targetTabStr != null && bottomNavigationView != null) {
+                    switch (targetTabStr) {
+                        case "home":
+                            bottomNavigationView.setSelectedItemId(R.id.navHome);
+                            break;
+                        case "mining":
+                            bottomNavigationView.setSelectedItemId(R.id.navMining);
+                            break;
+                        case "network":
+                            bottomNavigationView.setSelectedItemId(R.id.navSquad);
+                            break;
+                        case "squad":
+                            bottomNavigationView.setSelectedItemId(R.id.navNetwork);
+                            break;
+                        case "profile":
+                            bottomNavigationView.setSelectedItemId(R.id.navProfile);
+                            break;
+                        default:
+                            if (!DeepLinkHandler.handleIntent(this, getIntent())) {
+                                loadFragment(new HomeFragment());
+                            }
+                    }
+                } else if (!DeepLinkHandler.handleIntent(this, getIntent())) {
+                    loadFragment(new HomeFragment());
+                }
+            }
+        }
+
+        // 2. DEFERRED INITIALIZATION: Execute non-visual and network checks after first frame draw
+        View rootContent = findViewById(android.R.id.content);
+        if (rootContent != null) {
+            rootContent.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+
+                // Offline gate check
+                OfflineGate.attach(MainActivity.this);
+
+                // Central user repository & background synchronization
+                UserRepository.getInstance().initialize(MainActivity.this);
+
+                // Auth state listener
+                setupAuthStateListener();
+
+                // Notification checks & listeners
+                SmartNotificationService.recordAppOpen(MainActivity.this);
+                // SmartNotificationScheduler is already scheduled off-thread in LynxApplication.
+
+                // Android 13+: ask for POST_NOTIFICATIONS once on first launch. Previously this
+                // was only requested when the user started a session from HomeFragment, so users
+                // who never hit that path never granted it and every notification was dropped.
+                checkAndRequestNotificationPermission();
+
+                // Re-arm the session-complete notification from the live server session in case
+                // the one-shot work scheduled at session start was lost.
+                SessionNotificationScheduler.syncWithServer(MainActivity.this);
+                if (currentUserId != null) {
+                    checkForNotifications();
+                    attachRealtimeNotificationListener(currentUserId);
+                }
+
+                // Inactivity lock check
+                try {
+                    InactivityLockManager.getInstance(MainActivity.this).recordActivity();
+                    InactivityLockManager.getInstance(MainActivity.this).checkLockStatus();
+                } catch (Exception e) {
+                    Log.e(TAG, "InactivityLockManager init error", e);
+                }
+
+                // Check banned account state
+                if (currentUserId != null) {
+                    FirebaseDatabase.getInstance().getReference("users").child(currentUserId).child("isBanned")
+                            .addListenerForSingleValueEvent(new ValueEventListener() {
+                                @Override
+                                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                                    Boolean banned = snapshot.getValue(Boolean.class);
+                                    if (banned != null && banned) {
+                                        DialogUtils.showSafe(new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                                                .setTitle("Account Suspended")
+                                                .setMessage("Your account has been suspended for violating Lynx Network terms.")
+                                                .setCancelable(false)
+                                                .setPositiveButton("Exit", (dialog, which) -> {
+                                                    SessionManager.getInstance(MainActivity.this).performLogout(MainActivity.this);
+                                                }), MainActivity.this);
+                                    }
+                                }
+
+                                @Override
+                                public void onCancelled(@NonNull DatabaseError error) {}
+                            });
+                }
+
+                // Preload ads if UMP consent is active
+                if (UmpConsentManager.canRequestAds(MainActivity.this)) {
+                    initializeAdManager();
+                }
+
+                // Remote In-App Update check
+                try {
+                    AppUpdateHelper.getInstance().checkForUpdate(MainActivity.this, false);
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to initialize update check", e);
+                }
+
+                // Background worker threads for security, FCM & ads config
+                final String uid = currentUserId;
+                Executors.newSingleThreadExecutor().execute(() -> {
+                    try {
+                        FCMTokenManager.getInstance(MainActivity.this).initializeToken();
+                        LegacyMigrationManager.checkAndMigrateUser(MainActivity.this);
+                        RewardedAdManager.getInstance().syncDailyCapFromServer();
+                        AntiFarmingReferralManager.claimPendingInviterRewards(MainActivity.this);
+                        // Credits the CURRENT user's own +500 LYX invitee bonus once they've met
+                        // the 3-active-day / email-verified / not-multi-account conditions. This
+                        // had zero live call sites before - the invitee was promised the bonus at
+                        // bind time but nothing ever paid it out.
+                        AntiFarmingReferralManager.checkAndVerifyReferralStatus(MainActivity.this);
+                        SeasonRolloverService.getInstance(MainActivity.this).checkAndRollover((activeSeason, seasonCoins, rolledOver) ->
+                                Log.d(TAG, "Season rollover check complete - activeSeason: " + activeSeason + ", seasonCoins: " + seasonCoins + ", rolledOver: " + rolledOver));
+
+                        if (uid != null) {
+                            DeviceSecurityManager.getInstance(MainActivity.this).verifyDeviceAndRegister(uid, isFlagged -> {
+                                if (isFlagged) {
+                                    Log.w(TAG, "Device registered: Account flagged for multi-account activity");
+                                }
+                            });
+                            ActiveDaysTracker.recordActiveDay();
+                        }
+
+                        RequestConfiguration configuration =
+                                new RequestConfiguration.Builder()
+                                        .setTestDeviceIds(Collections.singletonList("YOUR_DEVICE_ID"))
+                                        .build();
+                        MobileAds.setRequestConfiguration(configuration);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Deferred background init error", e);
+                    }
+                });
+            });
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleTestNotificationIntent(intent);
+        int targetTab = intent != null ? intent.getIntExtra("target_tab", -1) : -1;
+        if (targetTab != -1 && bottomNavigationView != null) {
+            bottomNavigationView.setSelectedItemId(targetTab);
+        } else {
+            // Handle string-based target_tab (home, network, squad, profile)
+            String targetTabStr = intent != null ? intent.getStringExtra("target_tab") : null;
+            if (targetTabStr != null && bottomNavigationView != null) {
+                switch (targetTabStr) {
+                    case "home":
+                        bottomNavigationView.setSelectedItemId(R.id.navHome);
+                        break;
+                    case "mining":
+                        bottomNavigationView.setSelectedItemId(R.id.navMining);
+                        break;
+                    case "network":
+                        bottomNavigationView.setSelectedItemId(R.id.navSquad);
+                        break;
+                    case "squad":
+                        bottomNavigationView.setSelectedItemId(R.id.navNetwork);
+                        break;
+                    case "profile":
+                        bottomNavigationView.setSelectedItemId(R.id.navProfile);
+                        break;
+                    default:
+                        DeepLinkHandler.handleIntent(this, intent);
+                }
+            } else {
+                // Handle deep link from notification when app is already running
+                DeepLinkHandler.handleIntent(this, intent);
+            }
+        }
+        // Record activity
+        try {
+            InactivityLockManager.getInstance(this).recordActivity();
+        } catch (Exception e) {
+            Log.e(TAG, "Activity record error", e);
+        }
+    }
+
+    private void handleTestNotificationIntent(Intent intent) {
+        if (intent == null || !intent.hasExtra("test_notif")) return;
+        String test = intent.getStringExtra("test_notif");
+        if ("reward".equals(test)) {
+            NotificationHelper.getInstance(this).showRewardEarned("Streak Reward Claimed!", 5.0, "Day 1 Streak");
+        } else if ("mining_start".equals(test)) {
+            NotificationHelper.getInstance(this).showMiningStarted(4.5);
+        } else if ("mining_complete".equals(test)) {
+            NotificationHelper.getInstance(this).showMiningComplete(108.0);
+        } else if ("squad_ping".equals(test)) {
+            NotificationHelper.getInstance(this).showSquadPingReceived("A teammate is reminding you to activate your daily LYX pioneer!");
+        } else if ("app_update".equals(test)) {
+            AppUpdateHelper.getInstance().showUpdateDialog(
+                    this,
+                    "4.1.0",
+                    "• Lynx 2.0 loyalty rewards & season leaderboards\n• 100:1 redenomination active\n• Live mining sync & performance improvements",
+                    false,
+                    null
+            );
         }
     }
 
     private void initializeAdManager() {
         adManager = AdManager.getInstance();
 
-        // Smart preload only the most likely used ad
-        adManager.smartPreloadAd(this, AdManager.AD_UNIT_CHECK_IN);
+        // Smart preload both rewarded units immediately on MainActivity init for zero-latency UX
+        // Only preloads if user is eligible under caps and cooldowns
+        adManager.smartPreloadRewardedAd(this, AdManager.RewardedPlacementType.MINING_BOOST);
+        adManager.smartPreloadRewardedAd(this, AdManager.RewardedPlacementType.DAILY_STREAK_2X);
+        // Interstitials removed: ads are 100% opt-in rewarded only
     }
 
     /**
@@ -139,16 +326,23 @@ public class MainActivity extends AppCompatActivity {
                     currentUserId = newUserId;
 
                     // Reload the home fragment to refresh with new user data
-                    loadFragment(new HomeFragment());
+                    homeFragment = null;
+                    networkFragment = null;
+                    profileFragment = null;
+                    activeFragment = null;
+                    switchTab(R.id.navHome);
                     bottomNavigationView.setSelectedItemId(R.id.navHome);
                 } else if (currentUserId == null) {
                     currentUserId = newUserId;
                 }
-            } else {
-                // User signed out - go to login
+            } else if (currentUserId != null) {
+                // User signed out from an active session
                 currentUserId = null;
-                startActivity(new Intent(this, LoginActivity.class));
-                finish();
+                if (!SessionManager.isLoggingOut() && !isFinishing() && !isDestroyed()) {
+                    SessionManager.getInstance(this).performLogout(this);
+                } else if (!isFinishing()) {
+                    finish();
+                }
             }
         };
     }
@@ -172,23 +366,35 @@ public class MainActivity extends AppCompatActivity {
     private void setupViews() {
         frameLayout = findViewById(R.id.framelayout);
         bottomNavigationView = findViewById(R.id.bottomview);
+
+        // Status bar insets: dispatch to fragment roots so scrolling content never
+        // overlaps the system status bar (clock / signal / battery).
+        if (frameLayout != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(frameLayout, (v, insets) -> {
+                Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(v.getPaddingLeft(), status.top, v.getPaddingRight(), v.getPaddingBottom());
+                return insets;
+            });
+        }
+
+        View bottomContainer = findViewById(R.id.bottom_container);
+        if (bottomContainer != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(bottomContainer, (v, insets) -> {
+                Insets navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                v.setPadding(0, 0, 0, navInsets.bottom);
+                return insets;
+            });
+        }
     }
 
     private void setupNavigation() {
+        if (bottomNavigationView == null) return;
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
             try {
-                if (itemId == R.id.navHome) {
-                    loadFragment(new HomeFragment());
-                } else if (itemId == R.id.navMine) {
-                    loadFragment(new MiningFragment());
-                } else if (itemId == R.id.referral) {
-                    loadFragment(new ReferralFragment());
-                } else if (itemId == R.id.navProfile) {
-                    loadFragment(new ProfileFragment());
-                }
+                switchTab(itemId);
             } catch (Exception e) {
-                Log.e(TAG, "Error loading fragment: " + e.getMessage());
+                Log.e(TAG, "Error switching tab: " + e.getMessage());
             }
             return true;
         });
@@ -208,37 +414,234 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    public void switchTab(int itemId) {
+        if (isFinishing() || isDestroyed()) return;
+
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        Fragment targetFragment = null;
+        String tag = "";
+
+        if (itemId == R.id.navHome) {
+            if (homeFragment == null) homeFragment = fragmentManager.findFragmentByTag("tag_home");
+            if (homeFragment == null) homeFragment = new HomeFragment();
+            targetFragment = homeFragment;
+            tag = "tag_home";
+        } else if (itemId == R.id.navMining) {
+            if (miningFragment == null) miningFragment = fragmentManager.findFragmentByTag("tag_mining");
+            if (miningFragment == null) miningFragment = new MiningFragment();
+            targetFragment = miningFragment;
+            tag = "tag_mining";
+        } else if (itemId == R.id.navSquad) {
+            if (squadFragment == null) squadFragment = fragmentManager.findFragmentByTag("tag_squad");
+            if (squadFragment == null) squadFragment = new ReferralFragment();
+            targetFragment = squadFragment;
+            tag = "tag_squad";
+        } else if (itemId == R.id.navNetwork) {
+            if (networkFragment == null) networkFragment = fragmentManager.findFragmentByTag("tag_network");
+            if (networkFragment == null) networkFragment = new NetworkFragment();
+            targetFragment = networkFragment;
+            tag = "tag_network";
+        } else if (itemId == R.id.navProfile) {
+            if (profileFragment == null) profileFragment = fragmentManager.findFragmentByTag("tag_profile");
+            if (profileFragment == null) profileFragment = new ProfileFragment();
+            targetFragment = profileFragment;
+            tag = "tag_profile";
+        }
+
+        if (targetFragment == null || targetFragment == activeFragment) {
+            return;
+        }
+
+        FragmentTransaction transaction = fragmentManager.beginTransaction();
+        transaction.setReorderingAllowed(true);
+        if (activeFragment != null) {
+            transaction.hide(activeFragment);
+        }
+
+        if (!targetFragment.isAdded()) {
+            transaction.add(R.id.framelayout, targetFragment, tag);
+        } else {
+            transaction.show(targetFragment);
+        }
+
+        try {
+            transaction.commitAllowingStateLoss();
+            activeFragment = targetFragment;
+        } catch (Exception e) {
+            Log.e(TAG, "Error switching tab to " + tag, e);
+        }
+    }
+
     public void loadFragment(Fragment fragment) {
         try {
-            if (isFinishing() || isDestroyed()) {
-                Log.w(TAG, "Activity is finishing, cannot load fragment");
+            if (isFinishing() || isDestroyed() || fragment == null) {
+                Log.w(TAG, "Activity is finishing or null fragment");
+                return;
+            }
+
+            if (fragment instanceof HomeFragment) {
+                if (bottomNavigationView != null) bottomNavigationView.setSelectedItemId(R.id.navHome);
+                else switchTab(R.id.navHome);
+                return;
+            } else if (fragment instanceof MiningFragment) {
+                if (bottomNavigationView != null) bottomNavigationView.setSelectedItemId(R.id.navMining);
+                else switchTab(R.id.navMining);
+                return;
+            } else if (fragment instanceof NetworkFragment) {
+                if (bottomNavigationView != null) bottomNavigationView.setSelectedItemId(R.id.navNetwork);
+                else switchTab(R.id.navNetwork);
+                return;
+            } else if (fragment instanceof ReferralFragment) {
+                if (bottomNavigationView != null) bottomNavigationView.setSelectedItemId(R.id.navSquad);
+                else switchTab(R.id.navSquad);
+                return;
+            } else if (fragment instanceof ProfileFragment) {
+                if (bottomNavigationView != null) bottomNavigationView.setSelectedItemId(R.id.navProfile);
+                else switchTab(R.id.navProfile);
                 return;
             }
 
             FragmentManager fragmentManager = getSupportFragmentManager();
-            if (fragmentManager.isStateSaved()) {
-                Log.w(TAG, "State already saved, using commitAllowingStateLoss");
-                FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-                fragmentTransaction.replace(R.id.framelayout, fragment);
-                fragmentTransaction.commitAllowingStateLoss();
-            } else {
-                FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-                fragmentTransaction.replace(R.id.framelayout, fragment);
-                fragmentTransaction.commit();
+            FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+            if (activeFragment != null) {
+                fragmentTransaction.hide(activeFragment);
             }
+            fragmentTransaction.add(R.id.framelayout, fragment);
+            fragmentTransaction.addToBackStack(null);
+            fragmentTransaction.commitAllowingStateLoss();
         } catch (Exception e) {
             Log.e(TAG, "Error in loadFragment: " + e.getMessage());
+        }
+    }
+
+    private void checkAndRequestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            android.content.SharedPreferences permPrefs =
+                    getSharedPreferences("notif_permission_prefs", MODE_PRIVATE);
+            if (permPrefs.getBoolean("asked_on_first_launch", false)) return;
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                permPrefs.edit().putBoolean("asked_on_first_launch", true).apply();
+                Log.d(TAG, "Requesting POST_NOTIFICATIONS permission");
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST_CODE);
+            }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.d(TAG, "POST_NOTIFICATIONS permission granted by user");
+                NotificationHelper.getInstance(this); // Pre-warm channels
+            } else {
+                Log.w(TAG, "POST_NOTIFICATIONS permission denied by user");
+            }
+        }
+    }
+
+    private void attachRealtimeNotificationListener(String userId) {
+        if (userId == null) return;
+        try {
+            notifsRef = FirebaseDatabase.getInstance().getReference("users").child(userId).child("notifications");
+            final long sessionStartTime = System.currentTimeMillis() - 5000L; // 5s window
+
+            realTimeNotifListener = new com.google.firebase.database.ChildEventListener() {
+                @Override
+                public void onChildAdded(@NonNull DataSnapshot snapshot, String previousChildName) {
+                    try {
+                        Long timestamp = snapshot.child("timestamp").getValue(Long.class);
+                        if (timestamp != null && timestamp >= sessionStartTime) {
+                            Boolean read = snapshot.child("read").getValue(Boolean.class);
+                            if (read != null && !read) {
+                                String type = snapshot.child("type").getValue(String.class);
+                                String message = snapshot.child("message").getValue(String.class);
+
+                                if ("referral_ping".equals(type) && message != null) {
+                                    NotificationHelper.getInstance(MainActivity.this).showSquadPingReceived(message);
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error in realtime notification listener", e);
+                    }
+                }
+
+                @Override public void onChildChanged(@NonNull DataSnapshot snapshot, String previousChildName) {}
+                @Override public void onChildRemoved(@NonNull DataSnapshot snapshot) {}
+                @Override public void onChildMoved(@NonNull DataSnapshot snapshot, String previousChildName) {}
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
+            };
+
+            notifsRef.orderByChild("timestamp").startAt(sessionStartTime).addChildEventListener(realTimeNotifListener);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to attach realtime notification listener", e);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        enforceStatusBarIconPolarity();
+        RewardedAdManager.getInstance().registerActiveActivity(this);
+        AppUpdateHelper.getInstance().onResume(this);
+
+        // Auto-sync email verification if user verified in external browser/email app
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser != null && !currentUser.isEmailVerified()) {
+            currentUser.reload().addOnCompleteListener(task -> {
+                if (currentUser.isEmailVerified()) {
+                    EmailVerificationHelper.syncVerifiedToDatabase(this, currentUser.getUid());
+                }
+            });
+        }
+    }
+
+    /**
+     * Enforce light/dark status bar icons based on current night mode so icons
+     * always contrast against the (transparent) status bar background.
+     */
+    private void enforceStatusBarIconPolarity() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            return;
+        }
+        WindowInsetsControllerCompat controller =
+                ViewCompat.getWindowInsetsController(getWindow().getDecorView());
+        if (controller == null) {
+            return;
+        }
+        boolean isNightMode =
+                (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
+        // Light icons on dark background (night mode) => false
+        // Dark icons on light background (light mode) => true
+        controller.setAppearanceLightStatusBars(!isNightMode);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == AppUpdateHelper.REQUEST_CODE_APP_UPDATE) {
+            if (resultCode != RESULT_OK) {
+                Log.d(TAG, "Update flow failed or cancelled by user. Result code: " + resultCode);
+            }
+            AppUpdateHelper.getInstance().onUpdateFlowResult(this, resultCode);
         }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        AppUpdateHelper.getInstance().onDestroy();
         if (adManager != null) {
             adManager.clearCache();
         }
+        if (notifsRef != null && realTimeNotifListener != null) {
+            try {
+                notifsRef.removeEventListener(realTimeNotifListener);
+            } catch (Exception ignored) {}
+        }
     }
-
 
     private void checkForNotifications() {
         try {
@@ -265,6 +668,7 @@ public class MainActivity extends AppCompatActivity {
                                         if (!isFinishing() && !isDestroyed()) {
                                             ToastUtils.showInfo(MainActivity.this, message);
                                         }
+                                        NotificationHelper.getInstance(MainActivity.this).showSquadPingReceived(message);
                                     }
                                 }
                             }

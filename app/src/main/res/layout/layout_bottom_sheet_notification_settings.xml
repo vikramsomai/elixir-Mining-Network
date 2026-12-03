@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/cardBackground"
+    android:orientation="vertical"
+    android:padding="@dimen/screen_padding_horizontal">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_lg"
+        android:text="Notification Settings"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_headline"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_xxl"
+        android:text="Choose which notifications you want to receive."
+        android:textColor="@color/textSecondary"
+        android:textSize="@dimen/text_body_small"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchNotifSession"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/pref_notif_session"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:checked="true"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/spacing_sm"
+        android:background="@color/borderColor"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchNotifSquad"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/pref_notif_squad"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:checked="true"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/spacing_sm"
+        android:background="@color/borderColor"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchNotifStreak"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/pref_notif_streak"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:checked="true"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/spacing_sm"
+        android:background="@color/borderColor"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchNotifNews"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/pref_notif_news"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:checked="true"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/spacing_xxl"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnNotifClose"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height_md"
+        android:text="Done"
+        android:textColor="@color/on_primary"
+        app:cornerRadius="@dimen/corner_radius_md"/>
+
+</LinearLayout>

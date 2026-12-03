@@ -1,71 +1,199 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
-    android:background="#1c2336"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="center"
-    android:orientation="vertical"
+    android:background="@color/backgroundColor"
+    android:fillViewport="true"
+    android:overScrollMode="never"
     tools:context="network.lynx.app.ReferralActivity">
 
-    <!-- Lottie Animation for Excitement -->
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/referralGiftAnim"
-        android:layout_width="200dp"
-        android:layout_height="200dp"
-        android:layout_marginBottom="30dp"
-        app:lottie_rawRes="@raw/gift_box"
-    app:lottie_autoPlay="true"
-    app:lottie_loop="true" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:paddingTop="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_xxl">
 
-    <!-- Title TextView -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_gravity="center"
-        android:textAlignment="center"
-        android:textSize="20dp"
-        android:textColor="#fff"
-        android:textStyle="bold"
-        android:background="#1c2336"
-        android:text="Enter Referral code\n(Optional)"
-        android:layout_height="wrap_content" />
+        <!-- ============================================================ -->
+        <!-- HEADER                                                       -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="@dimen/spacing_xxxl">
 
-    <!-- Referral Code Input Field -->
-    <EditText
-        android:layout_width="280dp"
-        android:layout_margin="20dp"
-        android:padding="10dp"
-        android:hint="Code"
-        android:id="@+id/referralEdit"
-        android:textStyle="bold"
-        android:textColor="@color/black"
-        android:background="@drawable/edittext_bg"
-        android:layout_height="wrap_content" />
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:src="@drawable/ic_lynx_logo_swiss"
+                android:contentDescription="App Logo"
+                android:layout_gravity="start"/>
 
-    <!-- Skip Button -->
-    <TextView
-        android:id="@+id/skip"
-        android:layout_width="wrap_content"
-        android:text="Skip"
-        android:textColor="@color/white"
-        android:layout_marginBottom="15dp"
-        android:layout_height="wrap_content" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/referral_header_title"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_headline"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:layout_marginTop="@dimen/spacing_lg"/>
 
-    <!-- Continue Button -->
-    <com.google.android.material.button.MaterialButton
-        android:layout_width="200dp"
-        android:text="Continue"
-        android:textStyle="bold"
-        android:textSize="16dp"
-        android:id="@+id/continueBtn"
-        android:backgroundTint="#000"
-        android:textColor="@color/white"
-        android:paddingLeft="40dp"
-        android:paddingTop="15dp"
-        android:paddingRight="40dp"
-        android:paddingBottom="15dp"
-        android:layout_height="wrap_content" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/referral_header_subtitle"
+                android:textColor="@color/textSecondary"
+                android:textSize="@dimen/text_body_small"
+                android:fontFamily="sans-serif"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:lineSpacingMultiplier="1.4"/>
+        </LinearLayout>
 
-</LinearLayout>
+        <!-- ============================================================ -->
+        <!-- INPUT CARD                                                   -->
+        <!-- ============================================================ -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/cardBackground"
+            app:cardCornerRadius="@dimen/corner_radius_lg"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_xxl">
+
+                <!-- Label -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/referral_label"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_caption"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif"/>
+
+                <!-- Input Field Container -->
+                <LinearLayout
+                    android:id="@+id/referralContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/bg_input_box_selector"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:layout_marginBottom="@dimen/spacing_xxl"
+                    android:addStatesFromChildren="true">
+
+                    <ImageView
+                        android:id="@+id/referralIcon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center_vertical"
+                        android:src="@drawable/ic_referral_tag"
+                        android:importantForAccessibility="no"
+                        app:tint="@color/textTertiary"/>
+
+                    <EditText
+                        android:id="@+id/referralEdit"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:inputType="textCapCharacters"
+                        android:singleLine="true"
+                        android:maxLines="1"
+                        android:hint="@string/referral_hint"
+                        android:textColor="@color/textPrimary"
+                        android:textColorHint="@color/textTertiary"
+                        android:textSize="15sp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"/>
+                </LinearLayout>
+
+                <!-- Inline Error Message -->
+                <TextView
+                    android:id="@+id/referralError"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/error"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif"
+                    android:visibility="gone"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================================================ -->
+        <!-- PRIMARY CTA                                                  -->
+        <!-- ============================================================ -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/continueBtn"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_lg"
+            android:layout_marginTop="@dimen/spacing_xxl"
+            android:text="@string/referral_apply"
+            android:textSize="@dimen/text_body"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:fontFamily="sans-serif-medium"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:backgroundTint="@color/colorPrimary"
+            app:cornerRadius="@dimen/corner_radius_md"
+            app:rippleColor="@color/rippleLight"
+            app:elevation="0dp"/>
+
+        <!-- ============================================================ -->
+        <!-- SECONDARY ACTION                                             -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="@dimen/spacing_xxl">
+
+            <TextView
+                android:id="@+id/skip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/referral_skip"
+                android:textColor="@color/textSecondary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingVertical="@dimen/spacing_xs"
+                android:paddingHorizontal="@dimen/spacing_xs"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/referral_skip_note"
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif"
+                android:layout_marginTop="@dimen/spacing_xs"/>
+        </LinearLayout>
+
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

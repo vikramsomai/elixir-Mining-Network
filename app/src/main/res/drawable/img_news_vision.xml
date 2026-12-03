@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="180dp"
+    android:viewportWidth="360"
+    android:viewportHeight="180">
+
+    <!-- Deep Swiss Obsidian Background -->
+    <path
+        android:fillColor="#090B0E"
+        android:pathData="M 0,0 L 360,0 L 360,180 L 0,180 Z" />
+
+    <!-- Isometric Network Grid Lines -->
+    <path
+        android:strokeColor="#161B22"
+        android:strokeWidth="1"
+        android:pathData="M 0,90 L 180,0 L 360,90 L 180,180 Z M 0,90 L 180,180 L 360,90 L 180,0 Z M 90,45 L 270,135 M 90,135 L 270,45" />
+
+    <!-- Concentric Presence Waves -->
+    <path
+        android:strokeColor="#20F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 180,90 m -85,0 a 85,85 0 1,0 170,0 a 85,85 0 1,0 -170,0" />
+    <path
+        android:strokeColor="#40F2542D"
+        android:strokeWidth="1"
+        android:pathData="M 180,90 m -60,0 a 60,60 0 1,0 120,0 a 60,60 0 1,0 -120,0" />
+    <path
+        android:strokeColor="#60F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 180,90 m -35,0 a 35,35 0 1,0 70,0 a 35,35 0 1,0 -70,0" />
+
+    <!-- Central Glowing Genesis Node -->
+    <path
+        android:fillColor="#15F2542D"
+        android:pathData="M 180,90 m -22,0 a 22,22 0 1,0 44,0 a 22,22 0 1,0 -44,0" />
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 180,90 m -10,0 a 10,10 0 1,0 20,0 a 10,10 0 1,0 -20,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 180,90 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0" />
+
+    <!-- Network Constellation Node Links -->
+    <path
+        android:strokeColor="#50F2542D"
+        android:strokeWidth="1.2"
+        android:pathData="M 180,90 L 80,50 M 180,90 L 100,135 M 180,90 L 280,50 M 180,90 L 260,135 M 80,50 L 100,135 M 280,50 L 260,135 M 80,50 L 30,90 M 280,50 L 330,90" />
+
+    <!-- Constellation Peer Nodes -->
+    <path
+        android:fillColor="#FF6E40"
+        android:pathData="M 80,50 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 M 100,135 m -5,0 a 5,5 0 1,0 10,0 a 5,5 0 1,0 -10,0 M 280,50 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 M 260,135 m -5,0 a 5,5 0 1,0 10,0 a 5,5 0 1,0 -10,0 M 30,90 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 330,90 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0" />
+
+    <!-- Node Core Centers -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 80,50 m -2,0 a 2,2 0 1,0 4,0 a 2,2 0 1,0 -4,0 M 280,50 m -2,0 a 2,2 0 1,0 4,0 a 2,2 0 1,0 -4,0" />
+
+    <!-- Swiss Corner Framing Marks -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 16,28 L 16,16 L 28,16 M 344,28 L 344,16 L 332,16 M 16,152 L 16,164 L 28,164 M 344,152 L 344,164 L 332,164" />
+
+    <!-- Bottom Border Divider -->
+    <path
+        android:strokeColor="#262A33"
+        android:strokeWidth="1"
+        android:pathData="M 0,179 L 360,179" />
+</vector>

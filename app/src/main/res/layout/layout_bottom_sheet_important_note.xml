@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/dialog_background"
+    android:orientation="vertical"
+    android:padding="@dimen/card_padding_lg">
+
+    <!-- Handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bottom_sheet_handle" />
+
+    <!-- Header -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="IMPORTANT NOTE"
+        android:textColor="@color/textSecondary"
+        android:textSize="@dimen/text_overline"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.1" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:text="Lynx Network is a cloud-based engagement and network simulation app. Sessions run on our cloud servers without using your device's battery or CPU. Network features, halving phases, and ecosystem milestones evolve over time as the community grows."
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:fontFamily="sans-serif"
+        android:lineSpacingMultiplier="1.3" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginBottom="@dimen/spacing_lg"
+        android:background="@color/borderColor" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Close"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:paddingVertical="@dimen/card_padding_sm"
+        android:clickable="true"
+        android:focusable="true"
+        android:id="@+id/btnCloseImportantNote" />
+
+</LinearLayout>

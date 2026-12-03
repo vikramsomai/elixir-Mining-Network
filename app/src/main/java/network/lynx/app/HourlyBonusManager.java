@@ -9,7 +9,12 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -161,38 +166,46 @@ public class HourlyBonusManager {
                 .apply();
 
         if (userRef != null) {
-            userRef.child("totalcoins").addListenerForSingleValueEvent(new ValueEventListener() {
+            userRef.child("totalcoins").runTransaction(new Transaction.Handler() {
+                @NonNull
                 @Override
-                public void onDataChange(DataSnapshot snapshot) {
-                    Double current = snapshot.getValue(Double.class);
-                    if (current == null) current = 0.0;
-                    double newBalance = current + bonusAmount;
-                    userRef.child("totalcoins").setValue(newBalance).addOnCompleteListener(task -> {
-                        // FIXED: Notify WalletManager so balance updates immediately
-                        if (task.isSuccessful()) {
-                            try {
-                                WalletManager.getInstance(context).refreshBalance();
-                            } catch (Exception e) {
-                                Log.w(TAG, "Failed to notify WalletManager", e);
-                            }
-                        }
-                    });
-
-                    String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault())
-                            .format(new java.util.Date());
-                    userRef.child("hourlyBonusClaims").child(today).child(String.valueOf(currentTime))
-                            .setValue(bonusAmount);
-
-                    if (callback != null) {
-                        callback.onClaimSuccess(bonusAmount, newBalance, MAX_CLAIMS_PER_DAY - newClaimsCount);
+                public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                    Object rawCoins = currentData.getValue();
+                    double currentCoins = 0.0;
+                    if (rawCoins instanceof Number) {
+                        currentCoins = ((Number) rawCoins).doubleValue();
+                    } else if (rawCoins != null) {
+                        try { currentCoins = Double.parseDouble(String.valueOf(rawCoins)); } catch (Exception ignored) {}
                     }
-                    Log.d(TAG, "Hourly bonus claimed: " + bonusAmount + " LYX");
+                    currentData.setValue(currentCoins + bonusAmount);
+                    return Transaction.success(currentData);
                 }
 
                 @Override
-                public void onCancelled(DatabaseError error) {
-                    if (callback != null) {
-                        callback.onClaimFailed("Database error: " + error.getMessage());
+                public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
+                    if (committed && snapshot != null) {
+                        Object rawUpdated = snapshot.getValue();
+                        double newBalance = 0.0;
+                        if (rawUpdated instanceof Number) {
+                            newBalance = ((Number) rawUpdated).doubleValue();
+                        }
+                        try {
+                            WalletManager.getInstance(context).refreshBalance();
+                        } catch (Exception ignored) {}
+
+                        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.getDefault())
+                                .format(new java.util.Date());
+                        userRef.child("hourlyBonusClaims").child(today).child(String.valueOf(currentTime))
+                                .setValue(bonusAmount);
+
+                        if (callback != null) {
+                            callback.onClaimSuccess(bonusAmount, newBalance, MAX_CLAIMS_PER_DAY - newClaimsCount);
+                        }
+                        Log.d(TAG, "Hourly bonus claimed atomically: " + bonusAmount + " LYX");
+                    } else if (error != null) {
+                        if (callback != null) {
+                            callback.onClaimFailed("Database error: " + error.getMessage());
+                        }
                     }
                 }
             });

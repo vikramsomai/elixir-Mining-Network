@@ -2,121 +2,104 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/splashRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/backgroundColor">
+    android:background="?attr/colorSurface"
+    android:fitsSystemWindows="true">
 
-    <!-- Centered Logo and Brand -->
+    <!-- ============================================ -->
+    <!-- SWISS MINIMALIST CENTER BRAND BLOCK          -->
+    <!-- Optical center (bias 0.44) for balanced mass -->
+    <!-- ============================================ -->
     <LinearLayout
-        android:id="@+id/brandContainer"
+        android:id="@+id/splashCenterGroup"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:gravity="center"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/splashBottomGroup"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintVertical_bias="0.44">
 
-        <!-- Logo with glow effect background -->
-        <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+        <!-- Crisp geometric brand vector without flattening tint -->
+        <ImageView
+            android:id="@+id/splashLogo"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
+            android:src="@drawable/ic_lynx_logo_swiss"
+            android:contentDescription="@string/app_name" />
 
-            <!-- Glow background -->
-            <View
-                android:layout_width="140dp"
-                android:layout_height="140dp"
-                android:layout_gravity="center"
-                android:background="@drawable/soft_icon_background"
-                android:alpha="0.3"/>
-
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="center"
-                android:src="@drawable/logo"
-                android:contentDescription="App Logo"/>
-        </FrameLayout>
-
-        <!-- Brand Name -->
+        <!-- Swiss International Typographic Brand Wordmark -->
         <TextView
+            android:id="@+id/splashBrandName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xxl"
-            android:text="Lynx Network"
-            android:textSize="@dimen/text_headline"
+            android:layout_marginTop="16dp"
+            android:text="LYNX NETWORK"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="22sp"
             android:textStyle="bold"
-            android:textColor="@color/textPrimary"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.02"/>
+            android:letterSpacing="0.08"
+            android:includeFontPadding="false" />
 
-        <!-- Tagline -->
+        <!-- Ecosystem Subtitle / Category Label -->
         <TextView
+            android:id="@+id/splashTagline"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_sm"
-            android:text="Mine. Earn. Grow."
-            android:textSize="@dimen/text_body_small"
-            android:textColor="@color/textSecondary"
-            android:letterSpacing="0.1"/>
+            android:layout_marginTop="4dp"
+            android:text="LOYALTY REWARDS ECOSYSTEM"
+            android:textColor="@color/textTertiary"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="0.16"
+            android:includeFontPadding="false" />
 
     </LinearLayout>
 
-    <!-- Loading Section at Bottom -->
+    <!-- ============================================ -->
+    <!-- SWISS MINIMALIST BOTTOM STATUS & PROGRESS    -->
+    <!-- Anchored to bottom with restrained geometry  -->
+    <!-- ============================================ -->
     <LinearLayout
+        android:id="@+id/splashBottomGroup"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:gravity="center"
-        android:layout_marginBottom="@dimen/spacing_xxxl"
+        android:layout_marginBottom="32dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ProgressBar
-            android:id="@+id/loadingProgress"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:indeterminateTint="@color/colorPrimary"
-            style="?android:attr/progressBarStyleSmall"/>
-
+        <!-- Status caption -->
         <TextView
-            android:id="@+id/noInternetText"
+            android:id="@+id/splashCaption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_lg"
-            android:text="No internet connection"
-            android:textSize="@dimen/text_body_small"
-            android:textColor="@color/error"
-            android:visibility="gone"/>
+            android:layout_marginBottom="10dp"
+            android:text="PREPARING SESSION"
+            android:textColor="@color/textTertiary"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="0.14"
+            android:includeFontPadding="false" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/retryButton"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/button_height_md"
-            android:layout_marginTop="@dimen/spacing_md"
-            android:text="Retry"
-            android:textAllCaps="false"
-            android:textSize="@dimen/text_body_small"
-            android:fontFamily="sans-serif-medium"
-            android:paddingHorizontal="@dimen/spacing_xxl"
-            android:visibility="gone"
-            app:backgroundTint="@color/colorPrimary"
-            app:cornerRadius="@dimen/corner_radius_md"/>
+        <!-- Refined, compact Swiss progress line -->
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/splashProgress"
+            android:layout_width="120dp"
+            android:layout_height="2dp"
+            android:indeterminate="true"
+            app:trackThickness="2dp"
+            app:trackColor="@color/borderColor"
+            app:indicatorColor="@color/colorPrimary"
+            app:trackCornerRadius="2dp" />
+
     </LinearLayout>
-
-    <!-- Version at very bottom -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/spacing_lg"
-        android:text="v1.0.0"
-        android:textSize="@dimen/text_caption"
-        android:textColor="@color/textTertiary"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-

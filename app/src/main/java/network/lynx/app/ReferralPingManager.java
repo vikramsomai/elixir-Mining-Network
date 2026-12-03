@@ -27,7 +27,17 @@ public class ReferralPingManager {
      * @param callback Callback to notify when ping is sent
      */
     public static void pingReferral(String referralUserId, PingCallback callback) {
-        String currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+        if (referralUserId == null || referralUserId.isEmpty()) {
+            if (callback != null) callback.onComplete(false);
+            return;
+        }
+
+        com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) {
+            if (callback != null) callback.onComplete(false);
+            return;
+        }
+        String currentUserId = currentUser.getUid();
         DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
 
         // Get current user's info
@@ -57,6 +67,8 @@ public class ReferralPingManager {
                     notification.put("senderName", senderName);
                     notification.put("timestamp", System.currentTimeMillis());
                     notification.put("read", false);
+                    notification.put("actionType", "mine");
+                    notification.put("actionLabel", "Start Session");
 
                     notificationsRef.child(notificationId).setValue(notification)
                             .addOnSuccessListener(aVoid -> {

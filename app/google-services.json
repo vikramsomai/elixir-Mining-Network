@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "187179770639-fo5211mc2b86v37o4g91d5hf3vpl8krn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "network.lynx.app",
+            "certificate_hash": "ef9ad03e8718077582de8d7acce2931fa7a33948"
+          }
+        },
+        {
           "client_id": "187179770639-a1pmgdh7df5tqliggmr5p1r8844i66mr.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -36,12 +44,13 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "187179770639-a1pmgdh7df5tqliggmr5p1r8844i66mr.apps.googleusercontent.com",
+              "client_id": "187179770639-8e7pdrvmma42vd2l917atdi5o7jv02u4.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
         }
-      }
+      },
+      "admob_app_id": "ca-app-pub-1396109779371789~1339463407"
     }
   ],
   "configuration_version": "1"

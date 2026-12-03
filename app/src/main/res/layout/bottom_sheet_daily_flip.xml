@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/backgroundColor"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/spacing_xl"
+    android:paddingTop="10dp"
+    android:paddingBottom="@dimen/spacing_xxl">
+
+    <!-- Flat drag handle, 0dp corners per Swiss-minimalist style (no pill/rounded shapes) -->
+    <View
+        android:layout_width="36dp"
+        android:layout_height="3dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@color/borderColor"
+        android:importantForAccessibility="no" />
+
+    <!-- Header: title + 48dp close target (icon visually 20dp, aligned to the content edge) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif-medium"
+            android:text="Daily Flip"
+            android:textColor="@color/textPrimary"
+            android:textSize="@dimen/text_subtitle"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnFlipSheetClose"
+            android:layout_width="@dimen/button_height_md"
+            android:layout_height="@dimen/button_height_md"
+            android:layout_marginEnd="-14dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Close"
+            android:padding="14dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/textSecondary" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/txtFlipSheetSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="1dp"
+        android:text="Pick a card, watch a short ad and reveal your prize. 4 flips every day."
+        android:textColor="@color/textSecondary"
+        android:textSize="13sp" />
+
+    <!-- 3-card row -->
+    <LinearLayout
+        android:id="@+id/flipCardRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xl"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/flipCard0"
+            layout="@layout/item_flip_card"
+            android:layout_width="0dp"
+            android:layout_height="136dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/flipCard1"
+            layout="@layout/item_flip_card"
+            android:layout_width="0dp"
+            android:layout_height="136dp"
+            android:layout_marginHorizontal="@dimen/spacing_md"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/flipCard2"
+            layout="@layout/item_flip_card"
+            android:layout_width="0dp"
+            android:layout_height="136dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Result line (announced to TalkBack when it changes) -->
+    <TextView
+        android:id="@+id/txtFlipResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:accessibilityLiveRegion="polite"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:minHeight="22dp"
+        android:text=""
+        android:textColor="@color/colorPrimary"
+        android:textSize="@dimen/text_body"
+        android:textStyle="bold" />
+
+    <!-- Status pills (same pattern as the Daily Spin sheet) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/txtFlipRemainingPill"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/spacing_xs"
+            android:layout_weight="1"
+            android:background="@drawable/chip_swiss_inactive"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingVertical="@dimen/spacing_sm"
+            android:text="Flips Left: 4/4"
+            android:textColor="@color/textPrimary"
+            android:textSize="@dimen/text_caption"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtFlipStatusPill"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/spacing_xs"
+            android:layout_weight="1"
+            android:background="@drawable/chip_swiss_inactive"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingVertical="@dimen/spacing_sm"
+            android:text="Next Flip: Ready"
+            android:textColor="@color/textPrimary"
+            android:textSize="@dimen/text_caption"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/txtFlipHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:lineSpacingExtra="1dp"
+        android:minHeight="@dimen/button_height_md"
+        android:paddingHorizontal="@dimen/spacing_md"
+        android:paddingVertical="@dimen/spacing_md"
+        android:text="Tap a card to watch an ad and reveal your prize"
+        android:textColor="@color/textSecondary"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:gravity="center"
+        android:lineSpacingExtra="1dp"
+        android:text="LYX rewards are non-transferable in-app loyalty points with no cash value."
+        android:textColor="@color/textTertiary"
+        android:textSize="11sp" />
+</LinearLayout>

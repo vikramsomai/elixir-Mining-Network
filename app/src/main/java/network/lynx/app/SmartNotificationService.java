@@ -29,65 +29,65 @@ public class SmartNotificationService extends IntentService {
     private static final String[][] NOTIFICATION_MESSAGES = {
             // Mining reminders
             {
-                    "⛏️ Your mining rig is ready!",
+                    "Your session is ready!",
                     "Start earning LYX tokens now - your daily session awaits!",
-                    "⛏️ Time to mine some LYX!",
-                    "Your mining session is ready. Start earning now!",
-                    "⛏️ Daily mining opportunity!",
-                    "Don't miss out - start your mining session today!"
+                    "Time to earn some LYX!",
+                    "Your session is ready. Start earning now!",
+                    "Daily session opportunity!",
+                    "Don't miss out - start your session today!"
             },
             // Streak bonuses
             {
-                    "🔥 Keep the streak alive!",
+                    "Keep the streak alive!",
                     "Your daily streak bonus is waiting. Log in now!",
-                    "🔥 Streak power activated!",
+                    "Streak power activated!",
                     "Maintain your winning streak - bonus rewards inside!",
-                    "🔥 Daily streak challenge!",
+                    "Daily streak challenge!",
                     "Your consistency pays off - claim your streak bonus!"
             },
             // Referral rewards
             {
-                    "💰 Referral rewards pending!",
+                    "Referral rewards pending!",
                     "You've earned rewards from referrals. Claim them now!",
-                    "💰 Your network is growing!",
+                    "Your network is growing!",
                     "New referral rewards are ready for collection!",
-                    "💰 Passive income unlocked!",
+                    "Passive income unlocked!",
                     "Your referrals are earning you LYX tokens!"
             },
             // Boost available
             {
-                    "🚀 Boost your mining power!",
+                    "Boost your session power!",
                     "Increase your earning rate by 20% - boost available now!",
-                    "🚀 Supercharge your mining!",
+                    "Supercharge your session!",
                     "Limited time boost available - maximize your earnings!",
-                    "🚀 Power up your mining!",
-                    "Boost your mining speed and earn more LYX tokens!"
+                    "Power up your session!",
+                    "Boost your session speed and earn more LYX tokens!"
             },
             // Weekly challenge
             {
-                    "🎯 New weekly challenge!",
+                    "New weekly challenge!",
                     "Complete this week's challenge for bonus rewards!",
-                    "🎯 Challenge accepted?",
+                    "Challenge accepted?",
                     "New weekly mission available - extra rewards await!",
-                    "🎯 Weekly goal unlocked!",
+                    "Weekly goal unlocked!",
                     "Take on this week's challenge and earn big!"
             },
             // Comeback reminder
             {
-                    "👋 We miss you!",
+                    "We miss you!",
                     "Your LYX tokens are waiting - come back and claim them!",
-                    "🎁 Special comeback bonus!",
+                    "Special comeback bonus!",
                     "We've prepared something special for your return!",
-                    "⭐ Your account needs attention!",
-                    "Don't let your mining streak break - come back now!"
+                    "Your account needs attention!",
+                    "Don't let your streak break - come back now!"
             },
             // Achievement unlock
             {
-                    "🏆 Achievement unlocked!",
+                    "Achievement unlocked!",
                     "You've reached a new milestone - claim your reward!",
-                    "🌟 New badge earned!",
+                    "New badge earned!",
                     "Your progress has unlocked a special achievement!",
-                    "🎖️ Milestone reached!",
+                    "Milestone reached!",
                     "Congratulations! You've earned a new achievement!"
             }
     };
@@ -155,8 +155,8 @@ public class SmartNotificationService extends IntentService {
             dailyNotificationCount = 0;
         }
 
-        // Limit to 3 notifications per day
-        if (dailyNotificationCount >= 3) {
+        // Limit to 1 notification per day (opt-in engagement only)
+        if (dailyNotificationCount >= 1) {
             return false;
         }
 
@@ -313,10 +313,16 @@ public class SmartNotificationService extends IntentService {
         PendingIntent pendingIntent = PendingIntent.getActivity(
                 this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Bitmap largeIcon = BitmapFactory.decodeResource(getResources(), R.drawable.logo);
+        Bitmap largeIcon = null;
+        try {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 2; // Downsample 2x to reduce memory usage
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            largeIcon = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher, options);
+        } catch (Throwable ignored) {}
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.logo)
+                .setSmallIcon(R.drawable.ic_stat_lynx)
                 .setLargeIcon(largeIcon)
                 .setContentTitle(title)
                 .setContentText(message)

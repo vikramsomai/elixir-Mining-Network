@@ -5,26 +5,46 @@
     android:id="@+id/cardRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/spacing_sm"
+    android:layout_marginBottom="10dp"
     app:cardBackgroundColor="@color/cardBackground"
-    app:cardCornerRadius="@dimen/corner_radius_md"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:strokeWidth="0dp">
+    app:strokeColor="#1F232E"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="@dimen/spacing_md">
+        android:padding="14dp">
 
-        <!-- Task Info -->
+        <!-- Task Platform Icon Container -->
+        <FrameLayout
+            android:id="@+id/taskIconContainer"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/soft_icon_background">
+
+            <ImageView
+                android:id="@+id/taskIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_quick_boost"
+                app:tint="@color/colorPrimary"
+                android:contentDescription="Task Icon" />
+        </FrameLayout>
+
+        <!-- Task Info Column -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
 
+            <!-- Title & Checkmark Row -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -37,69 +57,78 @@
                     android:layout_height="wrap_content"
                     android:text="Task Title"
                     android:textColor="@color/textPrimary"
-                    android:textSize="@dimen/text_body_small"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
-                    android:maxLines="2"
-                    android:ellipsize="end"/>
+                    android:maxLines="1"
+                    android:ellipsize="end" />
 
                 <ImageView
                     android:id="@+id/checkmark"
-                    android:layout_width="@dimen/icon_xs"
-                    android:layout_height="@dimen/icon_xs"
-                    android:layout_marginStart="@dimen/spacing_xs"
-                    android:src="@drawable/ic_check"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginStart="6dp"
+                    android:src="@drawable/ic_check_circle"
                     app:tint="@color/accentGreen"
                     android:visibility="gone"
-                    android:contentDescription="Completed"/>
+                    android:contentDescription="Completed" />
             </LinearLayout>
 
+            <!-- Duration & Multiplier Pill Row -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_xs"
+                android:layout_marginTop="5dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/taskDuration"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Duration: 3 hrs"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="24 hours"
                     android:textColor="@color/textSecondary"
-                    android:textSize="@dimen/text_caption"/>
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/taskMultiplier"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:text="×1.25"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_emerald_soft"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp"
+                    android:singleLine="true"
+                    android:text="+20%"
                     android:textColor="@color/accentGreen"
-                    android:textSize="@dimen/text_caption"
+                    android:textSize="11sp"
                     android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"/>
+                    android:fontFamily="sans-serif-medium" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Claim Button -->
+        <!-- Claim / Action Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/claimTaskBoostBtn"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/button_height_sm"
-            android:minWidth="72dp"
-            android:paddingHorizontal="@dimen/spacing_md"
+            android:layout_width="96dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="0dp"
             android:text="Claim"
-            android:textSize="@dimen/text_caption"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:textAllCaps="false"
             android:fontFamily="sans-serif-medium"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             app:backgroundTint="@color/colorPrimary"
-            app:cornerRadius="@dimen/corner_radius_sm"
+            app:cornerRadius="18dp"
             app:elevation="0dp"
-            app:strokeWidth="0dp"/>
+            app:strokeWidth="0dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
-

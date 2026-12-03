@@ -1,28 +1,42 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- ============================================ -->
+    <!-- BITGET-STYLE MODERN THEME - DARK MODE -->
+    <!-- ============================================ -->
 
-    <!-- Light Theme -->
+    <!-- Base Application Theme - Dark Mode -->
     <style name="Base.Theme.Patra" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Brand colors -->
-        <item name="colorPrimary">@color/green</item>
-        <item name="colorPrimaryVariant">@color/green</item>
+        <!-- Primary Colors -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryVariant">@color/colorPrimaryDark</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/green</item>
-        <item name="colorSecondaryVariant">@color/green</item>
-        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorSecondary">@color/colorPrimary</item>
+        <item name="colorSecondaryVariant">@color/colorPrimaryDark</item>
+        <item name="colorOnSecondary">@color/white</item>
 
-        <!-- Transparent system bars for edge-to-edge layout -->
+        <!-- Surface & Background - Dark -->
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-
-        <!-- Optional (depends on your layout contrast) -->
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/backgroundColor</item>
+        <item name="android:windowBackground">@color/backgroundColor</item>
+        <item name="colorSurface">@color/cardBackground</item>
+        <item name="colorOnSurface">@color/textPrimary</item>
     </style>
 
-    <!-- Dark Theme -->
-    <style name="Theme.Patra.Dark" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.Patra" parent="Base.Theme.Patra"/>
+
+    <!-- Transparent Status Bar Theme -->
+    <style name="Theme.Patra.TransparentStatusBar" parent="Theme.Patra">
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Dark Theme Variant -->
+    <style name="Theme.Patra.Dark" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/backgroundColor</item>
+        <item name="android:navigationBarColor">@color/backgroundColor</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowBackground">@color/backgroundColor</item>
     </style>
 
 </resources>

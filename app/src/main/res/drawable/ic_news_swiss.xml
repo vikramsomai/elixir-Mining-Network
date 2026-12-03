@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Newspaper / Dispatch Folded Card Body -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:fillColor="#15F2542D"
+        android:pathData="M 4,4 L 16,4 L 20,8 L 20,20 L 4,20 Z" />
+
+    <!-- Corner Dog-Ear Fold -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:fillColor="#25F2542D"
+        android:pathData="M 16,4 L 16,8 L 20,8 Z" />
+
+    <!-- Headline Bar -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 7,8 L 13,8 L 13,9.5 L 7,9.5 Z" />
+
+    <!-- Article Content Lines (Swiss Minimalist) -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M 7,12 L 17,12 L 17,13.2 L 7,13.2 Z M 7,15 L 17,15 L 17,16.2 L 7,16.2 Z M 7,18 L 13,18 L 13,19.2 L 7,19.2 Z" />
+
+    <!-- Live Update Signal Dot -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 18.5,4.5 m -1.5,0 a 1.5,1.5 0 1,0 3,0 a 1.5,1.5 0 1,0 -3,0" />
+</vector>

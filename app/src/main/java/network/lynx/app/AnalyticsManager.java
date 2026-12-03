@@ -2,8 +2,10 @@ package network.lynx.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.util.Log;
 
+import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -33,6 +35,33 @@ public class AnalyticsManager {
     private static AnalyticsManager instance;
     private final SharedPreferences prefs;
     private final Context context;
+    private final FirebaseAnalytics firebaseAnalytics;
+
+    // ============================================
+    // CORE FUNNEL / NORTH-STAR EVENT NAMES
+    // (snake_case, <= 40 chars, per Firebase Analytics constraints)
+    // ============================================
+    public static final String EVENT_SIGNUP_COMPLETE = "signup_complete";
+    public static final String EVENT_ONBOARDING_COMPLETE = "onboarding_complete";
+    public static final String EVENT_SESSION_START = "session_start";
+    public static final String EVENT_SESSION_CLAIM = "session_claim";
+    public static final String EVENT_FIRST_SESSION_CELEBRATED = "first_session_celebrated";
+    public static final String EVENT_STREAK_CLAIM = "streak_claim";
+    public static final String EVENT_STREAK_AUTO_CLAIM_D1 = "streak_auto_claim_d1";
+    public static final String EVENT_SPIN_USED = "spin_used";
+    public static final String EVENT_AD_REWARD_EARNED = "ad_reward_earned";
+    public static final String EVENT_SURVEY_WALL_OPENED = "survey_wall_opened";
+    public static final String EVENT_INVITE_SENT = "invite_sent";
+    public static final String EVENT_INVITE_VERIFIED = "invite_verified";
+    public static final String EVENT_EMPTY_STATE_CTA_CLICKED = "empty_state_cta_clicked";
+    public static final String EVENT_LYX_SINK_PURCHASED = "lyx_sink_purchased";
+    public static final String EVENT_RANK_CARD_SHARED = "rank_card_shared";
+    public static final String EVENT_STREAK_AT_RISK = "streak_at_risk";
+
+    /** Max characters kept for any string parameter value (Firebase truncates silently). */
+    private static final int MAX_STRING_PARAM_LEN = 100;
+    /** Max parameters kept per event (Firebase allows up to 25). */
+    private static final int MAX_PARAMS = 25;
 
     // Keys
     private static final String KEY_TOTAL_ADS_SHOWN = "total_ads_shown";
@@ -49,6 +78,7 @@ public class AnalyticsManager {
     private AnalyticsManager(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.firebaseAnalytics = FirebaseAnalytics.getInstance(this.context);
     }
 
     public static synchronized AnalyticsManager getInstance(Context context) {
@@ -212,6 +242,142 @@ public class AnalyticsManager {
         if (score >= 50) return "engaged";
         if (score >= 25) return "casual";
         return "new_user";
+    }
+
+    // ============================================
+    // FIREBASE ANALYTICS WRAPPER (Phase 0)
+    // ============================================
+
+    /**
+     * Log a core funnel event to Firebase Analytics with sanitized parameters.
+     * Never throws — analytics must never crash the app.
+     */
+    public void logEvent(String eventName, Map<String, Object> params) {
+        try {
+            if (firebaseAnalytics == null || eventName == null || eventName.isEmpty()) return;
+            Bundle bundle = toBundle(sanitize(params));
+            firebaseAnalytics.logEvent(eventName, bundle);
+            Log.d(TAG, "logEvent: " + eventName + " " + bundle);
+        } catch (Exception e) {
+            Log.w(TAG, "logEvent failed: " + eventName, e);
+        }
+    }
+
+    /** Convenience overload with no parameters. */
+    public void logEvent(String eventName) {
+        logEvent(eventName, null);
+    }
+
+    public void logSignupComplete() { logEvent(EVENT_SIGNUP_COMPLETE); }
+    public void logOnboardingComplete() { logEvent(EVENT_ONBOARDING_COMPLETE); }
+    public void logSessionStart() { logEvent(EVENT_SESSION_START); }
+
+    public void logSessionClaim(double amount) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("amount", amount);
+        logEvent(EVENT_SESSION_CLAIM, p);
+    }
+
+    public void logFirstSessionCelebrated(double amount) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("amount", amount);
+        logEvent(EVENT_FIRST_SESSION_CELEBRATED, p);
+    }
+
+    public void logStreakClaim(int day) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("day", (long) day);
+        logEvent(EVENT_STREAK_CLAIM, p);
+    }
+
+    public void logStreakAutoClaimD1() { logEvent(EVENT_STREAK_AUTO_CLAIM_D1); }
+    public void logSpinUsed() { logEvent(EVENT_SPIN_USED); }
+
+    public void logAdRewardEarned(String placement, double amount) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("placement", placement);
+        p.put("amount", amount);
+        logEvent(EVENT_AD_REWARD_EARNED, p);
+    }
+
+    public void logSurveyWallOpened() { logEvent(EVENT_SURVEY_WALL_OPENED); }
+
+    public void logInviteSent() { logEvent(EVENT_INVITE_SENT); }
+
+    public void logInviteVerified() { logEvent(EVENT_INVITE_VERIFIED); }
+
+    public void logEmptyStateCtaClicked(String sourceScreen) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("source_screen", sourceScreen);
+        logEvent(EVENT_EMPTY_STATE_CTA_CLICKED, p);
+    }
+
+    public void logLyxSinkPurchased(String itemId, double lyxCost) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("item_id", itemId);
+        p.put("lyx_cost", lyxCost);
+        logEvent(EVENT_LYX_SINK_PURCHASED, p);
+    }
+
+    public void logRankCardShared(int rank) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("rank", (long) rank);
+        logEvent(EVENT_RANK_CARD_SHARED, p);
+    }
+
+    public void logStreakAtRisk(int streakDays) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("streak_days", (long) streakDays);
+        logEvent(EVENT_STREAK_AT_RISK, p);
+    }
+
+    // ---- Pure, unit-testable helpers (no Android/Firebase deps) ----
+
+    /**
+     * Sanitize raw parameters into a safe, bounded map:
+     * drops nulls, coerces to allowed types (String/Long/Double/Boolean),
+     * truncates strings, and caps the parameter count.
+     */
+    public static Map<String, Object> sanitize(Map<String, Object> raw) {
+        Map<String, Object> out = new HashMap<>();
+        if (raw == null) return out;
+        for (Map.Entry<String, Object> e : raw.entrySet()) {
+            if (out.size() >= MAX_PARAMS) break;
+            String key = e.getKey();
+            Object v = e.getValue();
+            if (key == null || key.isEmpty() || v == null) continue;
+            if (key.length() > 40) key = key.substring(0, 40);
+            if (v instanceof String) {
+                String s = (String) v;
+                if (s.length() > MAX_STRING_PARAM_LEN) s = s.substring(0, MAX_STRING_PARAM_LEN);
+                out.put(key, s);
+            } else if (v instanceof Boolean || v instanceof Long) {
+                out.put(key, v);
+            } else if (v instanceof Integer) {
+                out.put(key, ((Integer) v).longValue());
+            } else if (v instanceof Double) {
+                out.put(key, v);
+            } else if (v instanceof Float) {
+                out.put(key, ((Float) v).doubleValue());
+            } else if (v instanceof Number) {
+                out.put(key, ((Number) v).doubleValue());
+            }
+            // Unsupported types are dropped.
+        }
+        return out;
+    }
+
+    private static Bundle toBundle(Map<String, Object> map) {
+        Bundle b = new Bundle();
+        for (Map.Entry<String, Object> e : map.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof String) b.putString(e.getKey(), (String) v);
+            else if (v instanceof Long) b.putLong(e.getKey(), (Long) v);
+            else if (v instanceof Double) b.putDouble(e.getKey(), (Double) v);
+            else if (v instanceof Boolean) b.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof Integer) b.putLong(e.getKey(), ((Integer) v).longValue());
+        }
+        return b;
     }
 }
 

@@ -192,7 +192,7 @@ public class TeamMiningManager {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        String username = "User";
+                        String username = "";
                         if (snapshot.exists() && snapshot.getValue() != null) {
                             username = snapshot.getValue(String.class);
                         }
@@ -292,7 +292,7 @@ public class TeamMiningManager {
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot userSnap) {
-                        String username = "User";
+                        String username = "";
                         if (userSnap.exists() && userSnap.getValue() != null) {
                             username = userSnap.getValue(String.class);
                         }

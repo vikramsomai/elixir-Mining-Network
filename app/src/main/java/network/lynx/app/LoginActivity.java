@@ -3,15 +3,26 @@ package network.lynx.app;
 import static android.content.ContentValues.TAG;
 
 import android.annotation.SuppressLint;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.util.Base64;
 import android.util.Log;
+import android.util.Patterns;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,6 +30,11 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -54,8 +70,21 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_login);
+        OfflineGate.attach(this);
+        try {
+            EdgeToEdge.enable(this);
+        } catch (Throwable ignored) {}
+
+        // Pad content below the status bar so headers/inputs never collide with it.
+        View mainView = findViewById(R.id.main);
+        if (mainView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(mainView, (v, insets) -> {
+                Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+                v.setPadding(v.getPaddingLeft(), status.top, v.getPaddingRight(), v.getPaddingBottom());
+                return insets;
+            });
+        }
 
         mAuth = FirebaseAuth.getInstance();
         database = FirebaseDatabase.getInstance();
@@ -63,10 +92,15 @@ public class LoginActivity extends AppCompatActivity {
         SharedPreferences prefs = getSharedPreferences("userData", MODE_PRIVATE);
         String userId = prefs.getString("userid", null);
 
-        if (userId != null) {
+        // Check both local preference AND Firebase authentication state to prevent stale session redirect loop
+        boolean forceShowLogin = getIntent().getBooleanExtra("force_show_login", false);
+        if (!forceShowLogin && userId != null && mAuth.getCurrentUser() != null) {
             startActivity(new Intent(LoginActivity.this, MainActivity.class));
             finish();
-            return; // Added return to prevent further execution
+            return;
+        } else if (mAuth.getCurrentUser() == null) {
+            // Firebase user is null - ensure stale local sessions are completely cleared
+            prefs.edit().clear().apply();
         }
 
         // Init views
@@ -75,6 +109,31 @@ public class LoginActivity extends AppCompatActivity {
         loginBtn = findViewById(R.id.loginbtn);
         googleSignInBtn = findViewById(R.id.googleSignUpBtn);
         login = findViewById(R.id.loginid);
+
+        // Password visibility toggle
+        ImageView passwordToggle = findViewById(R.id.passwordToggle);
+        if (passwordToggle != null && password != null) {
+            passwordToggle.setOnClickListener(v -> {
+                if (password.getTransformationMethod() instanceof PasswordTransformationMethod) {
+                    password.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
+                    passwordToggle.setImageResource(R.drawable.ic_visibility);
+                } else {
+                    password.setTransformationMethod(PasswordTransformationMethod.getInstance());
+                    passwordToggle.setImageResource(R.drawable.ic_visibility_off);
+                }
+                password.setSelection(password.getText().length());
+            });
+        }
+
+        // Dynamic container & icon focus highlighting
+        setupInputFocus(findViewById(R.id.emailContainer), emailBox, findViewById(R.id.emailIcon));
+        setupInputFocus(findViewById(R.id.passwordContainer), password, findViewById(R.id.passwordIcon));
+
+        // Forgot Password
+        TextView forgotPassword = findViewById(R.id.forgotPassword);
+        if (forgotPassword != null) {
+            forgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
+        }
 
         // Setup Google Sign-In
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -99,15 +158,31 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
 
+            loginBtn.setEnabled(false);
+
             mAuth.signInWithEmailAndPassword(email, pass)
                     .addOnCompleteListener(task -> {
+                        loginBtn.setEnabled(true);
                         if (task.isSuccessful()) {
                             FirebaseUser user = mAuth.getCurrentUser();
-                            saveUserData(user);
-                            startActivity(new Intent(LoginActivity.this, MainActivity.class));
-                            finish();
+                            if (user != null) {
+                                saveUserData(user);
+                                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                                finish();
+                            }
                         } else {
-                            ToastUtils.showInfo(this, "Login failed. Please check your credentials");
+                            String errorMsg = "Login failed. Please check your credentials.";
+                            if (task.getException() != null && task.getException().getMessage() != null) {
+                                String ex = task.getException().getMessage();
+                                if (ex.contains("no user record") || ex.contains("user-not-found")) {
+                                    errorMsg = "No account found with this email.";
+                                } else if (ex.contains("password is invalid") || ex.contains("wrong-password")) {
+                                    errorMsg = "Incorrect password. Please try again.";
+                                } else if (ex.contains("network")) {
+                                    errorMsg = "Network error. Please check your connection.";
+                                }
+                            }
+                            ToastUtils.showError(this, errorMsg);
                         }
                     });
         });
@@ -115,6 +190,143 @@ public class LoginActivity extends AppCompatActivity {
         login.setOnClickListener(view -> {
             startActivity(new Intent(LoginActivity.this, SignupActivity.class));
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        enforceStatusBarIconPolarity();
+    }
+
+    /**
+     * Enforce light/dark status bar icons based on current night mode so icons
+     * always contrast against the (transparent) status bar background.
+     */
+    private void enforceStatusBarIconPolarity() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            return;
+        }
+        WindowInsetsControllerCompat controller =
+                ViewCompat.getWindowInsetsController(getWindow().getDecorView());
+        if (controller == null) {
+            return;
+        }
+        boolean isNightMode =
+                (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
+        controller.setAppearanceLightStatusBars(!isNightMode);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    private void setupInputFocus(View container, EditText editText, ImageView icon) {
+        if (container == null || editText == null) return;
+        editText.setOnFocusChangeListener((v, hasFocus) -> {
+            container.setSelected(hasFocus);
+            container.setActivated(hasFocus);
+            if (icon != null) {
+                icon.setImageTintList(ContextCompat.getColorStateList(this,
+                        hasFocus ? R.color.colorPrimary : R.color.textTertiary));
+            }
+        });
+    }
+
+    private void showForgotPasswordDialog() {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_forgot_password, null);
+        builder.setView(dialogView);
+
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+
+        EditText etEmail = dialogView.findViewById(R.id.etResetEmail);
+        View container = dialogView.findViewById(R.id.resetEmailContainer);
+        ImageView emailIcon = dialogView.findViewById(R.id.resetEmailIcon);
+        TextView tvStatus = dialogView.findViewById(R.id.tvResetStatus);
+        Button btnCancel = dialogView.findViewById(R.id.btnCancelReset);
+        Button btnSend = dialogView.findViewById(R.id.btnSendReset);
+        ImageView btnClose = dialogView.findViewById(R.id.btnCloseDialog);
+        ProgressBar progressBar = dialogView.findViewById(R.id.progressBarReset);
+
+        // Pre-fill with login email if user already entered something
+        String currentEmail = emailBox != null ? emailBox.getText().toString().trim() : "";
+        if (!TextUtils.isEmpty(currentEmail)) {
+            etEmail.setText(currentEmail);
+            etEmail.setSelection(currentEmail.length());
+        }
+
+        setupInputFocus(container, etEmail, emailIcon);
+
+        if (btnClose != null) btnClose.setOnClickListener(v -> DialogUtils.dismissSafe(dialog));
+        if (btnCancel != null) btnCancel.setOnClickListener(v -> DialogUtils.dismissSafe(dialog));
+
+        if (btnSend != null) {
+            btnSend.setOnClickListener(v -> {
+                String email = etEmail.getText().toString().trim();
+
+                if (TextUtils.isEmpty(email)) {
+                    if (tvStatus != null) {
+                        tvStatus.setText("Please enter your registered email address.");
+                        tvStatus.setVisibility(View.VISIBLE);
+                    }
+                    etEmail.requestFocus();
+                    return;
+                }
+
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    if (tvStatus != null) {
+                        tvStatus.setText("Please enter a valid email address.");
+                        tvStatus.setVisibility(View.VISIBLE);
+                    }
+                    etEmail.requestFocus();
+                    return;
+                }
+
+                if (tvStatus != null) tvStatus.setVisibility(View.GONE);
+                btnSend.setEnabled(false);
+                if (btnCancel != null) btnCancel.setEnabled(false);
+                if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
+
+                mAuth.sendPasswordResetEmail(email)
+                        .addOnCompleteListener(task -> {
+                            if (progressBar != null) progressBar.setVisibility(View.GONE);
+                            btnSend.setEnabled(true);
+                            if (btnCancel != null) btnCancel.setEnabled(true);
+
+                            if (task.isSuccessful()) {
+                                ToastUtils.showSuccess(LoginActivity.this, "Password reset link sent to " + email);
+                                DialogUtils.dismissSafe(dialog);
+                            } else {
+                                String errorMsg = "Failed to send reset email. Please try again.";
+                                if (task.getException() != null && task.getException().getMessage() != null) {
+                                    String ex = task.getException().getMessage();
+                                    if (ex.contains("no user record") || ex.contains("user-not-found")) {
+                                        errorMsg = "No account found with this email.";
+                                    } else if (ex.contains("badly formatted")) {
+                                        errorMsg = "Invalid email format.";
+                                    } else if (ex.contains("network")) {
+                                        errorMsg = "Network error. Please check your connection.";
+                                    } else {
+                                        errorMsg = ex;
+                                    }
+                                }
+                                if (tvStatus != null) {
+                                    tvStatus.setText(errorMsg);
+                                    tvStatus.setVisibility(View.VISIBLE);
+                                }
+                                ToastUtils.showError(LoginActivity.this, errorMsg);
+                            }
+                        });
+            });
+        }
+
+        DialogUtils.showSafe(dialog);
     }
 
     private void signInWithGoogle() {
@@ -151,6 +363,12 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void firebaseAuthWithGoogle(GoogleSignInAccount account) {
+        if (account == null || account.getIdToken() == null) {
+            Log.e(TAG, "Google Account or ID Token is null");
+            ToastUtils.showError(this, "Google Sign-in failed: Invalid account token");
+            return;
+        }
+
         AuthCredential credential = GoogleAuthProvider.getCredential(account.getIdToken(), null);
 
         mAuth.signInWithCredential(credential).addOnCompleteListener(this, task -> {
@@ -159,7 +377,11 @@ public class LoginActivity extends AppCompatActivity {
                 updateUI(user);
             } else {
                 Log.e("FirebaseAuth", "Firebase sign-in failed", task.getException());
-                ToastUtils.showInfo(this, "Sign-in failed." );
+                String errorMsg = "Sign-in failed.";
+                if (task.getException() != null && task.getException().getMessage() != null) {
+                    errorMsg = task.getException().getMessage();
+                }
+                ToastUtils.showError(this, errorMsg);
             }
         });
     }
@@ -189,7 +411,12 @@ public class LoginActivity extends AppCompatActivity {
                 } else {
                     // New user, store info and go to ReferralActivity
                     Map<String, Object> updates = new HashMap<>();
-                    updates.put("username", displayName);
+                    String effectiveUsername = displayName;
+                    if (TextUtils.isEmpty(effectiveUsername)) {
+                        effectiveUsername = UserRepository.generateFallbackUsername(email, id);
+                    }
+                    final String finalUsername = effectiveUsername;
+                    updates.put("username", finalUsername);
                     updates.put("email", email);
                     updates.put("profilePicUrl",profilePicUrl);
                     updates.put("referralCode", referralCode);
@@ -198,7 +425,7 @@ public class LoginActivity extends AppCompatActivity {
                         if (task.isSuccessful()) {
                             Intent intent = new Intent(LoginActivity.this, ReferralActivity.class);
                             intent.putExtra("email", email);
-                            intent.putExtra("username", displayName);
+                            intent.putExtra("username", finalUsername);
                             intent.putExtra("profilePicUrl", profilePicUrl);
                             intent.putExtra("userid", id);
                             startActivity(intent);
@@ -316,7 +543,7 @@ public class LoginActivity extends AppCompatActivity {
                 return userInfo.getDisplayName();
             }
         }
-        return "User";
+        return "";
     }
 
     public static String generateReferralCode(String userId) {
@@ -333,3 +560,4 @@ public class LoginActivity extends AppCompatActivity {
         }
     }
 }
+                    

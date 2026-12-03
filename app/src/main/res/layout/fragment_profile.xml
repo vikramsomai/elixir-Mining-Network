@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<androidx.core.widget.NestedScrollView
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:scrollbars="none"
+    android:id="@+id/profileRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/backgroundColor"
@@ -11,338 +20,761 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/screen_padding_horizontal"
-        android:paddingTop="@dimen/spacing_md"
+        android:paddingTop="@dimen/spacing_lg"
         android:paddingBottom="@dimen/spacing_xxl">
 
-        <!-- Settings Title -->
-        <TextView
+        <!-- ============================================================ -->
+        <!-- USER HEADER                                                  -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_xl"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_xl"
-            android:text="Settings"
-            android:textColor="@color/textPrimary"
-            android:textSize="@dimen/text_headline"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <!-- General Section -->
-        <TextView
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/borderColor"
+                app:cardBackgroundColor="@color/surfaceVariant">
+
+                <TextView
+                    android:id="@+id/profileAvatarInitial"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="L"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    tools:text="L"/>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/profileName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text=""
+                        android:textColor="@color/textPrimary"
+                        android:textSize="@dimen/text_headline"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        tools:text="Lynx User"/>
+
+                    <ImageView
+                        android:id="@+id/profileOgBadge"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_star"
+                        app:tint="@color/gold"
+                        android:contentDescription="OG Legend"
+                        android:visibility="gone"/>
+
+                    <ImageView
+                        android:id="@+id/profileAmbassadorBadge"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_star_filled"
+                        app:tint="@color/colorPrimary"
+                        android:contentDescription="Ambassador"
+                        android:visibility="gone"/>
+
+                    <ImageView
+                        android:id="@+id/profileVerifiedBadge"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_badge_verified_email"
+                        app:tint="@color/colorPrimary"
+                        android:contentDescription="Verified Account"
+                        android:visibility="gone"/>
+
+                    <ImageView
+                        android:id="@+id/profileEditIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="0dp"
+                        android:padding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_edit"
+                        android:contentDescription="Edit profile"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/profileUsername"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:text=""
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_body_small"
+                    android:fontFamily="sans-serif-medium"
+                    tools:text="@lynxuser"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_height"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:background="@color/borderColor"/>
+
+        <!-- Node ID pill: deterministic, client-only hex id derived from the uid
+             (NodeIdUtils via UserRepository) - same value shown on Home & Security. -->
+        <LinearLayout
+            android:id="@+id/profileNodeIdPill"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/bg_swiss_card"
+            android:paddingHorizontal="@dimen/spacing_md"
+            android:paddingVertical="@dimen/spacing_sm">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="NODE ID"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <TextView
+                    android:id="@+id/profileNodeIdText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xxs"
+                    android:text="0x0000...0000"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="monospace"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/profileNodeIdCopyIcon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_copy"
+                app:tint="@color/colorPrimary"
+                android:contentDescription="Copy Node ID"/>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- OG LEGEND BADGE (conditional)                                -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:id="@+id/profileOgBadgeRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/card_padding_sm"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_star"
+                app:tint="@color/gold"
+                android:contentDescription="OG Legend"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_sm"
+                android:text="OG Legend — Season 1 Founder"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
+
+        <!-- SEASON & BADGES NAV (moved to SeasonHubActivity) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/profileSeasonHubCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="14dp">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_verified"
+                    app:tint="@color/colorPrimary"
+                    android:background="@drawable/bg_notif_icon_swiss"
+                    android:padding="9dp"
+                    android:contentDescription="Season"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Season 2 &amp; Badges"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+                    <TextView
+                        android:id="@+id/profileSeasonHubSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Season 2 - Active - 0 badges"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_arrow_forward"
+                    app:tint="@color/textSecondary"
+                    android:contentDescription="Open"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================================================ -->
+        <!-- ACCOUNT                                                      -->
+        <!-- ============================================================ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
             android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="GENERAL"
+            android:text="ACCOUNT"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
             android:textStyle="bold"
-            android:letterSpacing="0.1"
+            android:fontFamily="sans-serif-medium"/>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/profileAccountSecurityCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="14dp">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/colorPrimary"
+                    android:background="@drawable/bg_notif_icon_swiss"
+                    android:padding="9dp"
+                    android:contentDescription="Account and security"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Account &amp; Security"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Password, devices &amp; account actions"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_arrow_forward"
+                    app:tint="@color/textSecondary"
+                    android:contentDescription="Open"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================================================ -->
+        <!-- NOTIFICATIONS                                                -->
+        <!-- ============================================================ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:text="NOTIFICATIONS"
+            android:textColor="@color/textTertiary"
+            android:textSize="@dimen/text_overline"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            />
+
+        <LinearLayout
+            android:id="@+id/profileNotificationsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_notification"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Notifications icon"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:text="Notification Settings"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- VERIFICATION                                                 -->
+        <!-- ============================================================ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:text="VERIFICATION"
+            android:textColor="@color/textTertiary"
+            android:textSize="@dimen/text_overline"
+            android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
 
-        <!-- Account Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/accountCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_account"
-                    app:tint="@color/textSecondary"
-                    android:contentDescription="Account icon" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="Account"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Support Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/supportCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_support"
-                    app:tint="@color/textSecondary"
-                    android:contentDescription="Support icon" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="Support"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Other Section -->
-        <TextView
+        <LinearLayout
+            android:id="@+id/profileVerifyEmailCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:text="OTHER"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
+
+            <ImageView
+                android:id="@+id/profileVerifyEmailIcon"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_badge_verified_email"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Verify email icon"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/profileVerifyEmailTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Real Email Verification"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <TextView
+                    android:id="@+id/profileVerifyEmailSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Anti-fake account security"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="11sp"
+                    android:fontFamily="sans-serif"/>
+            </LinearLayout>
+
+            <!-- Dynamic Status Pill -->
+            <TextView
+                android:id="@+id/profileVerifyEmailStatusPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_pill_unverified"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="UNVERIFIED"
+                android:textColor="#EF4444"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.06"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/profileVerificationCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_md">
+
+            <LinearLayout
+                android:id="@+id/profileVerificationRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- COMPLIANCE                                                   -->
+        <!-- ============================================================ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:text="COMPLIANCE"
             android:textColor="@color/textTertiary"
-            android:textSize="11sp"
+            android:textSize="@dimen/text_overline"
             android:textStyle="bold"
-            android:letterSpacing="0.1"
-            android:fontFamily="sans-serif-medium" />
+            android:fontFamily="sans-serif-medium"
+            />
 
-        <!-- Terms Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/termsCard"
+        <LinearLayout
+            android:id="@+id/profileWalletCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_lynx_logo_swiss"
+                android:contentDescription="LYX Wallet icon"/>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_terms"
-                    app:tint="@color/textSecondary"
-                    android:contentDescription="Terms icon" />
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="Terms &amp; Conditions"
+                    android:text="LYX Wallet"
                     android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
 
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Balance breakdown &amp; reward history"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="11sp"
+                    android:fontFamily="sans-serif"/>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Privacy Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/privacyCard"
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/profileWhitepaperCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_article"
+                app:tint="@color/colorPrimary"
+                android:contentDescription="Whitepaper icon"/>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_terms"
-                    app:tint="@color/textSecondary"
-                    android:contentDescription="Privacy icon" />
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:orientation="vertical">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="Privacy Policy"
+                    android:text="Whitepaper &amp; Roadmap"
                     android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
 
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Litepaper, halving &amp; protocol roadmap"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="11sp"
+                    android:fontFamily="sans-serif"/>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Rate Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/rateCard"
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/profileImportantNoteCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_info"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Important note icon"/>
+
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:text="Important Note"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
 
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_star"
-                    app:tint="@color/gold"
-                    android:contentDescription="Rate icon" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="Rate &amp; Review"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+        <LinearLayout
+            android:id="@+id/profilePrivacyCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
 
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_terms"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Privacy icon"/>
 
-        <!-- FAQs Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/faqCard"
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:text="Privacy Policy"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
+
+        <!-- Shown only when UMP's ConsentInformation.getPrivacyOptionsRequirementStatus()
+             reports REQUIRED (EEA/UK/CH users), per Google's UMP policy requirement that
+             those users can revisit their ad consent choice at any time. -->
+        <LinearLayout
+            android:id="@+id/profilePrivacyOptionsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_terms"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Privacy options icon"/>
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:text="Privacy Options"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/profileTermsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:foreground="?android:attr/selectableItemBackground">
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="@dimen/card_padding_md">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_terms"
+                app:tint="@color/textSecondary"
+                android:contentDescription="Rules icon"/>
+
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="14dp">
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_md"
+                android:text="Terms and Conditions"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"/>
 
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/soft_icon_background"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_faq"
-                    app:tint="@color/textSecondary"
-                    android:contentDescription="FAQ icon" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:text="FAQs"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:contentDescription="Arrow" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/arrow"
+                app:tint="@color/textTertiary"
+                android:contentDescription="Arrow"/>
+        </LinearLayout>
 
         <!-- Version Text -->
         <TextView
+            android:id="@+id/profileVersion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:text="Version 1.0.0"
             android:textColor="@color/textTertiary"
-            android:textSize="11sp"
+            android:textSize="@dimen/text_caption"
             android:fontFamily="sans-serif" />
 
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>
 
+    <include
+        android:id="@+id/profileSkeletonOverlay"
+        layout="@layout/view_shimmer_skeleton_generic"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</FrameLayout>

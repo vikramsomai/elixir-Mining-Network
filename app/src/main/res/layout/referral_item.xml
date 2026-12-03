@@ -4,145 +4,163 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/spacing_md"
-    app:cardCornerRadius="@dimen/corner_radius_lg"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="18dp"
     app:cardBackgroundColor="@color/cardBackground"
     app:cardElevation="0dp"
-    app:strokeWidth="0dp">
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/borderColor">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/spacing_lg">
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <!-- User Avatar with Gradient Border -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/avatarContainer"
-            android:layout_width="@dimen/profile_image_md"
-            android:layout_height="@dimen/profile_image_md"
-            app:cardCornerRadius="@dimen/corner_radius_pill"
-            app:cardElevation="0dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <ImageView
-                android:id="@+id/userAvatar"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:src="@drawable/user_man"
-                android:scaleType="centerCrop"
-                android:background="@drawable/gradient_circle_background"/>
-        </androidx.cardview.widget.CardView>
-
-        <!-- User Info -->
-        <LinearLayout
-            android:id="@+id/userInfoContainer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginStart="@dimen/spacing_lg"
-            android:layout_marginEnd="@dimen/spacing_lg"
-            app:layout_constraintStart_toEndOf="@id/avatarContainer"
-            app:layout_constraintEnd_toStartOf="@id/statusContainer"
-            app:layout_constraintTop_toTopOf="@id/avatarContainer">
-
-            <TextView
-                android:id="@+id/userName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="John Doe"
-                android:textColor="@color/textPrimary"
-                android:textSize="@dimen/text_body"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"/>
-
-            <TextView
-                android:id="@+id/joinDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Joined Apr 15, 2025"
-                android:textColor="@color/textSecondary"
-                android:textSize="@dimen/text_caption"
-                android:layout_marginTop="@dimen/spacing_xxs"/>
-        </LinearLayout>
-
-        <!-- Status and Earnings -->
-        <LinearLayout
-            android:id="@+id/statusContainer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="end"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/avatarContainer">
-
-            <TextView
-                android:id="@+id/totalEarned"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="+0.00 LYX"
-                android:textColor="@color/gold"
-                android:textSize="18sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:id="@+id/userStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Inactive"
-                android:textColor="#FF5252"
-                android:textSize="14sp"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:background="@drawable/status_background_inactive"
-                android:layout_marginTop="8dp"/>
-        </LinearLayout>
-
-        <!-- Divider -->
-        <View
-            android:id="@+id/divider"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#33FFFFFF"
-            android:layout_marginTop="16dp"
-            app:layout_constraintTop_toBottomOf="@id/avatarContainer"/>
-
-        <!-- Action Buttons -->
+        <!-- Top Row: Avatar + Info + Earnings & Status -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="16dp"
-            app:layout_constraintTop_toBottomOf="@id/divider">
+            android:gravity="center_vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pingButton"
+            <!-- Avatar Container -->
+            <FrameLayout
+                android:id="@+id/avatarContainer"
+                android:layout_width="44dp"
+                android:layout_height="44dp">
+
+                <ImageView
+                    android:id="@+id/userAvatar"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_person"
+                    android:padding="8dp"
+                    app:tint="@color/textPrimary"
+                    android:scaleType="centerInside"
+                    android:background="@drawable/circle_glow_coral"
+                    android:contentDescription="Avatar"/>
+
+                <!-- Online Active Indicator Dot -->
+                <View
+                    android:id="@+id/activeIndicatorDot"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/status_indicator_active"/>
+            </FrameLayout>
+
+            <!-- User Name and Join Date -->
+            <LinearLayout
+                android:id="@+id/userInfoContainer"
                 android:layout_width="0dp"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="PING"
-                android:textSize="14sp"
-                android:textColor="@color/white"
-                app:iconTint="@color/white"
-                app:iconGravity="textStart"
-                app:cornerRadius="12dp"
-                app:backgroundTint="#FF7043"
-                android:layout_marginEnd="8dp"/>
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
+                android:orientation="vertical">
 
-<!--            <com.google.android.material.button.MaterialButton-->
-<!--                android:id="@+id/viewDetailsButton"-->
-<!--                android:layout_width="0dp"-->
-<!--                android:layout_height="48dp"-->
-<!--                android:layout_weight="1"-->
-<!--                android:text="DETAILS"-->
-<!--                android:textSize="14sp"-->
-<!--                android:textColor="@color/white"-->
+                <TextView
+                    android:id="@+id/userName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Teammate"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"/>
 
-<!--                app:iconTint="@color/white"-->
-<!--                app:iconGravity="textStart"-->
-<!--                app:cornerRadius="12dp"-->
-<!--                app:backgroundTint="#3F51B5"-->
-<!--                android:layout_marginStart="8dp"/>-->
+                <TextView
+                    android:id="@+id/joinDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Joined Recently"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="11sp"/>
+            </LinearLayout>
+
+            <!-- Status and Earnings -->
+            <LinearLayout
+                android:id="@+id/statusContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="end">
+
+                <TextView
+                    android:id="@+id/totalEarned"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+0.00 LYX"
+                    android:textColor="@color/gold"
+                    android:textSize="14sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/userStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Active"
+                    android:textColor="#10B981"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/status_background_active"/>
+            </LinearLayout>
         </LinearLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Action Row (Divider + PING Button) -->
+        <LinearLayout
+            android:id="@+id/actionRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="12dp">
+
+            <View
+                android:id="@+id/divider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/borderColor"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/pingPromptText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Teammate is inactive. Remind them to mine!"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="11sp"/>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pingButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:text="PING"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/white"
+                    android:textAllCaps="false"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="14dp"
+                    app:cornerRadius="10dp"
+                    android:background="@drawable/gradient_checkin_button"
+                    app:backgroundTint="@null"
+                    app:elevation="0dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -117,7 +117,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="⛏️ Mining Reminders"
+                            android:text="Session Reminders"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -141,7 +141,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🔥 Streak Notifications"
+                            android:text="Streak Notifications"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -165,7 +165,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="💰 Referral Updates"
+                            android:text="Referral Updates"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -189,7 +189,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🚀 Boost Alerts"
+                            android:text="Boost Alerts"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -212,7 +212,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🎯 Weekly Challenges"
+                            android:text="Weekly Challenges"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -273,5 +273,4 @@
         </LinearLayout>
 
     </ScrollView>
-
 </LinearLayout>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingVertical="@dimen/spacing_xs"
+    android:paddingHorizontal="@dimen/spacing_sm">
+
+    <TextView
+        android:id="@+id/entryRank"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="0.8"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:id="@+id/entryUsername"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="2.2"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_body"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:id="@+id/entryInvites"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.3"
+        android:gravity="center"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/textSecondary"
+        android:textSize="@dimen/text_body"
+        android:fontFamily="sans-serif"/>
+
+    <TextView
+        android:id="@+id/entryLyx"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.7"
+        android:gravity="end"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/textSecondary"
+        android:textSize="@dimen/text_body"
+        android:fontFamily="sans-serif"/>
+
+</LinearLayout>

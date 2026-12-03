@@ -47,28 +47,29 @@ public class DataMigrationUtil {
      * OPTIMIZATION: This should rarely run - only for old data structures
      */
     public static void migrateReferralData() {
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
+        com.google.firebase.auth.FirebaseUser currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) return;
 
-        usersRef.addListenerForSingleValueEvent(new ValueEventListener() {
+        String userId = currentUser.getUid();
+        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
+
+        userRef.addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                for (DataSnapshot userSnapshot : snapshot.getChildren()) {
-                    String userId = userSnapshot.getKey();
-                    if (userId == null) continue;
-
-                    // Process referrals
+            public void onDataChange(@NonNull DataSnapshot userSnapshot) {
+                if (userSnapshot.exists()) {
+                    // Process referrals only for current user
                     processUserReferrals(userId, userSnapshot);
 
                     // Initialize commissions if needed
                     if (!userSnapshot.child("commissions").exists()) {
-                        usersRef.child(userId).child("commissions").setValue(new HashMap<>());
+                        userRef.child("commissions").setValue(new HashMap<>());
                     }
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Failed to migrate data", error.toException());
+                Log.d(TAG, "Referral migration cancelled or completed: " + error.getMessage());
             }
         });
     }

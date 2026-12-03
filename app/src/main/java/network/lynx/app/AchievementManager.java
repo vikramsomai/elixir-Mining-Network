@@ -9,7 +9,12 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,19 +33,19 @@ public class AchievementManager {
     private List<AchievementListener> listeners = new ArrayList<>();
 
     public enum AchievementType {
-        FIRST_MINING("first_mining", "First Steps", "Complete your first mining session", "⛏️", 0.0f, 10),
-        MINING_NOVICE("mining_novice", "Mining Novice", "Mine 100 LYX tokens", "🥉", 0.02f, 50),
-        MINING_APPRENTICE("mining_apprentice", "Mining Apprentice", "Mine 500 LYX tokens", "🥈", 0.05f, 100),
-        MINING_EXPERT("mining_expert", "Mining Expert", "Mine 2,000 LYX tokens", "🥇", 0.08f, 250),
-        MINING_MASTER("mining_master", "Mining Master", "Mine 10,000 LYX tokens", "💎", 0.12f, 500),
-        STREAK_STARTER("streak_starter", "Streak Starter", "Maintain a 3-day streak", "🔥", 0.01f, 20),
-        STREAK_KEEPER("streak_keeper", "Streak Keeper", "Maintain a 7-day streak", "🔥🔥", 0.03f, 50),
-        STREAK_CHAMPION("streak_champion", "Streak Champion", "Maintain a 30-day streak", "🏆", 0.10f, 250),
-        FIRST_REFERRAL("first_referral", "Social Butterfly", "Invite your first friend", "🦋", 0.02f, 30),
-        REFERRAL_STAR("referral_star", "Referral Star", "Invite 5 friends", "⭐", 0.05f, 100),
-        LUCKY_SPINNER("lucky_spinner", "Lucky Spinner", "Complete 10 spins", "🎰", 0.01f, 25),
-        EARLY_BIRD("early_bird", "Early Bird", "Claim reward before 8 AM", "🌅", 0.02f, 30),
-        LOYAL_USER("loyal_user", "Loyal User", "Use the app for 30 days", "❤️", 0.08f, 200);
+        FIRST_SESSION("first_session", "First Steps", "Complete your first session", "★", 0.0f, 10),
+        SESSION_NOVICE("session_novice", "Session Novice", "Earn 100 LYX tokens", "★", 0.02f, 50),
+        SESSION_APPRENTICE("session_apprentice", "Session Apprentice", "Earn 500 LYX tokens", "★", 0.05f, 100),
+        SESSION_EXPERT("session_expert", "Session Expert", "Earn 2,000 LYX tokens", "★", 0.08f, 250),
+        SESSION_MASTER("session_master", "Session Master", "Earn 10,000 LYX tokens", "◆", 0.12f, 500),
+        STREAK_STARTER("streak_starter", "Streak Starter", "Maintain a 3-day streak", "★", 0.01f, 20),
+        STREAK_KEEPER("streak_keeper", "Streak Keeper", "Maintain a 7-day streak", "★★", 0.03f, 50),
+        STREAK_CHAMPION("streak_champion", "Streak Champion", "Maintain a 30-day streak", "★", 0.10f, 250),
+        FIRST_REFERRAL("first_referral", "Social Butterfly", "Invite your first friend", "★", 0.02f, 30),
+        REFERRAL_STAR("referral_star", "Referral Star", "Invite 5 friends", "★", 0.05f, 100),
+        LUCKY_SPINNER("lucky_spinner", "Lucky Spinner", "Complete 10 spins", "★", 0.01f, 25),
+        EARLY_BIRD("early_bird", "Early Bird", "Claim reward before 8 AM", "★", 0.02f, 30),
+        LOYAL_USER("loyal_user", "Loyal User", "Use the app for 30 days", "★", 0.08f, 200);
 
         private final String id;
         private final String title;
@@ -145,11 +150,11 @@ public class AchievementManager {
     }
 
     public void checkAchievements(double totalCoins, int referrals, int streak, int spins) {
-        checkAndUnlock(AchievementType.FIRST_MINING, totalCoins >= 1);
-        checkAndUnlock(AchievementType.MINING_NOVICE, totalCoins >= 100);
-        checkAndUnlock(AchievementType.MINING_APPRENTICE, totalCoins >= 500);
-        checkAndUnlock(AchievementType.MINING_EXPERT, totalCoins >= 2000);
-        checkAndUnlock(AchievementType.MINING_MASTER, totalCoins >= 10000);
+        checkAndUnlock(AchievementType.FIRST_SESSION, totalCoins >= 1);
+        checkAndUnlock(AchievementType.SESSION_NOVICE, totalCoins >= 100);
+        checkAndUnlock(AchievementType.SESSION_APPRENTICE, totalCoins >= 500);
+        checkAndUnlock(AchievementType.SESSION_EXPERT, totalCoins >= 2000);
+        checkAndUnlock(AchievementType.SESSION_MASTER, totalCoins >= 10000);
         checkAndUnlock(AchievementType.STREAK_STARTER, streak >= 3);
         checkAndUnlock(AchievementType.STREAK_KEEPER, streak >= 7);
         checkAndUnlock(AchievementType.STREAK_CHAMPION, streak >= 30);
@@ -173,54 +178,89 @@ public class AchievementManager {
         return prefs.getBoolean(type.getId() + "_unlocked", false);
     }
 
+    /**
+     * checkAndUnlock()'s isAchievementUnlocked() check (in-memory list + local prefs) and this
+     * method used to be a plain check-then-act: two near-simultaneous calls to
+     * checkAchievements() (e.g. a UI callback racing a Firebase listener) could both observe
+     * "not unlocked" before either write landed, and each would independently run its own
+     * totalcoins transaction - the arithmetic itself was atomic, but the ELIGIBILITY decision
+     * wasn't, so the reward got added twice. Gating on a transaction over the achievement
+     * record itself (instead of a plain setValue()) makes the unlock-or-not decision atomic:
+     * only the call that actually wins the transaction (finds the record still absent) goes on
+     * to credit the reward; a losing concurrent call sees committed=false and stops.
+     */
     private void unlockAchievement(AchievementType type) {
-        long now = System.currentTimeMillis();
+        if (userRef == null) return;
+        final long now = System.currentTimeMillis();
 
-        prefs.edit()
-                .putBoolean(type.getId() + "_unlocked", true)
-                .putLong(type.getId() + "_time", now)
-                .apply();
+        DatabaseReference achievementRef = userRef.child("achievements").child(type.getId());
+        achievementRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                if (currentData.getValue() != null) {
+                    return Transaction.abort(); // already unlocked server-side
+                }
+                Map<String, Object> achievementData = new HashMap<>();
+                achievementData.put("unlockedAt", now);
+                achievementData.put("tokenReward", type.getTokenReward());
+                achievementData.put("boostBonus", type.getBoostBonus());
+                currentData.setValue(achievementData);
+                return Transaction.success(currentData);
+            }
 
-        if (userRef != null) {
-            Map<String, Object> achievementData = new HashMap<>();
-            achievementData.put("unlockedAt", now);
-            achievementData.put("tokenReward", type.getTokenReward());
-            achievementData.put("boostBonus", type.getBoostBonus());
-            userRef.child("achievements").child(type.getId()).setValue(achievementData);
-
-            userRef.child("totalcoins").addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(DataSnapshot snapshot) {
-                    Double current = snapshot.getValue(Double.class);
-                    if (current == null) current = 0.0;
-                    userRef.child("totalcoins").setValue(current + type.getTokenReward())
-                        .addOnCompleteListener(task -> {
-                            // FIXED: Notify WalletManager so balance updates immediately
-                            if (task.isSuccessful()) {
-                                try {
-                                    WalletManager.getInstance(context).refreshBalance();
-                                } catch (Exception e) {
-                                    Log.w(TAG, "Failed to notify WalletManager", e);
-                                }
-                            }
-                        });
+            @Override
+            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
+                if (error != null) {
+                    Log.e(TAG, "Achievement unlock transaction failed", error.toException());
+                    try {
+                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                                .setCustomKey("operation", "achievement_unlock");
+                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
+                    } catch (Exception ignored) {}
+                    return;
+                }
+                if (!committed) {
+                    Log.d(TAG, "Achievement " + type.getId() + " already unlocked server-side, skipping duplicate credit.");
+                    return;
                 }
 
-                @Override
-                public void onCancelled(DatabaseError error) {}
-            });
-        }
+                prefs.edit()
+                        .putBoolean(type.getId() + "_unlocked", true)
+                        .putLong(type.getId() + "_time", now)
+                        .apply();
 
-        Achievement achievement = new Achievement(type, true, now);
-        for (int i = 0; i < unlockedAchievements.size(); i++) {
-            if (unlockedAchievements.get(i).getType() == type) {
-                unlockedAchievements.set(i, achievement);
-                break;
+                userRef.child("totalcoins").runTransaction(new Transaction.Handler() {
+                    @NonNull
+                    @Override
+                    public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                        double currentCoins = UserDataSanitizer.coerceDouble(currentData.getValue(), 0.0);
+                        currentData.setValue(currentCoins + type.getTokenReward());
+                        return Transaction.success(currentData);
+                    }
+
+                    @Override
+                    public void onComplete(@Nullable DatabaseError coinError, boolean coinCommitted, @Nullable DataSnapshot coinSnapshot) {
+                        if (coinCommitted) {
+                            try {
+                                WalletManager.getInstance(context).refreshBalance();
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                });
+
+                Achievement achievement = new Achievement(type, true, now);
+                for (int i = 0; i < unlockedAchievements.size(); i++) {
+                    if (unlockedAchievements.get(i).getType() == type) {
+                        unlockedAchievements.set(i, achievement);
+                        break;
+                    }
+                }
+
+                notifyAchievementUnlocked(achievement);
+                Log.d(TAG, "Achievement unlocked: " + type.getTitle() + " | Reward: " + type.getTokenReward() + " LYX");
             }
-        }
-
-        notifyAchievementUnlocked(achievement);
-        Log.d(TAG, "Achievement unlocked: " + type.getTitle() + " | Reward: " + type.getTokenReward() + " LYX");
+        });
     }
 
     public float getTotalAchievementBoost() {

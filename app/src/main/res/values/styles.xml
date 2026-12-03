@@ -8,13 +8,17 @@
     </style>
 
     <style name="SplashTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowDisablePreview">true</item>
-        <item name="android:statusBarColor">@color/backgroundColor</item>
-        <item name="android:navigationBarColor">@color/backgroundColor</item>
-        <item name="android:windowBackground">@color/backgroundColor</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <!-- windowDisablePreview left default (false): Android paints windowBackground
+             immediately on cold launch, avoiding a blank white flash. -->
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">@color/backgroundColor</item>
+        <item name="colorOnSurface">@color/textPrimary</item>
     </style>
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
@@ -66,12 +70,7 @@
     <style name="viewParent.headerText.settingsTextIcon" parent="settingsText">
         <item name="android:drawableRight">@drawable/ic_more</item>
     </style>
-    <style name="CustomBottomNavigationView" parent="Widget.MaterialComponents.BottomNavigationView">
-        <item name="itemBackground">@android:color/transparent</item>
-        <item name="android:fillColor">@color/backgroundColor</item>
-        <item name="android:iconTint" tools:ignore="NewApi">@color/forgroundColor</item>
-        <item name="background">@drawable/bottom_background</item>
-    </style>
+
     <!-- Custom Alert Dialog Style -->
     <style name="CustomAlertDialog" parent="Theme.AppCompat.Light.Dialog.Alert">
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -88,9 +87,17 @@
         <item name="android:windowExitAnimation">@anim/dialog_exit</item>
     </style>
 
+    <!-- Welcome dialog entrance/exit - scoped, quicker/subtler than the shared DialogAnimation
+         above (which AdConsentManager's dialog already depends on) so this redesign can't
+         change motion timing anywhere else. -->
+    <style name="WelcomeDialogAnimation">
+        <item name="android:windowEnterAnimation">@anim/welcome_dialog_enter</item>
+        <item name="android:windowExitAnimation">@anim/welcome_dialog_exit</item>
+    </style>
+
     <style name="LiquidGlassBottomNav" parent="Widget.MaterialComponents.BottomNavigationView">
-        <item name="android:elevation">8dp</item>
-        <item name="android:translationZ">8dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:translationZ">0dp</item>
     </style>
     <!-- Bottom Navigation Text Styles -->
     <style name="BottomNavTextActive">
@@ -103,5 +110,17 @@
     <style name="BottomNavTextInactive">
         <item name="android:textSize">@dimen/text_overline</item>
         <item name="android:textColor">@color/navTextInactive</item>
+    </style>
+
+    <!-- Bottom Nav Active Pill Indicator -->
+    <style name="CustomNavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">44dp</item>
+        <item name="android:height">32dp</item>
+        <item name="android:color">@color/borderColor</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.NavPill</item>
+    </style>
+
+    <style name="ShapeAppearance.NavPill" parent="ShapeAppearance.Material3.Corner.Full">
+        <item name="cornerSize">16dp</item>
     </style>
 </resources>

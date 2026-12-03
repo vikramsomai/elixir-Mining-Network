@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="180dp"
+    android:viewportWidth="360"
+    android:viewportHeight="180">
+
+    <!-- Dark Swiss Slate Canvas -->
+    <path
+        android:fillColor="#0D0F12"
+        android:pathData="M 0,0 L 360,0 L 360,180 L 0,180 Z" />
+
+    <!-- Graph Coordinate Axis Lines -->
+    <path
+        android:strokeColor="#1E232B"
+        android:strokeWidth="1"
+        android:pathData="M 40,40 L 320,40 M 40,70 L 320,70 M 40,100 L 320,100 M 40,130 L 320,130 M 40,150 L 320,150" />
+    <path
+        android:strokeColor="#1E232B"
+        android:strokeWidth="1"
+        android:pathData="M 40,30 L 40,150 M 110,30 L 110,150 M 180,30 L 180,150 M 250,30 L 250,150 M 320,30 L 320,150" />
+
+    <!-- Halving Step Curve Shading Area -->
+    <path
+        android:fillColor="#15F2542D"
+        android:pathData="M 40,50 L 110,50 L 110,85 L 180,85 L 180,115 L 250,115 L 250,135 L 320,135 L 320,150 L 40,150 Z" />
+
+    <!-- Main Halving Step Curve Line -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="3"
+        android:strokeLineJoin="miter"
+        android:pathData="M 40,50 L 110,50 L 110,85 L 180,85 L 180,115 L 250,115 L 250,135 L 320,135" />
+
+    <!-- Halving Step Transition Vertices -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 40,50 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 110,50 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 110,85 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 180,85 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 180,115 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 250,115 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 250,135 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 M 320,135 m -4,0 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0" />
+
+    <!-- White Center Cores on Key Points -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 40,50 m -1.5,0 a 1.5,1.5 0 1,0 3,0 a 1.5,1.5 0 1,0 -3,0 M 180,85 m -1.5,0 a 1.5,1.5 0 1,0 3,0 a 1.5,1.5 0 1,0 -3,0 M 320,135 m -1.5,0 a 1.5,1.5 0 1,0 3,0 a 1.5,1.5 0 1,0 -3,0" />
+
+    <!-- Boost Multiplier Upward Chevrons (+50% / 2X Vectors) -->
+    <path
+        android:strokeColor="#4CAF50"
+        android:strokeWidth="2"
+        android:pathData="M 75,36 L 75,22 M 71,26 L 75,22 L 79,26" />
+    <path
+        android:strokeColor="#FF6E40"
+        android:strokeWidth="2"
+        android:pathData="M 145,68 L 145,54 M 141,58 L 145,54 L 149,58" />
+
+    <!-- Swiss Corner Precision Markers -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 16,28 L 16,16 L 28,16 M 344,28 L 344,16 L 332,16 M 16,152 L 16,164 L 28,164 M 344,152 L 344,164 L 332,164" />
+
+    <!-- Baseline Axis -->
+    <path
+        android:strokeColor="#262A33"
+        android:strokeWidth="1.5"
+        android:pathData="M 0,179 L 360,179" />
+</vector>

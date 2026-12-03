@@ -1,172 +1,171 @@
 package network.lynx.app;
 
 import android.annotation.SuppressLint;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
-import android.view.animation.AnimationUtils;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
-import com.airbnb.lottie.LottieAnimationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Locale;
 
 public class ReferralActivity extends AppCompatActivity {
 
-    MaterialButton continues;
+    private static final String TAG = "ReferralActivity";
+
     EditText referralEdit;
+    MaterialButton continueBtn;
+    TextView skipBtn;
+    TextView referralError;
+    View referralContainer;
+    ImageView referralIcon;
+
     SharedPreferences sharedPreferences;
-    DatabaseReference databaseReference;
     String userId, name, profilePicUrl;
-    TextView skip;
-    LottieAnimationView referralGiftAnim;
 
     @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            EdgeToEdge.enable(this);
+        } catch (Throwable ignored) {}
         setContentView(R.layout.activity_referral);
 
-        sharedPreferences = getSharedPreferences("userData", Context.MODE_PRIVATE);
+        sharedPreferences = getSharedPreferences("userData", MODE_PRIVATE);
         userId = sharedPreferences.getString("userid", null);
         name = sharedPreferences.getString("username", null);
         profilePicUrl = sharedPreferences.getString("profilePicUrl", null);
 
-        continues = findViewById(R.id.continueBtn);
-        referralEdit = findViewById(R.id.referralEdit);
-        skip = findViewById(R.id.skip);
-        referralGiftAnim = findViewById(R.id.referralGiftAnim);
-
         if (userId == null) {
             Intent i = new Intent(ReferralActivity.this, LoginActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
             finish();
             return;
         }
 
-        // Animate root view on load
-        View rootView = findViewById(R.id.main);
-        rootView.setAlpha(0f);
-        rootView.animate().alpha(1f).setDuration(600).start();
+        continueBtn = findViewById(R.id.continueBtn);
+        referralEdit = findViewById(R.id.referralEdit);
+        skipBtn = findViewById(R.id.skip);
+        referralError = findViewById(R.id.referralError);
+        referralContainer = findViewById(R.id.referralContainer);
+        referralIcon = findViewById(R.id.referralIcon);
 
-        // Firebase DB
-        databaseReference = FirebaseDatabase.getInstance().getReference("users");
+        // Check for pending referral code from deep link or invite (preserve original case)
+        SharedPreferences refPrefs = getSharedPreferences("referral_data", MODE_PRIVATE);
+        String pendingCode = refPrefs.getString("pending_referral_code", null);
+        if (pendingCode != null && !pendingCode.trim().isEmpty()) {
+            referralEdit.setText(pendingCode.trim());
+        }
 
-        continues.setOnClickListener(view -> {
-            view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(100).withEndAction(() -> {
-                view.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
-                String enteredReferral = referralEdit.getText().toString().trim();
-                continues.setEnabled(false);
-                if (enteredReferral.isEmpty()) {
-                    Toast.makeText(ReferralActivity.this, "Please enter a referral code", Toast.LENGTH_SHORT).show();
-                    continues.setEnabled(true);
-                } else {
-                    findReferrer(enteredReferral);
-                }
-            }).start();
+        // Setup input focus highlighting (mirrors LoginActivity pattern)
+        setupInputFocus(referralContainer, referralEdit, referralIcon);
+
+        // Continue button
+        continueBtn.setOnClickListener(v -> {
+            String enteredReferral = referralEdit.getText().toString().trim();
+            if (TextUtils.isEmpty(enteredReferral)) {
+                showError(getString(R.string.referral_error_empty));
+                referralEdit.requestFocus();
+                return;
+            }
+            bindReferralCode(enteredReferral);
         });
 
-        skip.setOnClickListener(view -> {
+        // Skip button
+        skipBtn.setOnClickListener(v -> {
             Intent intent = new Intent(ReferralActivity.this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             finish();
         });
-
-        // Optional Lottie trigger
-        referralGiftAnim.playAnimation();
     }
 
-    public void onReferralFound(String referrerUserId) {
-        DatabaseReference referrerRef = databaseReference.child(referrerUserId);
-        DatabaseReference currentUserRef = databaseReference.child(userId);
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
 
-        currentUserRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                String referUser = snapshot.child("username").getValue(String.class);
-                if (referUser == null) referUser = "Unknown";
-
-                Map<String, Object> updates = new HashMap<>();
-                updates.put("refer_UserId", userId);
-                updates.put("refer_username", referUser);
-
-                referrerRef.child("referrals").push().updateChildren(updates);
+    private void setupInputFocus(View container, EditText editText, ImageView icon) {
+        if (container == null || editText == null) return;
+        editText.setOnFocusChangeListener((v, hasFocus) -> {
+            container.setSelected(hasFocus);
+            container.setActivated(hasFocus);
+            if (icon != null) {
+                icon.setImageTintList(ContextCompat.getColorStateList(this,
+                        hasFocus ? R.color.colorPrimary : R.color.textTertiary));
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) { }
         });
-
-        // Update counts and bonuses
-        referrerRef.child("referralCount").setValue(ServerValue.increment(1));
-        referrerRef.child("bonusPoints").setValue(ServerValue.increment(5));
-
-        animateAndProceed();
     }
 
-    public void onReferralNotFound() {
-        Toast.makeText(this, "Referral code not found", Toast.LENGTH_SHORT).show();
-        continues.setEnabled(true);
+    private void showError(String message) {
+        if (referralError != null) {
+            referralError.setText(message);
+            referralError.setVisibility(View.VISIBLE);
+        }
     }
 
-    public void findReferrer(String referralCode) {
-        databaseReference.orderByChild("referralCode").equalTo(referralCode)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
+    private void hideError() {
+        if (referralError != null) {
+            referralError.setVisibility(View.GONE);
+        }
+    }
+
+    private void setLoading(boolean loading) {
+        continueBtn.setEnabled(!loading);
+        continueBtn.setText(loading ? getString(R.string.referral_loading) : getString(R.string.referral_apply));
+    }
+
+    private void bindReferralCode(String enteredCode) {
+        hideError();
+        setLoading(true);
+
+        // Use ReferralVerificationManager for production anti-farming validation
+        ReferralVerificationManager.bindReferralCode(this, enteredCode,
+                new ReferralVerificationManager.ReferralBindingCallback() {
                     @Override
-                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                        if (dataSnapshot.exists()) {
-                            for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                                String referrerUserId = snapshot.getKey();
-                                onReferralFound(referrerUserId);
-                                return;
-                            }
-                        } else {
-                            onReferralNotFound();
-                        }
+                    public void onSuccess(String message) {
+                        runOnUiThread(() -> {
+                            setLoading(false);
+                            ToastUtils.showSuccess(ReferralActivity.this, getString(R.string.referral_success));
+                            // Clear pending referral code
+                            getSharedPreferences("referral_data", MODE_PRIVATE)
+                                    .edit().remove("pending_referral_code").apply();
+                            // Proceed to MainActivity
+                            Intent intent = new Intent(ReferralActivity.this, MainActivity.class);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(intent);
+                            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+                            finish();
+                        });
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError databaseError) {
-                        Toast.makeText(ReferralActivity.this, "Error retrieving referral info", Toast.LENGTH_SHORT).show();
-                        continues.setEnabled(true);
+                    public void onError(String error) {
+                        runOnUiThread(() -> {
+                            setLoading(false);
+                            showError(error);
+                        });
                     }
                 });
-    }
-
-    private void animateAndProceed() {
-        View rootView = findViewById(R.id.main);
-        rootView.animate().alpha(0f).setDuration(300).withEndAction(() -> {
-            sharedPreferences.edit().putBoolean("isNewUser", false).apply();
-            Intent intent = new Intent(ReferralActivity.this, MainActivity.class);
-            startActivity(intent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-            finish();
-        }).start();
-    }
-
-    private void copyToClipboard(String text) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = ClipData.newPlainText("Referral Code", text);
-        if (clipboard != null) {
-            clipboard.setPrimaryClip(clip);
-        }
     }
 }

@@ -115,7 +115,7 @@ public class LoginCalendarActivity extends AppCompatActivity {
 
         if (calendarStatus.totalWeeksCompleted > 0) {
             totalWeeksText.setText(String.format(Locale.US,
-                "🏆 %d weeks completed!", calendarStatus.totalWeeksCompleted));
+                "%d weeks completed!", calendarStatus.totalWeeksCompleted));
             totalWeeksText.setVisibility(View.VISIBLE);
         }
 
@@ -189,7 +189,13 @@ public class LoginCalendarActivity extends AppCompatActivity {
         AdConsentManager.showCheckInConsentDialog(this, new AdConsentManager.ConsentCallback() {
             @Override
             public void onConsentGiven() {
-                adManager.showRewardedAd(LoginCalendarActivity.this, "calendar_checkin",
+                // "calendar_checkin" was a placement name, not an ad unit id - getEffectiveAdUnitId()
+                // couldn't match it against any production id and silently fell through to the
+                // native test unit (the same class of "ad unit doesn't match format" bug fixed in
+                // AdManager.showRewardedAd(Activity, RewardedPlacementType, ...)). This legacy
+                // String-param overload expects an ALREADY-resolved id (it uses the param directly
+                // as its cache key), so resolve once here rather than passing the raw production id.
+                adManager.showRewardedAd(LoginCalendarActivity.this, AdManager.getEffectiveAdUnitId(AdManager.AD_UNIT_CHECK_IN),
                     new AdManager.AdShowCallback() {
                         @Override
                         public void onAdShowed() {}

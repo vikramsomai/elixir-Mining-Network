@@ -71,12 +71,12 @@ public class FirebaseManager {
         this.database = FirebaseDatabase.getInstance();
         this.auth = FirebaseAuth.getInstance();
 
-        // Enable offline persistence
+        // Offline persistence is safely initialized once in LynxApplication with a 10MB cache limit
+        // Redundant calls here can trigger SQLite transaction conflicts or DefaultPersistenceManager crashes
         try {
-            database.setPersistenceEnabled(true);
+            // No-op: persistence already managed globally at app startup
         } catch (Exception e) {
-            // Already enabled or not supported
-            Log.d(TAG, "Persistence already enabled or not supported");
+            Log.d(TAG, "Persistence already managed");
         }
     }
 

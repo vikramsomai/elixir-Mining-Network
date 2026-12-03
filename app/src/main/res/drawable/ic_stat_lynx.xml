@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Scaled Apex Lynx Crown for Status Bar & Push Notifications
+         Scaled to fit 24x24dp viewport (scale: 24/108 = 0.2222) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M 8.24,6.89 L 12.00,9.96 L 15.76,6.89 L 16.78,12.00 L 12.00,16.78 L 7.22,12.00 Z M 9.27,8.76 L 8.76,11.67 L 12.00,14.89 L 15.24,11.67 L 14.73,8.76 L 12.00,11.16 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 12.00,11.91 L 13.11,13.02 L 12.00,14.13 L 10.89,13.02 Z" />
+</vector>

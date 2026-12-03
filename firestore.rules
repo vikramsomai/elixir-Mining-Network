@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if request is from the authenticated owner
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // User document rules with Spark-friendly adStats enforcement
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId);
+
+      // Balance lives in Realtime Database (totalcoins) ONLY. Firestore must never
+      // accept writes to balance-shaped fields, no matter what else an update touches —
+      // this is the single enforcement point that keeps RTDB the one source of truth.
+      function touchesBalanceFields() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['totalBalance', 'balance', 'totalcoins', 'totalMined']);
+      }
+
+      // Enforce AdMob policy and Spark-friendly rate limits on adStats:
+      // 1. Max 10 rewarded ads per day (adStats.rewardedTotal <= 10)
+      // 2. Single-step (+1) increment
+      // 3. Minimum cooldown between rewarded ad claims (>= 30 seconds)
+      allow update: if isOwner(userId)
+        && !touchesBalanceFields()
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['adStats'])
+          || (
+            request.resource.data.adStats.rewardedTotal is int
+            && request.resource.data.adStats.rewardedTotal <= 10
+            && (
+              // Initial entry or daily reset (date changed)
+              request.resource.data.adStats.rewardedTotal == 1
+              // Single-step +1 increment
+              || (
+                resource.data.adStats.rewardedTotal is int
+                && request.resource.data.adStats.rewardedTotal == resource.data.adStats.rewardedTotal + 1
+              )
+            )
+            && (
+              // Cooldown: at least 30 seconds since last rewarded claim
+              !('lastRewardedAt' in resource.data.adStats)
+              || request.resource.data.adStats.lastRewardedAt >= resource.data.adStats.lastRewardedAt + 30000
+            )
+          )
+        );
+
+      // Nested subcollections (settings, mining, notifications)
+      match /{subcollection=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Read-only system configs
+    match /config/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Monthly pool / season entries
+    match /seasons/{seasonId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+
+      match /{document=**} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
+    }
+  }
+}

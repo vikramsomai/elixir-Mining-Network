@@ -9,14 +9,14 @@
 
         "referrals": {
           "$referralId": {
-            ".write": "auth != null"
+            ".write": "auth != null && auth.uid === $uid"
           }
         },
         "commissions": {
-          ".write": "auth != null"
+          ".write": "auth != null && auth.uid === $uid"
         },
         "referralEarnings": {
-          ".write": "auth != null"
+          ".write": "auth != null && auth.uid === $uid"
         }
       }
     },
@@ -41,6 +41,13 @@
     "banners": {
       ".read": "auth != null",
       ".write": false
+    },
+    "ad_metrics": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['totalImpressions', 'totalCompletions'])"
+      }
     }
   }
 }

@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ============================================ -->
-    <!-- PROFESSIONAL DESIGN SYSTEM DIMENSIONS -->
+    <!-- SWISS DESIGN SYSTEM DIMENSIONS               -->
+    <!-- Sharp corners, 4dp grid, modular spacing     -->
     <!-- ============================================ -->
 
-    <!-- Corner Radius - Consistent across app -->
-    <dimen name="corner_radius_xs">4dp</dimen>
-    <dimen name="corner_radius_sm">8dp</dimen>
-    <dimen name="corner_radius_md">12dp</dimen>
-    <dimen name="corner_radius_lg">16dp</dimen>
-    <dimen name="corner_radius_xl">20dp</dimen>
-    <dimen name="corner_radius_xxl">24dp</dimen>
-    <dimen name="corner_radius_pill">28dp</dimen>
-    <dimen name="glass_corner_radius">28dp</dimen>
+    <!-- Corner Radius - Sharp corners (0dp) for Swiss style -->
+    <dimen name="corner_radius_xs">0dp</dimen>
+    <dimen name="corner_radius_sm">0dp</dimen>
+    <dimen name="corner_radius_md">0dp</dimen>
+    <dimen name="corner_radius_lg">0dp</dimen>
+    <dimen name="corner_radius_xl">0dp</dimen>
+    <dimen name="corner_radius_xxl">0dp</dimen>
+    <dimen name="corner_radius_pill">0dp</dimen>
+    <dimen name="glass_corner_radius">0dp</dimen>
 
     <!-- Spacing - 4dp grid system -->
     <dimen name="spacing_xxs">2dp</dimen>
@@ -25,15 +26,15 @@
     <dimen name="spacing_xxxl">32dp</dimen>
 
     <!-- Screen Padding -->
-    <dimen name="screen_padding_horizontal">20dp</dimen>
+    <dimen name="screen_padding_horizontal">16dp</dimen>
     <dimen name="screen_padding_vertical">16dp</dimen>
 
-    <!-- Elevations -->
-    <dimen name="glass_elevation">12dp</dimen>
+    <!-- Elevations - Flat, no shadows (Swiss) -->
+    <dimen name="glass_elevation">0dp</dimen>
     <dimen name="elevation_none">0dp</dimen>
-    <dimen name="elevation_low">2dp</dimen>
-    <dimen name="elevation_medium">4dp</dimen>
-    <dimen name="elevation_high">8dp</dimen>
+    <dimen name="elevation_low">0dp</dimen>
+    <dimen name="elevation_medium">0dp</dimen>
+    <dimen name="elevation_high">0dp</dimen>
 
     <!-- Icon Sizes -->
     <dimen name="icon_xs">16dp</dimen>
@@ -53,10 +54,10 @@
     <dimen name="card_padding_sm">12dp</dimen>
     <dimen name="card_padding_md">16dp</dimen>
     <dimen name="card_padding_lg">20dp</dimen>
-    <dimen name="card_margin">8dp</dimen>
+    <dimen name="card_margin">16dp</dimen>
 
     <!-- Bottom Navigation -->
-    <dimen name="nav_item_corner_radius">18dp</dimen>
+    <dimen name="nav_item_corner_radius">0dp</dimen>
     <dimen name="bottom_nav_height">64dp</dimen>
     <dimen name="bottom_nav_margin">20dp</dimen>
     <dimen name="bottom_nav_icon_size">24dp</dimen>
@@ -67,7 +68,7 @@
     <dimen name="profile_image_lg">80dp</dimen>
     <dimen name="profile_image_xl">120dp</dimen>
 
-    <!-- Text Sizes -->
+    <!-- Text Sizes - Modular scale -->
     <dimen name="text_display">32sp</dimen>
     <dimen name="text_headline">24sp</dimen>
     <dimen name="text_title">20sp</dimen>
@@ -76,10 +77,6 @@
     <dimen name="text_body_small">14sp</dimen>
     <dimen name="text_caption">12sp</dimen>
     <dimen name="text_overline">10sp</dimen>
-
-    <!-- Mining Blob -->
-    <dimen name="mining_blob_size">280dp</dimen>
-    <dimen name="mining_blob_container_padding">24dp</dimen>
 
     <!-- Touch Targets (Accessibility) -->
     <dimen name="touch_target_min">48dp</dimen>

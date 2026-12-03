@@ -47,7 +47,7 @@ public class TaskManager {
                 this.boostManager = BoostManager.getInstance(context);
                 Log.d(TAG, "✅ BoostManager linked successfully");
             } catch (Exception e) {
-                Log.w(TAG, "⚠️ BoostManager not available, some features may not work", e);
+                Log.w(TAG, "BoostManager not available, some features may not work", e);
                 // Don't throw here, allow TaskManager to work without BoostManager
             }
 
@@ -133,67 +133,67 @@ public class TaskManager {
                 case INVITE_FRIENDS:
                     long inviteCount = snapshot.child("referrals").exists() ?
                             snapshot.child("referrals").getChildrenCount() : 0;
-                    return inviteCount >= 3 ? "✅ Lifetime boost active" : "Invite more friends";
+                    return inviteCount >= 3 ? "Lifetime boost active" : "Invite more friends";
 
                 case FOLLOW_TWITTER:
                     return isTwitterFollowActive() ?
-                            String.format("✅ Active (%d hours left)", getTwitterFollowTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getTwitterFollowTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to follow";
 
                 case DAILY_CHECKIN:
                     if (isDailyCheckinActive()) {
-                        return String.format("✅ Active (%d hours left)", getDailyCheckinTimeRemaining() / (60 * 60 * 1000));
+                        return String.format("Active (%d hours left)", getDailyCheckinTimeRemaining() / (60 * 60 * 1000));
                     } else if (hasCheckedInToday(snapshot)) {
-                        return "✅ Completed today";
+                        return "Completed today";
                     } else {
                         return "Tap to check in";
                     }
 
                 case WATCH_AD:
                     return boostManager != null && boostManager.isAdWatched() ?
-                            "✅ Active this session" : "Go to Mining tab";
+                            "Active this session" : "Go to Session tab";
 
                 case TEMPORARY_BOOST:
                     if (boostManager != null && boostManager.isTemporaryBoostActive()) {
                         long timeRemaining = boostManager.getTemporaryBoostTimeRemaining();
-                        return String.format("✅ Active (%d min left)", timeRemaining / 60000);
+                        return String.format("Active (%d min left)", timeRemaining / 60000);
                     }
                     return "Watch boost ad in Mining";
 
                 // NEW: Additional engagement task statuses
                 case JOIN_TELEGRAM:
                     return isTelegramJoinActive() ?
-                            String.format("✅ Active (%d hours left)", getTelegramJoinTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getTelegramJoinTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to join";
 
                 case SUBSCRIBE_YOUTUBE:
                     return isYouTubeSubscribeActive() ?
-                            String.format("✅ Active (%d hours left)", getYouTubeSubscribeTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getYouTubeSubscribeTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to subscribe";
 
                 case LIKE_FACEBOOK:
                     return isFacebookLikeActive() ?
-                            String.format("✅ Active (%d hours left)", getFacebookLikeTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getFacebookLikeTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to like";
 
                 case FOLLOW_INSTAGRAM:
                     return isInstagramFollowActive() ?
-                            String.format("✅ Active (%d hours left)", getInstagramFollowTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getInstagramFollowTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to follow";
 
                 case JOIN_DISCORD:
                     return isDiscordJoinActive() ?
-                            String.format("✅ Active (%d hours left)", getDiscordJoinTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format("Active (%d hours left)", getDiscordJoinTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to join";
 
                 case PLAY_MINI_GAME:
-                    return hasPLayedMiniGameToday() ? "✅ Completed today" : "Tap to play";
+                    return hasPLayedMiniGameToday() ? "Completed today" : "Tap to play";
 
                 case RATE_APP:
-                    return hasRatedApp(snapshot) ? "✅ Thank you!" : "Tap to rate";
+                    return hasRatedApp(snapshot) ? "Thank you!" : "Tap to rate";
 
                 case SHARE_APP:
-                    return hasSharedAppToday() ? "✅ Shared today" : "Tap to share";
+                    return hasSharedAppToday() ? "Shared today" : "Tap to share";
 
                 default:
                     Log.w(TAG, "Unknown task type: " + task.getTaskType());
@@ -242,7 +242,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("twitter_follow_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking Twitter follow status", e);
@@ -255,7 +255,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("daily_checkin_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking daily checkin status", e);
@@ -269,7 +269,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("telegram_join_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking Telegram join status", e);
@@ -282,7 +282,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("youtube_subscribe_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking YouTube subscribe status", e);
@@ -295,7 +295,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("facebook_like_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking Facebook like status", e);
@@ -308,7 +308,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("instagram_follow_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking Instagram follow status", e);
@@ -321,7 +321,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("discord_join_completion", 0);
             if (completionTime == 0) return false;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return elapsed < DAY_IN_MILLIS;
         } catch (Exception e) {
             Log.e(TAG, "Error checking Discord join status", e);
@@ -384,7 +384,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("twitter_follow_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting Twitter follow time remaining", e);
@@ -397,7 +397,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("daily_checkin_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting daily checkin time remaining", e);
@@ -411,7 +411,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("telegram_join_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting Telegram join time remaining", e);
@@ -424,7 +424,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("youtube_subscribe_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting YouTube subscribe time remaining", e);
@@ -437,7 +437,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("facebook_like_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting Facebook like time remaining", e);
@@ -450,7 +450,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("instagram_follow_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting Instagram follow time remaining", e);
@@ -463,7 +463,7 @@ public class TaskManager {
             long completionTime = prefs.getLong("discord_join_completion", 0);
             if (completionTime == 0) return 0;
 
-            long elapsed = System.currentTimeMillis() - completionTime;
+            long elapsed = AntiCheatValidator.getInstance(context).getServerTime() - completionTime;
             return Math.max(0, DAY_IN_MILLIS - elapsed);
         } catch (Exception e) {
             Log.e(TAG, "Error getting Discord join time remaining", e);
@@ -474,7 +474,7 @@ public class TaskManager {
     // Completion methods
     public void completeTwitterFollow() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("twitter_follow_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -498,7 +498,7 @@ public class TaskManager {
 
     public void completeDailyCheckin() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("daily_checkin_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -523,7 +523,7 @@ public class TaskManager {
     // NEW: Completion methods for additional engagement tasks
     public void completeTelegramJoin() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("telegram_join_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -534,6 +534,10 @@ public class TaskManager {
             userRef.child("activeBoosts").child("telegramJoin")
                     .child("type").setValue("telegram_join");
 
+            if (boostManager != null) {
+                boostManager.activateTelegramBoost(currentTime + DAY_IN_MILLIS);
+            }
+
             Log.d(TAG, "Telegram join task completed");
         } catch (Exception e) {
             Log.e(TAG, "Error completing Telegram join", e);
@@ -542,7 +546,7 @@ public class TaskManager {
 
     public void completeYouTubeSubscribe() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("youtube_subscribe_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -553,6 +557,10 @@ public class TaskManager {
             userRef.child("activeBoosts").child("youtubeSubscribe")
                     .child("type").setValue("youtube_subscribe");
 
+            if (boostManager != null) {
+                boostManager.activateYouTubeBoost(currentTime + DAY_IN_MILLIS);
+            }
+
             Log.d(TAG, "YouTube subscribe task completed");
         } catch (Exception e) {
             Log.e(TAG, "Error completing YouTube subscribe", e);
@@ -561,7 +569,7 @@ public class TaskManager {
 
     public void completeFacebookLike() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("facebook_like_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -580,7 +588,7 @@ public class TaskManager {
 
     public void completeInstagramFollow() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("instagram_follow_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -599,7 +607,7 @@ public class TaskManager {
 
     public void completeDiscordJoin() {
         try {
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             prefs.edit().putLong("discord_join_completion", currentTime).apply();
 
             // Apply boost to Firebase
@@ -609,6 +617,10 @@ public class TaskManager {
                     .child("multiplier").setValue(1.15);
             userRef.child("activeBoosts").child("discordJoin")
                     .child("type").setValue("discord_join");
+
+            if (boostManager != null) {
+                boostManager.activateDiscordBoost(currentTime + DAY_IN_MILLIS);
+            }
 
             Log.d(TAG, "Discord join task completed");
         } catch (Exception e) {
@@ -623,7 +635,7 @@ public class TaskManager {
             prefs.edit().putString("mini_game_last_play", today).apply();
 
             // Apply daily boost
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             userRef.child("activeBoosts").child("miniGame")
                     .child("expirationTime").setValue(currentTime + DAY_IN_MILLIS);
             userRef.child("activeBoosts").child("miniGame")
@@ -645,7 +657,11 @@ public class TaskManager {
             // Apply permanent boost
             userRef.child("permanentBoosts").child("appRating").setValue(true);
             userRef.child("permanentBoosts").child("appRatingMultiplier").setValue(1.2);
-            userRef.child("permanentBoosts").child("appRatingAppliedAt").setValue(System.currentTimeMillis());
+            userRef.child("permanentBoosts").child("appRatingAppliedAt").setValue(AntiCheatValidator.getInstance(context).getServerTime());
+
+            if (boostManager != null) {
+                boostManager.activateAppRatingBoost();
+            }
 
             Log.d(TAG, "App rating task completed");
         } catch (Exception e) {
@@ -660,13 +676,17 @@ public class TaskManager {
             prefs.edit().putString("app_share_last_date", today).apply();
 
             // Apply daily boost
-            long currentTime = System.currentTimeMillis();
+            long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
             userRef.child("activeBoosts").child("appShare")
                     .child("expirationTime").setValue(currentTime + DAY_IN_MILLIS);
             userRef.child("activeBoosts").child("appShare")
                     .child("multiplier").setValue(1.1);
             userRef.child("activeBoosts").child("appShare")
                     .child("type").setValue("app_share");
+
+            if (boostManager != null) {
+                boostManager.activateShareBoost(currentTime + DAY_IN_MILLIS);
+            }
 
             Log.d(TAG, "App share task completed");
         } catch (Exception e) {
@@ -679,7 +699,11 @@ public class TaskManager {
             // Apply permanent boost
             userRef.child("permanentBoosts").child("invite3Friends").setValue(true);
             userRef.child("permanentBoosts").child("invite3FriendsMultiplier").setValue(1.5);
-            userRef.child("permanentBoosts").child("appliedAt").setValue(System.currentTimeMillis());
+            userRef.child("permanentBoosts").child("appliedAt").setValue(AntiCheatValidator.getInstance(context).getServerTime());
+
+            if (boostManager != null) {
+                boostManager.refreshBoostStates();
+            }
 
             Log.d(TAG, "Permanent invite boost applied");
         } catch (Exception e) {

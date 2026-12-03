@@ -99,7 +99,8 @@ public class MiningPhaseManager {
     }
 
     private void startListening() {
-        dbRef.child("stats").child("totalUsers").addValueEventListener(new ValueEventListener() {
+        // 1M-Scale Optimization: Load stats via single-value event
+        dbRef.child("stats").child("totalUsers").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists() && snapshot.getValue() != null) {

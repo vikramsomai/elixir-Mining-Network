@@ -31,20 +31,31 @@ public class LevelSystem {
     );
 
     public static int getNewLevel(double totalCoins, int referrals) {
-        // Logic based on coins & referrals.
-        if (totalCoins > 1000) return 5;
-        else if (totalCoins > 500) return 4;
-        else if (totalCoins > 250) return 3;
-        else if (totalCoins > 100) return 2;
+        // Level determined by whichever requirement (coins OR referrals) is met first.
+        if (totalCoins >= 250000 || referrals >= 150) return 10;
+        if (totalCoins >= 100000 || referrals >= 100) return 9;
+        if (totalCoins >= 50000 || referrals >= 75) return 8;
+        if (totalCoins >= 25000 || referrals >= 50) return 7;
+        if (totalCoins >= 10000 || referrals >= 30) return 6;
+        if (totalCoins >= 5000 || referrals >= 15) return 5;
+        if (totalCoins >= 2000 || referrals >= 7) return 4;
+        if (totalCoins >= 500 || referrals >= 3) return 3;
+        if (totalCoins >= 100 || referrals >= 1) return 2;
         return 1;
     }
 
     public static String getLevelBenefits(int level) {
         switch (level) {
+            case 1: return "• Keep going to unlock rewards!";
             case 2: return "• Boost Speed x1.2\n• Daily Bonus +10%";
             case 3: return "• Boost Speed x1.5\n• Daily Bonus +20%";
             case 4: return "• Boost Speed x2\n• Ad-free Experience";
             case 5: return "• VIP Badge\n• Access to Premium Features";
+            case 6: return "• Boost Speed x2.5\n• Priority Support";
+            case 7: return "• Boost Speed x3\n• Exclusive Badges";
+            case 8: return "• Boost Speed x3.5\n• Early Feature Access";
+            case 9: return "• Boost Speed x4\n• Dedicated Account Manager";
+            case 10: return "• Boost Speed x5\n• Lifetime VIP Status";
             default: return "• Keep going to unlock rewards!";
         }
     }

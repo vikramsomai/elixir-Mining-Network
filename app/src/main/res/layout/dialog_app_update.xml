@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_swiss_card"
+    android:padding="20dp">
+
+    <!-- Top Tag / Pill -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_tab_segment_active"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="3dp"
+        android:layout_marginBottom="12dp">
+
+        <TextView
+            android:id="@+id/txtUpdateBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PROTOCOL UPDATE"
+            android:textColor="@color/colorPrimary"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.08" />
+    </LinearLayout>
+
+    <!-- Dialog Title -->
+    <TextView
+        android:id="@+id/txtUpdateTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Update Available"
+        android:textColor="@color/textPrimary"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Version Subtitle -->
+    <TextView
+        android:id="@+id/txtUpdateVersion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Lynx Network v2.0"
+        android:textColor="@color/colorPrimary"
+        android:textSize="@dimen/text_body_small"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Release Notes Container -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/bg_swiss_card"
+        android:padding="12dp"
+        android:layout_marginBottom="18dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="RELEASE NOTES"
+            android:textColor="@color/textTertiary"
+            android:textSize="10sp"
+            android:fontFamily="sans-serif-medium"
+            android:textStyle="bold"
+            android:textAllCaps="true"
+            android:letterSpacing="0.05"
+            android:layout_marginBottom="6dp" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxHeight="130dp">
+
+            <TextView
+                android:id="@+id/txtUpdateChangelog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="• Enhanced cloud protocol stability\n• Season 2 rewards live\n• Performance and network improvements"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <!-- Secondary CTA: Later (hidden on force update) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUpdateLater"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:backgroundTint="@color/cardBackground"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Later"
+            android:textColor="@color/textSecondary"
+            android:textSize="@dimen/text_body_small"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            app:strokeColor="@color/borderColor"
+            app:strokeWidth="1dp"
+            app:cornerRadius="0dp"
+            app:elevation="0dp" />
+
+        <!-- Primary CTA: Update Now -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnUpdateNow"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1.3"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="@color/colorPrimary"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Update Now"
+            android:textColor="#FFFFFF"
+            android:textSize="@dimen/text_body_small"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            app:cornerRadius="0dp"
+            app:elevation="0dp" />
+    </LinearLayout>
+
+</LinearLayout>

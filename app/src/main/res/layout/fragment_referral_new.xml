@@ -1,0 +1,837 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<androidx.core.widget.NestedScrollView
+    android:id="@+id/referralRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/backgroundColor"
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:overScrollMode="never">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/screen_padding_horizontal"
+        android:paddingTop="@dimen/spacing_lg"
+        android:paddingBottom="@dimen/spacing_xxl">
+
+        <!-- Instant Referral-Join Highlight banner (hidden until a new squad member joins) -->
+        <include
+            android:id="@+id/includeReferralJoinHighlight"
+            layout="@layout/view_referral_join_highlight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- ============================================================ -->
+        <!-- HEADER                                                       -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:src="@drawable/ic_verified"
+                app:tint="@color/colorPrimary"
+                android:background="@drawable/bg_notif_icon_swiss"
+                android:padding="10dp"
+                android:contentDescription="Squad"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Squad Boost"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_headline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:text="Boost your rewards with active teammates"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- ACTIVE-ONLY BOOST SUMMARY                                    -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Squad Boost"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/squadBoostPercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+0%"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="@dimen/text_display"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/squadBoostSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="Active Today: 0 / 10 (+0% max)"
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"/>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/divider_height"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="@color/borderColor"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Active Teammates"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/divider_height"
+                        android:layout_weight="1"
+                        android:background="@color/borderColor"/>
+
+                    <TextView
+                        android:id="@+id/squadActiveCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0 Active"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- AMBASSADOR SPRINT BANNER — remote-driven (Remote Config:      -->
+        <!-- ambassador_sprint_active/title/subtitle/youtube_url). Distinct -->
+        <!-- from the "ambassadorBadge"/"creatorStatsCard" creator-status   -->
+        <!-- fields and the "weeklySprintCard" local progress widget below. -->
+        <!-- ============================================================ -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRemoteAmbassadorSprint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:visibility="gone"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding_lg">
+
+                <TextView
+                    android:id="@+id/txtRemoteAmbassadorSprintTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <TextView
+                    android:id="@+id/txtRemoteAmbassadorSprintSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="11sp"
+                    android:lineSpacingExtra="1dp"/>
+
+                <TextView
+                    android:id="@+id/btnRemoteAmbassadorSprintWatch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Watch ›"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================================================ -->
+        <!-- WEEKLY SQUAD SPRINT (shared weekly goal)                      -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:id="@+id/weeklySprintCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Weekly Squad Sprint"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor" />
+
+                <TextView
+                    android:id="@+id/weeklySprintPercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0%"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="@dimen/text_display"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/weeklySprintBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/progress_streak" />
+
+            <TextView
+                android:id="@+id/weeklySprintSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="0 / 5 active teammates this week"
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- TRUST CIRCLE CARD (+4% per verified member, max +20%)          -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:id="@+id/trustCircleCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Trust Circle"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/trustCirclePercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="+0%"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="@dimen/text_display"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/trustCircleSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="0 / 5 verified • unlocks at 3 active days"
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium"/>
+
+            <TextView
+                android:id="@+id/trustCircleCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:text="0 Active"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"/>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- CREATOR STATS CARD (Ambassador only)                           -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:id="@+id/creatorStatsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_lg"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_star_filled"
+                    app:tint="@color/colorPrimary"
+                    android:contentDescription="Ambassador"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_sm"
+                    android:text="Creator Stats"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/ambassadorBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="LYNX AMBASSADOR"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="@dimen/text_caption"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:background="@drawable/bg_pill_amber_soft"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Total Installs Referred"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/divider_height"
+                        android:layout_weight="1"
+                        android:background="@color/borderColor"/>
+
+                    <TextView
+                        android:id="@+id/creatorTotalInstalls"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Verified Active Referrals (3+ days)"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/divider_height"
+                        android:layout_weight="1"
+                        android:background="@color/borderColor"/>
+
+                    <TextView
+                        android:id="@+id/creatorVerifiedReferrals"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Active Today"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"/>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/divider_height"
+                        android:layout_weight="1"
+                        android:background="@color/borderColor"/>
+
+                    <TextView
+                        android:id="@+id/creatorActiveToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="@dimen/text_body_small"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- REFERRAL SHARE CARD (1-tap)                                    -->
+        <!-- ============================================================ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="YOUR REFERRAL CODE"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_overline"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.1"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <ImageView
+                    android:id="@+id/copyButton"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/ic_copy"
+                    app:tint="@color/colorPrimary"
+                    android:background="@drawable/chip_swiss_inactive"
+                    android:padding="7dp"
+                    android:contentDescription="Copy Referral Code"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/referralCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:background="@drawable/chip_swiss_inactive"
+                android:gravity="center"
+                android:paddingVertical="@dimen/spacing_md"
+                android:text="LYNX-ABCD"
+                android:textColor="@color/colorPrimary"
+                android:textSize="@dimen/text_headline"
+                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="0.08"
+                android:singleLine="true"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/inviteButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:backgroundTint="@color/colorPrimary"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Share Invite Link"
+                android:textColor="#FFFFFF"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:fontFamily="sans-serif-medium"
+                app:cornerRadius="0dp"
+                app:elevation="0dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/shareRateCardButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Share Invite Card"
+                android:textColor="@color/colorPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:fontFamily="sans-serif-medium"
+                app:cornerRadius="0dp"
+                app:elevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/colorPrimary"
+                app:backgroundTint="@android:color/transparent"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:gravity="center_horizontal"
+                android:text="Invite a friend with your code. You earn +5% Active Squad Boost for each active verified teammate."
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- GROUPED FRIEND LISTS                                         -->
+        <!-- ============================================================ -->
+
+        <!-- ACTIVE -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Active"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/activeCountBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_caption"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerActive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                android:orientation="vertical"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_squad_member" />
+        </LinearLayout>
+
+        <!-- INACTIVE (with 24h rate-limited Remind button) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Inactive"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/inactiveCountBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_caption"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerInactive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                android:orientation="vertical"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_squad_member" />
+        </LinearLayout>
+
+        <!-- PENDING VERIFICATION (X/3 active days) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pending Verification"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:background="@color/borderColor"/>
+
+                <TextView
+                    android:id="@+id/pendingCountBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_caption"
+                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/pendingSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="Teammates must mine 3 active days to verify."
+                android:textColor="@color/textTertiary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerPending"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never"
+                android:orientation="vertical"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_squad_member_pending" />
+        </LinearLayout>
+
+        <!-- Monthly Squad Standings -->
+        <include
+            android:id="@+id/monthlySquadStandings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            layout="@layout/component_monthly_squad_standings" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
+
+    <include
+        android:id="@+id/referralSkeletonOverlay"
+        layout="@layout/view_shimmer_skeleton_generic"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</FrameLayout>

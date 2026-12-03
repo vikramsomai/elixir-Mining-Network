@@ -11,7 +11,11 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class UserActivityTracker {
     private static final String TAG = "UserActivityTracker";
@@ -51,7 +55,7 @@ public class UserActivityTracker {
      * This is called by the ActivityCheckWorker
      */
     public static void checkAllUsersActivity() {
-        Log.d(TAG, "Checking activity for all users");
+        Log.d(TAG, "Updating activity for current user");
 
         // Get current user
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -59,44 +63,13 @@ public class UserActivityTracker {
 
         String currentUserId = currentUser.getUid();
 
-        // Update current user's active status
+        // Update current user's active status atomically
         DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(currentUserId);
-        userRef.child("lastActive").setValue(System.currentTimeMillis());
-        userRef.child("isActive").setValue(true);
-
-        // Check all users for inactivity
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-        usersRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                long currentTime = System.currentTimeMillis();
-                long inactiveThreshold = 3 * 24 * 60 * 60 * 1000; // 3 days
-
-                for (DataSnapshot userSnapshot : snapshot.getChildren()) {
-                    String checkUserId = userSnapshot.getKey();
-                    if (checkUserId == null) continue;
-
-                    // Skip current user, already updated
-                    if (checkUserId.equals(currentUserId)) continue;
-
-                    // Check lastActive timestamp
-                    if (userSnapshot.child("lastActive").exists()) {
-                        Long lastActive = userSnapshot.child("lastActive").getValue(Long.class);
-                        if (lastActive != null) {
-                            boolean isActive = (currentTime - lastActive) <= inactiveThreshold;
-                            usersRef.child(checkUserId).child("isActive").setValue(isActive);
-                        }
-                    }
-                }
-
-                // Update referrals' active status for current user
-//                ReferralCommissionManager.updateReferralsActiveStatus(currentUserId);
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Failed to check user activity", error.toException());
-            }
-        });
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("lastActive", ServerValue.TIMESTAMP);
+        updates.put("isActive", true);
+        userRef.updateChildren(updates)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Current user activity updated successfully"))
+                .addOnFailureListener(e -> Log.w(TAG, "Failed to update user activity", e));
     }
 }

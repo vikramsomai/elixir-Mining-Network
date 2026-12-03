@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Daily Flip face-up card for the card the user actually won (accent frame). Cosmetic
+     reveals of the other cards use the neutral bg_swiss_card instead. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/cardBackground" />
+    <corners android:radius="0dp" />
+    <stroke
+        android:width="2dp"
+        android:color="@color/colorPrimary" />
+</shape>

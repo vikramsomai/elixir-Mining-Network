@@ -49,6 +49,9 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         holder.taskTitle.setText(task.getTitle());
         holder.taskMultiplier.setText(task.getMultiplier());
 
+        // Bind Platform Icon
+        bindTaskIcon(holder, task);
+
         // Show status, progress, or duration
         if (task.getStatus() != null && !task.getStatus().isEmpty()) {
             holder.taskDuration.setText(task.getStatus());
@@ -65,32 +68,86 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         setupClaimButton(holder, task, position);
 
         // Set click listeners for incomplete tasks
-        if (!isCompletedList) {
-            holder.itemView.setOnClickListener(v -> handleTaskClick(task, holder, position));
-            holder.claimTaskBoostBtn.setOnClickListener(v -> handleTaskClick(task, holder, position));
+        if (!isCompletedList && !isCompleted) {
+            holder.itemView.setOnClickListener(v -> {
+                HapticUtil.lightClick(v);
+                handleTaskClick(task, holder, position);
+            });
+            holder.claimTaskBoostBtn.setOnClickListener(v -> {
+                HapticUtil.lightClick(v);
+                handleTaskClick(task, holder, position);
+            });
+        } else {
+            holder.itemView.setOnClickListener(null);
+        }
+    }
+
+    // App-owned actions (not a real third-party brand) all share one accent instead of
+    // arbitrary per-icon colors, so the list reads as "one app's feature set" at a glance.
+    // Real external platforms keep their own brand color - that's recognizable identity,
+    // not decoration.
+    private static final int APP_ACCENT = android.graphics.Color.parseColor("#FF5B22");
+
+    private void bindTaskIcon(TaskViewHolder holder, BoostActivity.TaskItem task) {
+        if (holder.taskIcon == null) return;
+        switch (task.getTaskType()) {
+            case INVITE_FRIENDS:
+                holder.taskIcon.setImageResource(R.drawable.ic_users);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
+            case FOLLOW_TWITTER:
+                holder.taskIcon.setImageResource(R.drawable.ic_x);
+                holder.taskIcon.setColorFilter(android.graphics.Color.parseColor("#1DA1F2"));
+                break;
+            case DAILY_CHECKIN:
+                holder.taskIcon.setImageResource(R.drawable.ic_check_circle);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
+            case WATCH_AD:
+            case TEMPORARY_BOOST:
+                holder.taskIcon.setImageResource(R.drawable.ic_videocam);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
+            case JOIN_TELEGRAM:
+                holder.taskIcon.setImageResource(R.drawable.ic_telegram);
+                holder.taskIcon.setColorFilter(android.graphics.Color.parseColor("#229ED9"));
+                break;
+            case JOIN_DISCORD:
+                holder.taskIcon.setImageResource(R.drawable.ic_discord);
+                holder.taskIcon.setColorFilter(android.graphics.Color.parseColor("#5865F2"));
+                break;
+            case SUBSCRIBE_YOUTUBE:
+                holder.taskIcon.setImageResource(R.drawable.ic_play);
+                holder.taskIcon.setColorFilter(android.graphics.Color.parseColor("#FF0000"));
+                break;
+            case RATE_APP:
+                holder.taskIcon.setImageResource(R.drawable.ic_star_filled);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
+            case SHARE_APP:
+                holder.taskIcon.setImageResource(R.drawable.ic_share);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
+            default:
+                holder.taskIcon.setImageResource(R.drawable.ic_quick_boost);
+                holder.taskIcon.setColorFilter(APP_ACCENT);
+                break;
         }
     }
 
     private void setupClaimButton(TaskViewHolder holder, BoostActivity.TaskItem task, int position) {
-        if (isCompletedList) {
-            // For completed tasks
-            switch (task.getTaskType()) {
-                case INVITE_FRIENDS:
-                case WATCH_AD:
-                case TEMPORARY_BOOST:
-                case RATE_APP:
-                    holder.claimTaskBoostBtn.setVisibility(View.GONE);
-                    break;
-                default:
-                    holder.claimTaskBoostBtn.setVisibility(View.VISIBLE);
-                    holder.claimTaskBoostBtn.setText("Active");
-                    holder.claimTaskBoostBtn.setEnabled(false);
-                    break;
-            }
+        if (isCompletedList || task.isCompleted()) {
+            holder.claimTaskBoostBtn.setVisibility(View.VISIBLE);
+            holder.claimTaskBoostBtn.setText("Active");
+            holder.claimTaskBoostBtn.setEnabled(false);
+            holder.claimTaskBoostBtn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#1A00D4AA")));
+            holder.claimTaskBoostBtn.setTextColor(android.graphics.Color.parseColor("#00D4AA"));
         } else {
             // For incomplete tasks
             holder.claimTaskBoostBtn.setVisibility(View.VISIBLE);
             holder.claimTaskBoostBtn.setEnabled(true);
+            holder.claimTaskBoostBtn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#FF5B22")));
+            holder.claimTaskBoostBtn.setTextColor(android.graphics.Color.WHITE);
             switch (task.getTaskType()) {
                 case INVITE_FRIENDS:
                     holder.claimTaskBoostBtn.setText("Invite");
@@ -102,7 +159,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                     holder.claimTaskBoostBtn.setText("Check In");
                     break;
                 case WATCH_AD:
-                    holder.claimTaskBoostBtn.setText("Go to Mining");
+                    holder.claimTaskBoostBtn.setText("Mining Ad");
                     break;
                 case TEMPORARY_BOOST:
                     holder.claimTaskBoostBtn.setText("Watch Ad");
@@ -132,7 +189,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                     holder.claimTaskBoostBtn.setText("Share");
                     break;
                 default:
-                    holder.claimTaskBoostBtn.setText("Complete");
+                    holder.claimTaskBoostBtn.setText("Start");
                     break;
             }
         }
@@ -209,7 +266,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             if (count >= 3) {
                 taskManager.completePermanentInviteBoost();
                 ToastUtils.showInfo(holder.itemView.getContext(),
-                        "🎉 Lifetime mining boost activated! +50% forever!");
+                        "Lifetime boost activated! +50% forever!");
                 refreshTaskLists(holder.itemView.getContext());
             } else {
                 ToastUtils.showInfo(holder.itemView.getContext(),
@@ -233,7 +290,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeTwitterFollow();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Twitter follow completed! +20% boost for 24 hours!");
+                                    "Twitter follow completed! +20% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -245,7 +302,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeDailyCheckin();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "✅ Daily check-in completed! +10% boost for 24 hours!");
+                    "Daily check-in completed! +10% boost for 24 hours!");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
@@ -263,7 +320,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeTelegramJoin();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Telegram joined! +15% boost for 24 hours!");
+                                    "Telegram joined! +15% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -284,7 +341,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeYouTubeSubscribe();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ YouTube subscribed! +15% boost for 24 hours!");
+                                    "YouTube subscribed! +15% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -305,7 +362,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeFacebookLike();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Facebook liked! +10% boost for 24 hours!");
+                                    "Facebook liked! +10% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -326,7 +383,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeInstagramFollow();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Instagram followed! +10% boost for 24 hours!");
+                                    "Instagram followed! +10% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -347,7 +404,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeDiscordJoin();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Discord joined! +15% boost for 24 hours!");
+                                    "Discord joined! +15% boost for 24 hours!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -359,20 +416,21 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeMiniGame();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "✅ Mini game completed! +5% boost for 24 hours!");
+                    "Mini game completed! +5% boost for 24 hours!");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
     private void showConfirmationDialog(Context context, String title, String message, String url, Runnable onConfirm) {
+        if (context == null) return;
         try {
             View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_social_media, null);
 
             TextView titleText = dialogView.findViewById(R.id.socialTitle);
             TextView messageText = dialogView.findViewById(R.id.socialMessage);
             ImageView icon = dialogView.findViewById(R.id.socialIcon);
-            // FIXED: These are TextViews in the layout, not Buttons
-            TextView cancelButton = dialogView.findViewById(R.id.cancelButton);
-            TextView continueButton = dialogView.findViewById(R.id.continueButton);
+            // Use View type to guarantee zero ClassCastException regardless of XML view type
+            View cancelButton = dialogView.findViewById(R.id.cancelButton);
+            View continueButton = dialogView.findViewById(R.id.continueButton);
 
             if (titleText != null) titleText.setText(title);
             if (messageText != null) messageText.setText(message);
@@ -383,7 +441,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                     .create();
 
             if (cancelButton != null) {
-                cancelButton.setOnClickListener(v -> dialog.dismiss());
+                cancelButton.setOnClickListener(v -> DialogUtils.dismissSafe(dialog));
             }
 
             if (continueButton != null) {
@@ -395,7 +453,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         Log.e(TAG, "Error opening URL: " + url, e);
                         ToastUtils.showError(context, "Could not open link");
                     }
-                    dialog.dismiss();
+                    DialogUtils.dismissSafe(dialog);
                     if (onConfirm != null) {
                         // Run callback after a short delay to ensure URL opened
                         handler.postDelayed(onConfirm, 500);
@@ -406,7 +464,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             }
-            dialog.show();
+            DialogUtils.showSafe(dialog);
         } catch (Exception e) {
             Log.e(TAG, "Error showing confirmation dialog", e);
             // Fallback: just open the URL directly
@@ -436,7 +494,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeAppRating();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "✅ Thank you for rating! +20% lifetime boost!");
+                                    "Thank you for rating! +20% lifetime boost!");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -449,7 +507,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeAppShare();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "✅ App shared! +10% boost for 24 hours!");
+                    "App shared! +10% boost for 24 hours!");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
@@ -508,9 +566,9 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             String referralCode = snapshot.getValue(String.class);
             if (referralCode != null) {
                 String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + referralCode;
-                String message = "🚀 Join Lynx Network and earn rewards! Use my referral code: " + referralCode +
+                String message = "Join Lynx Network and earn rewards! Use my referral code: " + referralCode +
                         "\nDownload here: " + inviteLink +
-                        "\n\n💰 We both get mining speed boosts and you earn 20% of my mining rewards!";
+                        "\n\nWe both get speed boosts and you earn 20% of my rewards!";
                 Intent sendIntent = new Intent();
                 sendIntent.setAction(Intent.ACTION_SEND);
                 sendIntent.putExtra(Intent.EXTRA_TEXT, message);
@@ -528,7 +586,8 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
 
     static class TaskViewHolder extends RecyclerView.ViewHolder {
         TextView taskTitle, taskMultiplier, taskDuration;
-        ImageView checkmark;
+        ImageView checkmark, taskIcon;
+        android.widget.FrameLayout taskIconContainer;
         com.google.android.material.button.MaterialButton claimTaskBoostBtn;
 
         public TaskViewHolder(@NonNull View itemView) {
@@ -537,6 +596,8 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             taskMultiplier = itemView.findViewById(R.id.taskMultiplier);
             taskDuration = itemView.findViewById(R.id.taskDuration);
             checkmark = itemView.findViewById(R.id.checkmark);
+            taskIcon = itemView.findViewById(R.id.taskIcon);
+            taskIconContainer = itemView.findViewById(R.id.taskIconContainer);
             claimTaskBoostBtn = itemView.findViewById(R.id.claimTaskBoostBtn);
         }
     }

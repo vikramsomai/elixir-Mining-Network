@@ -32,7 +32,7 @@ public class WalletManager {
     private static WalletManager instance;
     private final Context context;
     private final SharedPreferences prefs;
-    private final DatabaseReference dbRef;
+    private final DatabaseReference dbRef = FirebaseDatabase.getInstance().getReference();
     private String currentUserId;
 
     // NEW: Balance change listeners for real-time sync
@@ -57,11 +57,16 @@ public class WalletManager {
     private double totalBonusEarnings = 0;
 
     private WalletUpdateListener listener;
+    private ValueEventListener walletListener;
 
     private final FirebaseAuth.AuthStateListener authStateListener = firebaseAuth -> {
         if (firebaseAuth.getCurrentUser() != null) {
             String uid = firebaseAuth.getCurrentUser().getUid();
             if (currentUserId == null || !currentUserId.equals(uid)) {
+                if (walletListener != null && currentUserId != null) {
+                    dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
+                    walletListener = null;
+                }
                 currentUserId = uid;
                 Log.d(TAG, "Auth state changed - user signed in: " + uid);
                 loadWallet();
@@ -69,6 +74,10 @@ public class WalletManager {
         } else {
             // user signed out
             Log.d(TAG, "Auth state changed - user signed out");
+            if (walletListener != null && currentUserId != null) {
+                dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
+                walletListener = null;
+            }
             currentUserId = null;
             // reset balances
             totalBalance = 0;
@@ -121,7 +130,6 @@ public class WalletManager {
     private WalletManager(Context context) {
         this.context = context.getApplicationContext();
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        this.dbRef = FirebaseDatabase.getInstance().getReference();
 
         FirebaseAuth.getInstance().addAuthStateListener(authStateListener);
 
@@ -136,6 +144,17 @@ public class WalletManager {
             instance = new WalletManager(context);
         }
         return instance;
+    }
+
+    public static synchronized void resetInstance() {
+        if (instance != null) {
+            try {
+                com.google.firebase.auth.FirebaseAuth.getInstance().removeAuthStateListener(instance.authStateListener);
+            } catch (Exception e) {
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e);
+            }
+        }
+        instance = null;
     }
 
     public void setListener(WalletUpdateListener listener) {
@@ -177,7 +196,12 @@ public class WalletManager {
     private void loadWallet() {
         if (currentUserId == null) return;
 
-        dbRef.child("users").child(currentUserId).addValueEventListener(new ValueEventListener() {
+        if (walletListener != null) {
+            dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
+            walletListener = null;
+        }
+
+        walletListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (snapshot.exists()) {
@@ -207,8 +231,9 @@ public class WalletManager {
                 Log.e(TAG, "Error loading wallet", error.toException());
                 loadCachedBalance();
             }
-        });
+        };
 
+        dbRef.child("users").child(currentUserId).addValueEventListener(walletListener);
         loadTodayEarnings();
     }
 
@@ -217,8 +242,9 @@ public class WalletManager {
 
         String today = String.valueOf(System.currentTimeMillis() / (24 * 60 * 60 * 1000));
 
+        // Use single value event to avoid open websocket listeners on dynamic daily keys
         dbRef.child("earnings").child(currentUserId).child("daily").child(today)
-                .addValueEventListener(new ValueEventListener() {
+                .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         if (snapshot.exists() && snapshot.getValue() != null) {
@@ -232,7 +258,7 @@ public class WalletManager {
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
-                        Log.e(TAG, "Error loading today earnings", error.toException());
+                        Log.d(TAG, "Today earnings fetch skipped/cancelled: " + error.getMessage());
                     }
                 });
     }
@@ -357,6 +383,31 @@ public class WalletManager {
             }
         });
 
+        // Also credit seasonCoins atomically so active-season balance stays in sync
+        DatabaseReference seasonRef = dbRef.child("users").child(currentUserId).child("seasonCoins");
+        seasonRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
+            @NonNull
+            @Override
+            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                double current = 0;
+                Object val = currentData.getValue();
+                if (val != null) {
+                    current = toDouble(val);
+                }
+                currentData.setValue(current + amount);
+                return com.google.firebase.database.Transaction.success(currentData);
+            }
+
+            @Override
+            public void onComplete(DatabaseError error, boolean committed, DataSnapshot snapshot) {
+                if (error != null) {
+                    Log.e(TAG, "Failed to increment seasonCoins", error.toException());
+                } else {
+                    Log.d(TAG, "seasonCoins incremented by " + amount + " in Firebase");
+                }
+            }
+        });
+
         // Update category (e.g., spinEarnings) atomically
         String categoryKey = type + "Earnings";
         DatabaseReference catRef = dbRef.child("users").child(currentUserId).child(categoryKey);
@@ -430,13 +481,20 @@ public class WalletManager {
     }
 
     private double toDouble(Object value) {
-        try {
-            if (value instanceof Number) return ((Number) value).doubleValue();
-            return Double.parseDouble(String.valueOf(value));
-        } catch (Exception e) {
-            Log.w(TAG, "Unable to parse numeric value: " + value, e);
-            return 0;
+        // A genuinely-missing field (value == null) legitimately defaults to 0 - that's not
+        // an error. A present-but-unparseable value defaulting to 0 silently destroys real
+        // balance inside the caller's transaction, so that case gets reported instead of
+        // just a Log.w nobody will see on a live user's device.
+        double result = UserDataSanitizer.coerceDouble(value, 0.0);
+        if (value != null && result == 0.0 && !(value instanceof Number)
+                && !"0".equals(String.valueOf(value)) && !"0.0".equals(String.valueOf(value))) {
+            Log.w(TAG, "Unable to parse numeric value, defaulting to 0: " + value);
+            try {
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                        .recordException(new NumberFormatException("Unparseable balance field value: " + value));
+            } catch (Exception ignored) {}
         }
+        return result;
     }
 
     public String formatBalance(double balance) {
@@ -483,5 +541,14 @@ public class WalletManager {
         if (currentUserId != null) {
             loadWallet();
         }
+    }
+
+    public void cleanup() {
+        if (walletListener != null && currentUserId != null) {
+            dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
+            walletListener = null;
+        }
+        balanceListeners.clear();
+        listener = null;
     }
 }

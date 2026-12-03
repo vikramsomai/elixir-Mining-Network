@@ -1,7 +1,7 @@
 package network.lynx.app;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,8 +12,10 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.lelloman.identicon.view.IdenticonView;
+import com.bumptech.glide.request.RequestOptions;
+import android.app.Activity;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -23,19 +25,11 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
     private Context context;
     private List<LeaderBoardModel> items;
     private String currentUid;
-    private GradientDrawable currentUserBackground;
 
     public LeaderBoardAdapter(Context context, List<LeaderBoardModel> items, String currentUid) {
         this.context = context;
         this.items = items;
         this.currentUid = currentUid;
-        // Initialize gradient once
-        currentUserBackground = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{ContextCompat.getColor(context, R.color.card1),
-                        ContextCompat.getColor(context, R.color.card1)}
-        );
-        currentUserBackground.setCornerRadius(25f);
     }
 
     @NonNull
@@ -48,59 +42,121 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
     @Override
     public void onBindViewHolder(@NonNull LeaderBoardViewHolder holder, int position) {
         LeaderBoardModel model = items.get(position);
+        if (model == null) return;
 
-        // Reset visibility
-        holder.imageView.setVisibility(View.VISIBLE);
-        holder.medalImage.setVisibility(View.GONE);
-        holder.profilePic.setVisibility(View.GONE);
+        // Rank Display
+        if (holder.rank != null) {
+            if (position == 0) {
+                holder.rank.setText("1");
+                holder.rank.setTextSize(16);
+                holder.rank.setTextColor(ContextCompat.getColor(context, R.color.textPrimary));
+            } else if (position == 1) {
+                holder.rank.setText("2");
+                holder.rank.setTextSize(16);
+                holder.rank.setTextColor(ContextCompat.getColor(context, R.color.textPrimary));
+            } else if (position == 2) {
+                holder.rank.setText("3");
+                holder.rank.setTextSize(16);
+                holder.rank.setTextColor(ContextCompat.getColor(context, R.color.textPrimary));
+            } else {
+                holder.rank.setText("#" + (position + 1));
+                holder.rank.setTextSize(12);
+                holder.rank.setTextColor(ContextCompat.getColor(context, R.color.textSecondary));
+            }
+        }
 
-        // Image loading
-        if (model.getImage() != null) {
-            Glide.with(context)
-                    .load(model.getImage())
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .centerCrop()
-                    .into(holder.profilePic);
-            holder.profilePic.setVisibility(View.VISIBLE);
-            holder.imageView.setVisibility(View.GONE);
+        // Username & OG Badge
+        if (holder.username != null) {
+            String uname = model.getUsername();
+            if (uname == null || uname.isEmpty()) uname = "";
+            if (model.isOg()) {
+                holder.username.setText(uname + "  [OG]");
+            } else {
+                holder.username.setText(uname);
+            }
+        }
+
+        // Subtitle (Season tickets / OG Vault / Active status)
+        if (holder.subtitle != null) {
+            if (model.isSeasonMode()) {
+                if (model.getSeasonTickets() > 0) {
+                    holder.subtitle.setText(model.getSeasonTickets() + " Tickets • Season Entry");
+                } else {
+                    holder.subtitle.setText("Season Miner");
+                }
+            } else {
+                if (model.isOg()) {
+                    holder.subtitle.setText("OG Founder • Verified Node");
+                } else {
+                    holder.subtitle.setText("Active Miner");
+                }
+            }
+        }
+
+        // Coins / Points
+        if (holder.coins != null) {
+            holder.coins.setText(formatNumber(model.getCoins()));
+        }
+
+        // Avatar loading with bitmap memory optimization (downsampling & 16-bit color)
+        if (model.getImage() != null && !model.getImage().isEmpty()) {
+            if (!(context instanceof Activity && (((Activity) context).isDestroyed() || ((Activity) context).isFinishing()))) {
+                RequestOptions options = new RequestOptions()
+                        .diskCacheStrategy(DiskCacheStrategy.ALL)
+                        .override(120, 120)
+                        .circleCrop()
+                        .format(DecodeFormat.PREFER_RGB_565);
+
+                Glide.with(context)
+                        .load(model.getImage())
+                        .apply(options)
+                        .into(holder.profilePic);
+                holder.profilePic.setVisibility(View.VISIBLE);
+                holder.imageView.setVisibility(View.GONE);
+            }
         } else {
-            holder.imageView.setHash(model.getUsername().hashCode());
+            String uname = model.getUsername();
+            holder.imageView.setHash(uname != null ? uname.hashCode() : 0);
             holder.imageView.setVisibility(View.VISIBLE);
-        }
-
-        // Set username and coins
-        holder.username.setText(model.getUsername());
-        holder.coins.setText(formatNumber(model.getCoins()));
-
-        // Highlight top 3 users with medals
-        if (position == 0) {
-            holder.medalImage.setImageResource(R.drawable.medalgold);
-            holder.medalImage.setVisibility(View.VISIBLE);
-            holder.imageView.setVisibility(View.GONE);
-            holder.profilePic.setVisibility(View.GONE);
-        } else if (position == 1) {
-            holder.medalImage.setImageResource(R.drawable.silver_medal);
-            holder.medalImage.setVisibility(View.VISIBLE);
-            holder.imageView.setVisibility(View.GONE);
-            holder.profilePic.setVisibility(View.GONE);
-        } else if (position == 2) {
-            holder.medalImage.setImageResource(R.drawable.bronze_medal);
-            holder.medalImage.setVisibility(View.VISIBLE);
-            holder.imageView.setVisibility(View.GONE);
             holder.profilePic.setVisibility(View.GONE);
         }
 
-        // Apply gradient background for current user
-        if (model.getUid().equals(currentUid)) {
-            holder.itemView.setBackground(currentUserBackground);
-        } else {
-            holder.itemView.setBackgroundColor(ContextCompat.getColor(context, android.R.color.transparent));
+        // Medals badge overlay
+        if (holder.medalImage != null) {
+            if (position == 0) {
+                holder.medalImage.setImageResource(R.drawable.medalgold);
+                holder.medalImage.setVisibility(View.VISIBLE);
+            } else if (position == 1) {
+                holder.medalImage.setImageResource(R.drawable.silver_medal);
+                holder.medalImage.setVisibility(View.VISIBLE);
+            } else if (position == 2) {
+                holder.medalImage.setImageResource(R.drawable.bronze_medal);
+                holder.medalImage.setVisibility(View.VISIBLE);
+            } else {
+                holder.medalImage.setVisibility(View.GONE);
+            }
+        }
+
+        // Highlight Current User
+        boolean isCurrentUser = model.getUid() != null && model.getUid().equals(currentUid);
+        if (holder.itemCard != null) {
+            if (isCurrentUser) {
+                holder.itemCard.setCardBackgroundColor(Color.parseColor("#FFF5F1"));
+                holder.itemCard.setStrokeColor(ContextCompat.getColor(context, R.color.colorPrimary));
+                holder.itemCard.setStrokeWidth((int) (1.5f * context.getResources().getDisplayMetrics().density));
+                holder.itemCard.setCardElevation(3f * context.getResources().getDisplayMetrics().density);
+            } else {
+                holder.itemCard.setCardBackgroundColor(ContextCompat.getColor(context, R.color.cardBackground));
+                holder.itemCard.setStrokeColor(ContextCompat.getColor(context, R.color.borderColor));
+                holder.itemCard.setStrokeWidth((int) (1f * context.getResources().getDisplayMetrics().density));
+                holder.itemCard.setCardElevation(0f);
+            }
         }
     }
 
     @Override
     public int getItemCount() {
-        return items.size();
+        return items != null ? items.size() : 0;
     }
 
     public void updateItems(List<LeaderBoardModel> newItems) {
@@ -131,13 +187,14 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
     }
 
     public static String formatNumber(Double number) {
+        if (number == null) return "0.0";
         DecimalFormat decimalFormat = new DecimalFormat("#.#");
         if (number >= 1_000_000) {
             return decimalFormat.format(number / 1_000_000.0) + "M";
         } else if (number >= 1_000) {
             return decimalFormat.format(number / 1_000.0) + "K";
         } else {
-            return String.valueOf(number);
+            return decimalFormat.format(number);
         }
     }
 }

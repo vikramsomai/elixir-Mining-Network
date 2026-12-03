@@ -12,6 +12,25 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * BoostManager — Manages boost activation/deactivation STATE only.
+ *
+ * Rate calculations are delegated to MiningEngine (single source of truth).
+ * This class is responsible for:
+ * - Tracking which boosts are active
+ * - Loading/saving boost state from Firebase and SharedPreferences
+ * - Notifying listeners when boost state changes
+ * - Scheduling boost expiration
+ *
+ * It is NOT responsible for:
+ * - Computing mining rates (use MiningEngine)
+ * - Firebase balance operations (use MiningRepository)
+ *
+ * All expiration/activity checks use AntiCheatValidator.getServerTime(), not the raw device
+ * clock - this file used to run entirely on System.currentTimeMillis(), which let a rolled-back
+ * device clock keep an active boost (e.g. the Day-7 streak finale, MiningEngine.getCurrentRatePerSecond()
+ * reads isTemporaryBoostActive() directly into the live earning rate) from ever expiring.
+ */
 public class BoostManager {
     private static final String TAG = "BoostManager";
     private static BoostManager instance;
@@ -20,25 +39,42 @@ public class BoostManager {
     private DatabaseReference userRef;
     private String userId;
 
-    // Enhanced base rates for better rewards
-    private static final float BASE_RATE_PER_SECOND = 0.00125f;  // ~4.5 LYX/hour base
-    private static final float AD_BOOST_MULTIPLIER = 2.0f;       // 2x when ad is watched
-    private static final float TEMPORARY_BOOST_MULTIPLIER = 1.5f; // 1.5x temporary boost
-    private static final float TWITTER_BOOST_MULTIPLIER = 1.2f;   // 1.2x Twitter follow
-    private static final float DAILY_CHECKIN_MULTIPLIER = 1.1f;   // 1.1x daily checkin
+    // Rate constants are now in MiningEngine — these are kept for backward compatibility
+    // in methods that return multiplier info, but calculations go through MiningEngine.
+    private static final float AD_BOOST_MULTIPLIER = MiningEngine.AD_BOOST_MULTIPLIER;
+    private static final float TEMPORARY_BOOST_MULTIPLIER = MiningEngine.TEMPORARY_BOOST_MULTIPLIER;
+    private static final float TWITTER_BOOST_MULTIPLIER = MiningEngine.TWITTER_BOOST_MULTIPLIER;
+    private static final float DAILY_CHECKIN_MULTIPLIER = MiningEngine.DAILY_CHECKIN_MULTIPLIER;
+    public static final float TELEGRAM_BOOST_MULTIPLIER = 1.15f;
+    public static final float DISCORD_BOOST_MULTIPLIER = 1.15f;
+    public static final float YOUTUBE_BOOST_MULTIPLIER = 1.15f;
+    public static final float SHARE_BOOST_MULTIPLIER = 1.10f;
+    public static final float APP_RATING_MULTIPLIER = 1.20f;
 
     // Current boost states
     private boolean isAdWatched = false;
     private boolean isTemporaryBoostActive = false;
     private long temporaryBoostExpirationTime = 0;
+    // Multiplier for the currently active temporary boost. Defaults to the classic 1.5x
+    // temp boost; the ad-watch Boost tiers (Release 26) set this to 2x/3x/5x/10x.
+    private float temporaryBoostMultiplier = TEMPORARY_BOOST_MULTIPLIER;
     private float permanentBoostMultiplier = 1.0f;
     private boolean hasPermanentBoost = false;
 
-    // New daily boost states
+    // Daily & engagement boost states
     private boolean isTwitterBoostActive = false;
     private long twitterBoostExpirationTime = 0;
     private boolean isDailyCheckinBoostActive = false;
     private long dailyCheckinBoostExpirationTime = 0;
+    private boolean isTelegramBoostActive = false;
+    private long telegramBoostExpirationTime = 0;
+    private boolean isDiscordBoostActive = false;
+    private long discordBoostExpirationTime = 0;
+    private boolean isYouTubeBoostActive = false;
+    private long youtubeBoostExpirationTime = 0;
+    private boolean isShareBoostActive = false;
+    private long shareBoostExpirationTime = 0;
+    private boolean hasRatedApp = false;
 
     // Listeners for boost changes
     private List<BoostChangeListener> listeners = new ArrayList<>();
@@ -89,6 +125,7 @@ public class BoostManager {
         isAdWatched = prefs.getBoolean("isAdWatched", false);
         isTemporaryBoostActive = prefs.getBoolean("isTemporaryBoostActive", false);
         temporaryBoostExpirationTime = prefs.getLong("temporaryBoostExpirationTime", 0);
+        temporaryBoostMultiplier = prefs.getFloat("temporaryBoostMultiplier", TEMPORARY_BOOST_MULTIPLIER);
         permanentBoostMultiplier = prefs.getFloat("permanentBoostMultiplier", 1.0f);
         hasPermanentBoost = prefs.getBoolean("hasPermanentBoost", false);
 
@@ -97,13 +134,22 @@ public class BoostManager {
         twitterBoostExpirationTime = prefs.getLong("twitterBoostExpirationTime", 0);
         isDailyCheckinBoostActive = prefs.getBoolean("isDailyCheckinBoostActive", false);
         dailyCheckinBoostExpirationTime = prefs.getLong("dailyCheckinBoostExpirationTime", 0);
+        isTelegramBoostActive = prefs.getBoolean("isTelegramBoostActive", false);
+        telegramBoostExpirationTime = prefs.getLong("telegramBoostExpirationTime", 0);
+        isDiscordBoostActive = prefs.getBoolean("isDiscordBoostActive", false);
+        discordBoostExpirationTime = prefs.getLong("discordBoostExpirationTime", 0);
+        isYouTubeBoostActive = prefs.getBoolean("isYouTubeBoostActive", false);
+        youtubeBoostExpirationTime = prefs.getLong("youtubeBoostExpirationTime", 0);
+        isShareBoostActive = prefs.getBoolean("isShareBoostActive", false);
+        shareBoostExpirationTime = prefs.getLong("shareBoostExpirationTime", 0);
+        hasRatedApp = prefs.getBoolean("hasRatedApp", false);
 
         // Check if boosts have expired
         checkAndDeactivateExpiredBoosts();
     }
 
     private void checkAndDeactivateExpiredBoosts() {
-        long currentTime = System.currentTimeMillis();
+        long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
 
         if (isTemporaryBoostActive && currentTime >= temporaryBoostExpirationTime) {
             deactivateTemporaryBoost();
@@ -115,6 +161,22 @@ public class BoostManager {
 
         if (isDailyCheckinBoostActive && currentTime >= dailyCheckinBoostExpirationTime) {
             deactivateDailyCheckinBoost();
+        }
+
+        if (isTelegramBoostActive && currentTime >= telegramBoostExpirationTime) {
+            deactivateTelegramBoost();
+        }
+
+        if (isDiscordBoostActive && currentTime >= discordBoostExpirationTime) {
+            deactivateDiscordBoost();
+        }
+
+        if (isYouTubeBoostActive && currentTime >= youtubeBoostExpirationTime) {
+            deactivateYouTubeBoost();
+        }
+
+        if (isShareBoostActive && currentTime >= shareBoostExpirationTime) {
+            deactivateShareBoost();
         }
     }
 
@@ -141,9 +203,20 @@ public class BoostManager {
                         if (isActive != null && isActive) {
                             Double multiplier = snapshot.child("invite3FriendsMultiplier").getValue(Double.class);
                             if (multiplier != null) {
-                                permanentBoostMultiplier = multiplier.floatValue();
+                                permanentBoostMultiplier *= multiplier.floatValue();
                                 hasPermanentBoost = true;
                             }
+                        }
+                    }
+
+                    if (snapshot.child("appRating").exists()) {
+                        Boolean isRated = snapshot.child("appRating").getValue(Boolean.class);
+                        if (isRated != null && isRated) {
+                            Double multiplier = snapshot.child("appRatingMultiplier").getValue(Double.class);
+                            float rateMul = multiplier != null ? multiplier.floatValue() : APP_RATING_MULTIPLIER;
+                            permanentBoostMultiplier *= rateMul;
+                            hasPermanentBoost = true;
+                            hasRatedApp = true;
                         }
                     }
 
@@ -152,6 +225,7 @@ public class BoostManager {
                         prefs.edit()
                                 .putFloat("permanentBoostMultiplier", permanentBoostMultiplier)
                                 .putBoolean("hasPermanentBoost", hasPermanentBoost)
+                                .putBoolean("hasRatedApp", hasRatedApp)
                                 .apply();
                     }
 
@@ -176,7 +250,7 @@ public class BoostManager {
             @Override
             public void onDataChange(DataSnapshot snapshot) {
                 try {
-                    long currentTime = System.currentTimeMillis();
+                    long currentTime = AntiCheatValidator.getInstance(context).getServerTime();
 
                     // Check temporary boost
                     if (snapshot.child("temporaryBoost").exists()) {
@@ -207,6 +281,46 @@ public class BoostManager {
                             deactivateDailyCheckinBoost();
                         }
                     }
+
+                    // Check Telegram boost
+                    if (snapshot.child("telegramJoin").exists()) {
+                        Long expirationTime = snapshot.child("telegramJoin").child("expirationTime").getValue(Long.class);
+                        if (expirationTime != null && expirationTime > currentTime) {
+                            activateTelegramBoost(expirationTime);
+                        } else if (isTelegramBoostActive) {
+                            deactivateTelegramBoost();
+                        }
+                    }
+
+                    // Check Discord boost
+                    if (snapshot.child("discordJoin").exists()) {
+                        Long expirationTime = snapshot.child("discordJoin").child("expirationTime").getValue(Long.class);
+                        if (expirationTime != null && expirationTime > currentTime) {
+                            activateDiscordBoost(expirationTime);
+                        } else if (isDiscordBoostActive) {
+                            deactivateDiscordBoost();
+                        }
+                    }
+
+                    // Check YouTube boost
+                    if (snapshot.child("youtubeSubscribe").exists()) {
+                        Long expirationTime = snapshot.child("youtubeSubscribe").child("expirationTime").getValue(Long.class);
+                        if (expirationTime != null && expirationTime > currentTime) {
+                            activateYouTubeBoost(expirationTime);
+                        } else if (isYouTubeBoostActive) {
+                            deactivateYouTubeBoost();
+                        }
+                    }
+
+                    // Check App Share boost
+                    if (snapshot.child("appShare").exists()) {
+                        Long expirationTime = snapshot.child("appShare").child("expirationTime").getValue(Long.class);
+                        if (expirationTime != null && expirationTime > currentTime) {
+                            activateShareBoost(expirationTime);
+                        } else if (isShareBoostActive) {
+                            deactivateShareBoost();
+                        }
+                    }
                 } catch (Exception e) {
                     Log.e(TAG, "Error processing active boosts", e);
                 }
@@ -227,106 +341,94 @@ public class BoostManager {
         loadBoostStatesFromFirebase();
     }
 
-    // RATE CALCULATION METHODS
+    // ==================== RATE CALCULATION (Delegated to MiningEngine) ====================
+    //
+    // All rate calculations now go through MiningEngine for centralization.
+    // These methods are kept for backward compatibility but delegate internally.
+
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).getCurrentRatePerSecond() instead
+     */
     public float getCurrentMiningRatePerSecond() {
-        float rate = BASE_RATE_PER_SECOND;
-
-        // Apply ad boost
-        if (isAdWatched) {
-            rate *= AD_BOOST_MULTIPLIER;
-        }
-
-        // Apply permanent boost
-        if (hasPermanentBoost) {
-            rate *= permanentBoostMultiplier;
-        }
-
-        // Apply temporary boost
-        if (isTemporaryBoostActive && System.currentTimeMillis() <= temporaryBoostExpirationTime) {
-            rate *= TEMPORARY_BOOST_MULTIPLIER;
-        }
-
-        // Apply Twitter boost
-        if (isTwitterBoostActive && System.currentTimeMillis() <= twitterBoostExpirationTime) {
-            rate *= TWITTER_BOOST_MULTIPLIER;
-        }
-
-        // Apply daily checkin boost
-        if (isDailyCheckinBoostActive && System.currentTimeMillis() <= dailyCheckinBoostExpirationTime) {
-            rate *= DAILY_CHECKIN_MULTIPLIER;
-        }
-
-        // NEW: Apply mining streak multiplier
         try {
-            MiningStreakManager streakManager = MiningStreakManager.getInstance(context);
-            rate *= streakManager.getCurrentMultiplier();
+            return MiningEngine.getInstance(context).getCurrentRatePerSecond();
         } catch (Exception e) {
-            // MiningStreakManager not initialized
+            // Fallback if MiningEngine not yet initialized
+            return MiningEngine.BASE_RATE_PER_SECOND;
         }
-
-        // Lucky number boost removed - now handled by EngagementFeaturesManager
-
-        // NEW: Apply achievement boost
-        try {
-            AchievementManager achievementManager = AchievementManager.getInstance(context);
-            float achievementBoost = achievementManager.getTotalAchievementBoost();
-            if (achievementBoost > 0) {
-                rate *= (1 + achievementBoost);
-            }
-        } catch (Exception e) {
-            // AchievementManager not initialized
-        }
-
-        return rate;
     }
 
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).getCurrentRatePerHour() instead
+     */
     public float getCurrentMiningRatePerHour() {
-        return getCurrentMiningRatePerSecond() * 3600f;
+        try {
+            return MiningEngine.getInstance(context).getCurrentRatePerHour();
+        } catch (Exception e) {
+            return MiningEngine.BASE_RATE_PER_SECOND * 3600f;
+        }
     }
 
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).calculateMiningAmount(durationMs) instead
+     */
     public float calculateMiningAmount(long durationMillis) {
-        float ratePerSecond = getCurrentMiningRatePerSecond();
-        float durationSeconds = durationMillis / 1000f;
-        return ratePerSecond * durationSeconds;
+        try {
+            return (float) MiningEngine.getInstance(context).calculateMiningAmount(durationMillis);
+        } catch (Exception e) {
+            return MiningEngine.BASE_RATE_PER_SECOND * (durationMillis / 1000f);
+        }
     }
 
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).getTotalMultiplier() instead
+     */
     public float getTotalMultiplier() {
-        float multiplier = 1.0f;
-        if (isAdWatched) multiplier *= AD_BOOST_MULTIPLIER;
-        if (hasPermanentBoost) multiplier *= permanentBoostMultiplier;
-        if (isTemporaryBoostActive && System.currentTimeMillis() <= temporaryBoostExpirationTime) {
-            multiplier *= TEMPORARY_BOOST_MULTIPLIER;
+        try {
+            return MiningEngine.getInstance(context).getTotalMultiplier();
+        } catch (Exception e) {
+            return 1.0f;
         }
-        if (isTwitterBoostActive && System.currentTimeMillis() <= twitterBoostExpirationTime) {
-            multiplier *= TWITTER_BOOST_MULTIPLIER;
-        }
-        if (isDailyCheckinBoostActive && System.currentTimeMillis() <= dailyCheckinBoostExpirationTime) {
-            multiplier *= DAILY_CHECKIN_MULTIPLIER;
-        }
-        return multiplier;
     }
 
     // BOOST ACTIVATION METHODS
     public void setAdWatched(boolean watched) {
         this.isAdWatched = watched;
         prefs.edit().putBoolean("isAdWatched", watched).apply();
+        notifyMiningEngineRateChanged();
         notifyBoostStateChanged();
         Log.d(TAG, "Ad watched state changed: " + watched + ", New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
     }
 
     public void activateTemporaryBoost(long expirationTime) {
+        activateTemporaryBoost(expirationTime, TEMPORARY_BOOST_MULTIPLIER);
+    }
+
+    /**
+     * Activates a temporary mining-rate boost with a specific multiplier.
+     * Used by the ad-watch Boost tiers (2x/3x/5x/10x), each unlocked by a different rewarded ad.
+     */
+    public void activateTemporaryBoost(long expirationTime, float multiplier) {
         this.isTemporaryBoostActive = true;
         this.temporaryBoostExpirationTime = expirationTime;
+        this.temporaryBoostMultiplier = multiplier;
         prefs.edit()
                 .putBoolean("isTemporaryBoostActive", true)
                 .putLong("temporaryBoostExpirationTime", expirationTime)
+                .putFloat("temporaryBoostMultiplier", multiplier)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("TEMPORARY", multiplier, expirationTime);
         notifyBoostStateChanged();
 
-        Log.d(TAG, "Temporary boost activated until: " + expirationTime + ", New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
+        Log.d(TAG, "Temporary boost activated until: " + expirationTime + " at x" + multiplier + ", New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
 
         // Schedule deactivation
-        scheduleBoostDeactivation(expirationTime - System.currentTimeMillis(), this::checkAndDeactivateTemporaryBoost);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateTemporaryBoost);
+    }
+
+    public float getTemporaryBoostMultiplier() {
+        return temporaryBoostMultiplier;
     }
 
     public void activateTwitterBoost(long expirationTime) {
@@ -336,12 +438,14 @@ public class BoostManager {
                 .putBoolean("isTwitterBoostActive", true)
                 .putLong("twitterBoostExpirationTime", expirationTime)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("TWITTER", TWITTER_BOOST_MULTIPLIER, expirationTime);
         notifyBoostStateChanged();
 
         Log.d(TAG, "Twitter boost activated until: " + expirationTime + ", New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
 
         // Schedule deactivation
-        scheduleBoostDeactivation(expirationTime - System.currentTimeMillis(), this::checkAndDeactivateTwitterBoost);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateTwitterBoost);
     }
 
     public void activateDailyCheckinBoost(long expirationTime) {
@@ -351,12 +455,85 @@ public class BoostManager {
                 .putBoolean("isDailyCheckinBoostActive", true)
                 .putLong("dailyCheckinBoostExpirationTime", expirationTime)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("DAILY_CHECKIN", DAILY_CHECKIN_MULTIPLIER, expirationTime);
         notifyBoostStateChanged();
 
         Log.d(TAG, "Daily checkin boost activated until: " + expirationTime + ", New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
 
         // Schedule deactivation
-        scheduleBoostDeactivation(expirationTime - System.currentTimeMillis(), this::checkAndDeactivateDailyCheckinBoost);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateDailyCheckinBoost);
+    }
+
+    public void activateTelegramBoost(long expirationTime) {
+        this.isTelegramBoostActive = true;
+        this.telegramBoostExpirationTime = expirationTime;
+        prefs.edit()
+                .putBoolean("isTelegramBoostActive", true)
+                .putLong("telegramBoostExpirationTime", expirationTime)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("TELEGRAM", TELEGRAM_BOOST_MULTIPLIER, expirationTime);
+        notifyBoostStateChanged();
+        Log.d(TAG, "Telegram boost activated until: " + expirationTime);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateTelegramBoost);
+    }
+
+    public void activateDiscordBoost(long expirationTime) {
+        this.isDiscordBoostActive = true;
+        this.discordBoostExpirationTime = expirationTime;
+        prefs.edit()
+                .putBoolean("isDiscordBoostActive", true)
+                .putLong("discordBoostExpirationTime", expirationTime)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("DISCORD", DISCORD_BOOST_MULTIPLIER, expirationTime);
+        notifyBoostStateChanged();
+        Log.d(TAG, "Discord boost activated until: " + expirationTime);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateDiscordBoost);
+    }
+
+    public void activateYouTubeBoost(long expirationTime) {
+        this.isYouTubeBoostActive = true;
+        this.youtubeBoostExpirationTime = expirationTime;
+        prefs.edit()
+                .putBoolean("isYouTubeBoostActive", true)
+                .putLong("youtubeBoostExpirationTime", expirationTime)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("YOUTUBE", YOUTUBE_BOOST_MULTIPLIER, expirationTime);
+        notifyBoostStateChanged();
+        Log.d(TAG, "YouTube boost activated until: " + expirationTime);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateYouTubeBoost);
+    }
+
+    public void activateShareBoost(long expirationTime) {
+        this.isShareBoostActive = true;
+        this.shareBoostExpirationTime = expirationTime;
+        prefs.edit()
+                .putBoolean("isShareBoostActive", true)
+                .putLong("shareBoostExpirationTime", expirationTime)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostActivation("SHARE", SHARE_BOOST_MULTIPLIER, expirationTime);
+        notifyBoostStateChanged();
+        Log.d(TAG, "Share boost activated until: " + expirationTime);
+        scheduleBoostDeactivation(expirationTime - AntiCheatValidator.getInstance(context).getServerTime(), this::checkAndDeactivateShareBoost);
+    }
+
+    public void activateAppRatingBoost() {
+        this.hasRatedApp = true;
+        this.hasPermanentBoost = true;
+        this.permanentBoostMultiplier *= APP_RATING_MULTIPLIER;
+        prefs.edit()
+                .putBoolean("hasRatedApp", true)
+                .putBoolean("hasPermanentBoost", true)
+                .putFloat("permanentBoostMultiplier", permanentBoostMultiplier)
+                .apply();
+        notifyMiningEngineRateChanged();
+        notifyPermanentBoostChanged();
+        notifyBoostStateChanged();
+        Log.d(TAG, "App rating permanent boost activated");
     }
 
     private void scheduleBoostDeactivation(long delay, Runnable deactivationTask) {
@@ -370,10 +547,14 @@ public class BoostManager {
     public void deactivateTemporaryBoost() {
         this.isTemporaryBoostActive = false;
         this.temporaryBoostExpirationTime = 0;
+        this.temporaryBoostMultiplier = TEMPORARY_BOOST_MULTIPLIER;
         prefs.edit()
                 .putBoolean("isTemporaryBoostActive", false)
                 .putLong("temporaryBoostExpirationTime", 0)
+                .putFloat("temporaryBoostMultiplier", TEMPORARY_BOOST_MULTIPLIER)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("TEMPORARY", "MANUAL");
         notifyBoostStateChanged();
         Log.d(TAG, "Temporary boost deactivated, New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
     }
@@ -385,6 +566,8 @@ public class BoostManager {
                 .putBoolean("isTwitterBoostActive", false)
                 .putLong("twitterBoostExpirationTime", 0)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("TWITTER", "EXPIRED");
         notifyBoostStateChanged();
         Log.d(TAG, "Twitter boost deactivated, New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
     }
@@ -396,139 +579,215 @@ public class BoostManager {
                 .putBoolean("isDailyCheckinBoostActive", false)
                 .putLong("dailyCheckinBoostExpirationTime", 0)
                 .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("DAILY_CHECKIN", "EXPIRED");
         notifyBoostStateChanged();
         Log.d(TAG, "Daily checkin boost deactivated, New rate: " + getCurrentMiningRatePerHour() + " LYX/hour");
     }
 
+    public void deactivateTelegramBoost() {
+        this.isTelegramBoostActive = false;
+        this.telegramBoostExpirationTime = 0;
+        prefs.edit()
+                .putBoolean("isTelegramBoostActive", false)
+                .putLong("telegramBoostExpirationTime", 0)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("TELEGRAM", "EXPIRED");
+        notifyBoostStateChanged();
+    }
+
+    public void deactivateDiscordBoost() {
+        this.isDiscordBoostActive = false;
+        this.discordBoostExpirationTime = 0;
+        prefs.edit()
+                .putBoolean("isDiscordBoostActive", false)
+                .putLong("discordBoostExpirationTime", 0)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("DISCORD", "EXPIRED");
+        notifyBoostStateChanged();
+    }
+
+    public void deactivateYouTubeBoost() {
+        this.isYouTubeBoostActive = false;
+        this.youtubeBoostExpirationTime = 0;
+        prefs.edit()
+                .putBoolean("isYouTubeBoostActive", false)
+                .putLong("youtubeBoostExpirationTime", 0)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("YOUTUBE", "EXPIRED");
+        notifyBoostStateChanged();
+    }
+
+    public void deactivateShareBoost() {
+        this.isShareBoostActive = false;
+        this.shareBoostExpirationTime = 0;
+        prefs.edit()
+                .putBoolean("isShareBoostActive", false)
+                .putLong("shareBoostExpirationTime", 0)
+                .apply();
+        notifyMiningEngineRateChanged();
+        logBoostDeactivation("SHARE", "EXPIRED");
+        notifyBoostStateChanged();
+    }
+
     private void checkAndDeactivateTemporaryBoost() {
-        if (isTemporaryBoostActive && System.currentTimeMillis() >= temporaryBoostExpirationTime) {
+        if (isTemporaryBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= temporaryBoostExpirationTime) {
             deactivateTemporaryBoost();
         }
     }
 
     private void checkAndDeactivateTwitterBoost() {
-        if (isTwitterBoostActive && System.currentTimeMillis() >= twitterBoostExpirationTime) {
+        if (isTwitterBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= twitterBoostExpirationTime) {
             deactivateTwitterBoost();
         }
     }
 
     private void checkAndDeactivateDailyCheckinBoost() {
-        if (isDailyCheckinBoostActive && System.currentTimeMillis() >= dailyCheckinBoostExpirationTime) {
+        if (isDailyCheckinBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= dailyCheckinBoostExpirationTime) {
             deactivateDailyCheckinBoost();
+        }
+    }
+
+    private void checkAndDeactivateTelegramBoost() {
+        if (isTelegramBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= telegramBoostExpirationTime) {
+            deactivateTelegramBoost();
+        }
+    }
+
+    private void checkAndDeactivateDiscordBoost() {
+        if (isDiscordBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= discordBoostExpirationTime) {
+            deactivateDiscordBoost();
+        }
+    }
+
+    private void checkAndDeactivateYouTubeBoost() {
+        if (isYouTubeBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= youtubeBoostExpirationTime) {
+            deactivateYouTubeBoost();
+        }
+    }
+
+    private void checkAndDeactivateShareBoost() {
+        if (isShareBoostActive && AntiCheatValidator.getInstance(context).getServerTime() >= shareBoostExpirationTime) {
+            deactivateShareBoost();
         }
     }
 
     // GETTERS
     public boolean isAdWatched() { return isAdWatched; }
     public boolean isTemporaryBoostActive() {
-        return isTemporaryBoostActive && System.currentTimeMillis() <= temporaryBoostExpirationTime;
+        return isTemporaryBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= temporaryBoostExpirationTime;
     }
     public boolean hasPermanentBoost() { return hasPermanentBoost; }
     public float getPermanentBoostMultiplier() { return permanentBoostMultiplier; }
     public long getTemporaryBoostTimeRemaining() {
         if (!isTemporaryBoostActive) return 0;
-        return Math.max(0, temporaryBoostExpirationTime - System.currentTimeMillis());
+        return Math.max(0, temporaryBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
     }
 
-    // New getters for daily boosts
+    // New getters for daily & social boosts
     public boolean isTwitterBoostActive() {
-        return isTwitterBoostActive && System.currentTimeMillis() <= twitterBoostExpirationTime;
+        return isTwitterBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= twitterBoostExpirationTime;
     }
 
     public boolean isDailyCheckinBoostActive() {
-        return isDailyCheckinBoostActive && System.currentTimeMillis() <= dailyCheckinBoostExpirationTime;
+        return isDailyCheckinBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= dailyCheckinBoostExpirationTime;
     }
 
-    public String getBoostInfo() {
-        List<String> activeBoosts = new ArrayList<>();
-
-        if (hasPermanentBoost) {
-            activeBoosts.add(String.format("🚀 Permanent +%.0f%%", (permanentBoostMultiplier - 1) * 100));
-        }
-        if (isTemporaryBoostActive()) {
-            long timeRemaining = getTemporaryBoostTimeRemaining();
-            activeBoosts.add(String.format("⚡ Temporary +%.0f%% (%dm left)",
-                    (TEMPORARY_BOOST_MULTIPLIER - 1) * 100, timeRemaining / 60000));
-        }
-        if (isTwitterBoostActive()) {
-            long timeRemaining = twitterBoostExpirationTime - System.currentTimeMillis();
-            activeBoosts.add(String.format("📱 Twitter +%.0f%% (%dh left)",
-                    (TWITTER_BOOST_MULTIPLIER - 1) * 100, timeRemaining / (60 * 60 * 1000)));
-        }
-        if (isDailyCheckinBoostActive()) {
-            long timeRemaining = dailyCheckinBoostExpirationTime - System.currentTimeMillis();
-            activeBoosts.add(String.format("💎 Daily +%.0f%% (%dh left)",
-                    (DAILY_CHECKIN_MULTIPLIER - 1) * 100, timeRemaining / (60 * 60 * 1000)));
-        }
-        if (isAdWatched) {
-            activeBoosts.add("📺 Ad Boost +100%");
-        }
-
-        if (activeBoosts.isEmpty()) {
-            return String.format("No boosts active • %.0f LYX/day", getCurrentMiningRatePerHour() * 24);
-        } else if (activeBoosts.size() == 1) {
-            return activeBoosts.get(0) + String.format(" • %.0f LYX/day", getCurrentMiningRatePerHour() * 24);
-        } else {
-            return String.format("%.1fx Total Boost • %.0f LYX/day", getTotalMultiplier(), getCurrentMiningRatePerHour() * 24);
-        }
+    public boolean isTelegramBoostActive() {
+        return isTelegramBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= telegramBoostExpirationTime;
     }
 
-    public String getBoostIndicators() {
-        StringBuilder indicators = new StringBuilder();
-        if (hasPermanentBoost) indicators.append("+P");
-        if (isTemporaryBoostActive()) indicators.append("+B");
-        if (isTwitterBoostActive()) indicators.append("+S");
-        if (isDailyCheckinBoostActive()) indicators.append("+D");
-        if (isAdWatched) indicators.append("+A");
-        return indicators.toString();
+    public boolean isDiscordBoostActive() {
+        return isDiscordBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= discordBoostExpirationTime;
+    }
+
+    public boolean isYouTubeBoostActive() {
+        return isYouTubeBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= youtubeBoostExpirationTime;
+    }
+
+    public boolean isShareBoostActive() {
+        return isShareBoostActive && AntiCheatValidator.getInstance(context).getServerTime() <= shareBoostExpirationTime;
+    }
+
+    public boolean hasRatedApp() {
+        return hasRatedApp;
+    }
+
+    public long getTwitterBoostTimeRemaining() {
+        if (!isTwitterBoostActive) return 0;
+        return Math.max(0, twitterBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
+    }
+
+    public long getDailyCheckinBoostTimeRemaining() {
+        if (!isDailyCheckinBoostActive) return 0;
+        return Math.max(0, dailyCheckinBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
+    }
+
+    public long getTelegramBoostTimeRemaining() {
+        if (!isTelegramBoostActive) return 0;
+        return Math.max(0, telegramBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
+    }
+
+    public long getDiscordBoostTimeRemaining() {
+        if (!isDiscordBoostActive) return 0;
+        return Math.max(0, discordBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
+    }
+
+    public long getYouTubeBoostTimeRemaining() {
+        if (!isYouTubeBoostActive) return 0;
+        return Math.max(0, youtubeBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
+    }
+
+    public long getShareBoostTimeRemaining() {
+        if (!isShareBoostActive) return 0;
+        return Math.max(0, shareBoostExpirationTime - AntiCheatValidator.getInstance(context).getServerTime());
     }
 
     /**
-     * Get detailed rate breakdown for debugging - THIS WAS THE MISSING METHOD
+     * @deprecated Use MiningEngine.getInstance(context).getBoostInfo() instead
+     */
+    public String getBoostInfo() {
+        try {
+            return MiningEngine.getInstance(context).getBoostInfo();
+        } catch (Exception e) {
+            return "No boosts active";
+        }
+    }
+
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).getBoostIndicators() instead
+     */
+    public String getBoostIndicators() {
+        try {
+            return MiningEngine.getInstance(context).getBoostIndicators();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /**
+     * @deprecated Use MiningEngine.getInstance(context).getRateBreakdown() instead
      */
     public String getRateBreakdown() {
-        StringBuilder breakdown = new StringBuilder();
-        breakdown.append("=== BOOST RATE BREAKDOWN ===\n");
-        breakdown.append("Base rate: ").append(String.format("%.6f", BASE_RATE_PER_SECOND)).append("/sec (").append(String.format("%.4f", BASE_RATE_PER_SECOND * 3600)).append("/hour)\n");
-
-        if (isAdWatched) {
-            breakdown.append("Ad boost: x").append(AD_BOOST_MULTIPLIER).append(" (+").append((AD_BOOST_MULTIPLIER - 1) * 100).append("%)\n");
+        try {
+            return MiningEngine.getInstance(context).getRateBreakdown();
+        } catch (Exception e) {
+            return "Rate breakdown unavailable";
         }
-
-        if (hasPermanentBoost) {
-            breakdown.append("Permanent boost: x").append(permanentBoostMultiplier).append(" (+").append((permanentBoostMultiplier - 1) * 100).append("%)\n");
-        }
-
-        if (isTemporaryBoostActive && System.currentTimeMillis() <= temporaryBoostExpirationTime) {
-            long timeRemaining = temporaryBoostExpirationTime - System.currentTimeMillis();
-            breakdown.append("Temporary boost: x").append(TEMPORARY_BOOST_MULTIPLIER).append(" (+").append((TEMPORARY_BOOST_MULTIPLIER - 1) * 100).append("%) - ").append(timeRemaining / 60000).append("m left\n");
-        }
-
-        if (isTwitterBoostActive && System.currentTimeMillis() <= twitterBoostExpirationTime) {
-            long timeRemaining = twitterBoostExpirationTime - System.currentTimeMillis();
-            breakdown.append("Twitter boost: x").append(TWITTER_BOOST_MULTIPLIER).append(" (+").append((TWITTER_BOOST_MULTIPLIER - 1) * 100).append("%) - ").append(timeRemaining / (60 * 60 * 1000)).append("h left\n");
-        }
-
-        if (isDailyCheckinBoostActive && System.currentTimeMillis() <= dailyCheckinBoostExpirationTime) {
-            long timeRemaining = dailyCheckinBoostExpirationTime - System.currentTimeMillis();
-            breakdown.append("Daily checkin boost: x").append(DAILY_CHECKIN_MULTIPLIER).append(" (+").append((DAILY_CHECKIN_MULTIPLIER - 1) * 100).append("%) - ").append(timeRemaining / (60 * 60 * 1000)).append("h left\n");
-        }
-
-        breakdown.append("---\n");
-        breakdown.append("Total multiplier: x").append(String.format("%.2f", getTotalMultiplier())).append("\n");
-        breakdown.append("Final rate: ").append(String.format("%.6f", getCurrentMiningRatePerSecond())).append("/sec\n");
-        breakdown.append("Final rate: ").append(String.format("%.4f", getCurrentMiningRatePerHour())).append("/hour\n");
-        breakdown.append("Daily estimate: ").append(String.format("%.2f", getCurrentMiningRatePerHour() * 24)).append(" LYX/day\n");
-        breakdown.append("===========================");
-
-        return breakdown.toString();
     }
 
     /**
-     * Get estimated daily mining amount (24 hours)
+     * @deprecated Use MiningEngine.getInstance(context).getDailyMiningEstimate() instead
      */
     public float getDailyMiningEstimate() {
-        return getCurrentMiningRatePerHour() * 24f;
+        try {
+            return MiningEngine.getInstance(context).getDailyMiningEstimate();
+        } catch (Exception e) {
+            return MiningEngine.BASE_RATE_PER_SECOND * 3600f * 24f;
+        }
     }
 
     // LISTENER MANAGEMENT
@@ -543,8 +802,16 @@ public class BoostManager {
     }
 
     private void notifyBoostStateChanged() {
-        float currentRate = getCurrentMiningRatePerHour();
-        String boostInfo = getBoostInfo();
+        float currentRate;
+        String boostInfo;
+        try {
+            MiningEngine engine = MiningEngine.getInstance(context);
+            currentRate = engine.getCurrentRatePerHour();
+            boostInfo = engine.getBoostInfo();
+        } catch (Exception e) {
+            currentRate = MiningEngine.BASE_RATE_PER_SECOND * 3600f;
+            boostInfo = "No boosts active";
+        }
         for (BoostChangeListener listener : listeners) {
             try {
                 listener.onBoostStateChanged(currentRate, boostInfo);
@@ -555,12 +822,46 @@ public class BoostManager {
     }
 
     private void notifyPermanentBoostChanged() {
+        notifyMiningEngineRateChanged();
         for (BoostChangeListener listener : listeners) {
             try {
                 listener.onPermanentBoostChanged(hasPermanentBoost, permanentBoostMultiplier);
             } catch (Exception e) {
                 Log.e(TAG, "Error notifying permanent boost change listener", e);
             }
+        }
+    }
+
+    /**
+     * Notify MiningEngine that boost state changed so it recalculates rate.
+     */
+    private void notifyMiningEngineRateChanged() {
+        try {
+            MiningEngine.getInstance(context).invalidateRate();
+        } catch (Exception e) {
+            Log.w(TAG, "MiningEngine not available for rate invalidation", e);
+        }
+    }
+
+    /**
+     * Log boost activation via MiningLogger
+     */
+    private void logBoostActivation(String boostType, float multiplier, long expirationTime) {
+        try {
+            MiningLogger.getInstance(context).logBoostActivated(boostType, multiplier, expirationTime);
+        } catch (Exception e) {
+            Log.w(TAG, "MiningLogger not available", e);
+        }
+    }
+
+    /**
+     * Log boost deactivation via MiningLogger
+     */
+    private void logBoostDeactivation(String boostType, String reason) {
+        try {
+            MiningLogger.getInstance(context).logBoostDeactivated(boostType, reason);
+        } catch (Exception e) {
+            Log.w(TAG, "MiningLogger not available", e);
         }
     }
 

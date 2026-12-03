@@ -2,7 +2,11 @@ package network.lynx.app;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -18,22 +22,47 @@ import com.google.android.gms.ads.appopen.AppOpenAd;
 
 import java.util.Date;
 
+/**
+ * AppOpenAdManager — Production-grade AdMob App Open implementation.
+ *
+ * Requirements:
+ * - Rate-limited to max 1 ad every 4 hours on cold launch / foreground
+ * - Strictly respects Google UMP user consent
+ * - Never interrupts active mining, redemption, or onboarding flows
+ */
 public class AppOpenAdManager implements LifecycleObserver, Application.ActivityLifecycleCallbacks {
     private static final String TAG = "AppOpenAdManager";
-    private static final String AD_UNIT_ID = "ca-app-pub-1396109779371789/4580141705";
+    private static final String TAG_AUDIT = "AdMobAudit";
+    public static final String AD_UNIT_ID = "ca-app-pub-1396109779371789/4580141705";
+
+    private static final long FOUR_HOURS_MS = 4 * 60 * 60 * 1000L;
+    private static final String PREFS_NAME = "app_open_ad_prefs";
+    private static final String KEY_LAST_SHOW_TIME = "last_app_open_show_time";
 
     private static AppOpenAdManager instance;
     private final LynxApplication app;
+    private final SharedPreferences prefs;
+
     private AppOpenAd appOpenAd = null;
     private long loadTime = 0;
     private boolean isShowingAd = false;
+    private boolean isLoading = false;
+    private boolean isRetryStopped = false;
+    private int retryCount = 0;
+    private static final long[] BACKOFF_DELAYS_MS = {5000L, 15000L, 45000L}; // Max 3 retries (5s, 15s, 45s)
     private Activity currentActivity;
 
-    // Flag to temporarily suppress app open ads (e.g., during rewarded ad sessions)
+    // Background duration and cold launch safety
+    private boolean isColdLaunch = true;
+    private long backgroundTimestamp = 0L;
+    private int startedActivities = 0;
+
+    // Flag to temporarily suppress app open ads (e.g., during rewarded ad sessions or transactions)
     private boolean suppressAppOpenAds = false;
 
     private AppOpenAdManager(LynxApplication app) {
         this.app = app;
+        this.prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         this.app.registerActivityLifecycleCallbacks(this);
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
@@ -47,91 +76,198 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
 
     @OnLifecycleEvent(androidx.lifecycle.Lifecycle.Event.ON_START)
     public void onMoveToForeground() {
-        // Don't show app open ads if suppressed (e.g., during rewarded ad sessions)
-        if (suppressAppOpenAds) {
+        // App moving to foreground resets the retry circuit breaker
+        isRetryStopped = false;
+        retryCount = 0;
+
+        if (isColdLaunch) {
+            isColdLaunch = false;
+            Log.d(TAG_AUDIT, "AD_REQUEST: Cold launch detected: Suppressing App Open ad show on initial app start. Preloading ad.");
+            loadAd();
             return;
         }
 
-        // Show the ad (if available) when the app moves to the foreground.
+        if (suppressAppOpenAds) {
+            Log.d(TAG, "App Open ad suppressed by manual suppression flag.");
+            return;
+        }
+
+        // Verify minimum 30 seconds away in background
+        long bgThresholdSec = RemoteAdConfigManager.getInstance().getAppOpenBgThresholdSec();
+        long bgDurationMs = System.currentTimeMillis() - backgroundTimestamp;
+        if (backgroundTimestamp > 0 && bgDurationMs < (bgThresholdSec * 1000L)) {
+            Log.d(TAG, "App Open ad suppressed: User away for only " + (bgDurationMs / 1000) + "s (min " + bgThresholdSec + "s required).");
+            return;
+        }
+
+        // Skip if a rewarded or interstitial ad was shown in the last 5 minutes (AdMob policy & UX protection)
+        if (AdManager.getInstance().isRecentFullscreenAdShown(5 * 60 * 1000L)) {
+            Log.d(TAG, "App Open ad suppressed: Rewarded or interstitial ad shown within last 5 minutes.");
+            return;
+        }
+
+        // Verify 4-hour cooldown
+        long intervalMs = RemoteAdConfigManager.getInstance().getAppOpenIntervalSec() * 1000L;
+        long lastShow = prefs.getLong(KEY_LAST_SHOW_TIME, 0L);
+        if (System.currentTimeMillis() - lastShow < intervalMs) {
+            Log.d(TAG, "App Open ad suppressed by cooldown (" + intervalMs / 1000 + "s).");
+            return;
+        }
+
+        // Show the ad when the app moves to the foreground on allowed activities
         if (currentActivity != null && !shouldExcludeFromAds(currentActivity)) {
             showAdIfAvailable(currentActivity);
         }
     }
 
-    /**
-     * Temporarily suppress app open ads (call before showing rewarded ads)
-     */
     public void setSuppressAppOpenAds(boolean suppress) {
         this.suppressAppOpenAds = suppress;
     }
 
     /**
+     * Suppress/unsuppress only if App Open ads are actually running. App Open isn't an active
+     * placement: calling getInstance() from rewarded-ad suppression used to instantiate this
+     * manager mid-session as a side effect, which registered lifecycle callbacks and started
+     * loading App Open ads that were mostly never shown (low show rate, diluted eCPM).
+     */
+    public static synchronized void setSuppressIfActive(boolean suppress) {
+        if (instance != null) {
+            instance.setSuppressAppOpenAds(suppress);
+        }
+    }
+
+    /**
      * Check if the activity should be excluded from showing app open ads.
-     * Excludes splash, login, signup, ad-watching, and information/policy screens.
+     * Excludes splash, auth, cashout/redemption flow, policy, and rewarded screens.
      */
     private boolean shouldExcludeFromAds(Activity activity) {
-        return activity instanceof splash
+        return activity instanceof SplashActivity
                 || activity instanceof LoginActivity
                 || activity instanceof SignupActivity
                 || activity instanceof PrivacyPolicyActivity
                 || activity instanceof TermsConditionActivity
-                || activity instanceof FaqsActivity
-                || activity instanceof KycActivity
-                || activity instanceof spinActivity;  // Users watching ads for spins
+                || activity instanceof FaqsActivity;
     }
 
     public void loadAd() {
-        if (isAdAvailable()) {
-            return; // An ad is already available.
+        // Respect Google UMP Consent
+        if (!UmpConsentManager.canRequestAds(app)) {
+            Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: [AppOpen] UMP consent not granted.");
+            return;
         }
+
+        if (AdManager.getInstance().isFormatLoading(AdManager.AdFormat.APP_OPEN) || isLoading) {
+            Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: [AppOpen] Ad is already loading (lock active).");
+            return;
+        }
+
+        if (AdManager.getInstance().isFormatCached(AdManager.AdFormat.APP_OPEN) || isAdAvailable()) {
+            AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, true);
+            Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: [AppOpen] Ad already cached and valid.");
+            return;
+        }
+
+        if (isRetryStopped) {
+            Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: [AppOpen] Max 3 retries reached. Stopped until next app foreground.");
+            return;
+        }
+
+        isLoading = true;
+        AdManager.getInstance().setFormatLoading(AdManager.AdFormat.APP_OPEN, true);
+        Log.d(TAG_AUDIT, "AD_REQUEST: Format=[APP_OPEN], Unit=[" + AD_UNIT_ID + "]");
 
         AppOpenAd.load(
                 app, AD_UNIT_ID, new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback() {
                     @Override
                     public void onAdLoaded(@NonNull AppOpenAd ad) {
+                        isLoading = false;
+                        AdManager.getInstance().setFormatLoading(AdManager.AdFormat.APP_OPEN, false);
+                        AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, true);
+                        retryCount = 0;
+                        isRetryStopped = false;
                         appOpenAd = ad;
                         loadTime = new Date().getTime();
-                        Log.d(TAG, "App Open Ad loaded.");
+                        Log.d(TAG_AUDIT, "AD_LOAD_SUCCESS: Format=[APP_OPEN], Unit=[" + AD_UNIT_ID + "]");
                     }
 
                     @Override
                     public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        isLoading = false;
+                        AdManager.getInstance().setFormatLoading(AdManager.AdFormat.APP_OPEN, false);
+                        AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, false);
                         appOpenAd = null;
-                        Log.e(TAG, "Failed to load App Open Ad: " + error.getMessage());
+                        Log.e(TAG_AUDIT, "AD_LOAD_FAILURE: Format=[APP_OPEN], Error=[" + error.getMessage() + "] (attempt " + (retryCount + 1) + ")");
+
+                        if (retryCount < BACKOFF_DELAYS_MS.length) {
+                            long delay = BACKOFF_DELAYS_MS[retryCount];
+                            retryCount++;
+                            Log.d(TAG_AUDIT, "AD_RETRY_SCHEDULED: Format=[APP_OPEN] in " + (delay / 1000) + "s (Attempt " + retryCount + "/3)");
+                            new Handler(Looper.getMainLooper()).postDelayed(AppOpenAdManager.this::loadAd, delay);
+                        } else {
+                            isRetryStopped = true;
+                            Log.w(TAG_AUDIT, "AD_RETRY_STOPPED: Format=[APP_OPEN]: Max 3 retries reached. Stopped until next app foreground.");
+                        }
                     }
                 });
     }
 
     private boolean isAdAvailable() {
-        // An ad is considered available if it's not null and has been loaded within the last 4 hours.
-        return appOpenAd != null && (new Date().getTime() - loadTime) < (4 * 60 * 60 * 1000);
+        return appOpenAd != null && (new Date().getTime() - loadTime) < FOUR_HOURS_MS;
     }
 
     public void showAdIfAvailable(@NonNull Activity activity) {
+        // currentActivity is captured from ProcessLifecycleOwner's onActivityResumed/Started
+        // and handed here with no liveness check - if that activity finishes (e.g. an
+        // auth-redirect screen, or a config change tears it down) before the cooldown/consent
+        // checks below finish running, appOpenAd.show(activity) throws
+        // WindowManager$BadTokenException ("token ... is not valid; is your activity running?").
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+
+        // Enforce 4-hour cooldown between impressions
+        long lastShow = prefs.getLong(KEY_LAST_SHOW_TIME, 0L);
+        if (System.currentTimeMillis() - lastShow < FOUR_HOURS_MS) {
+            return;
+        }
+
+        if (!UmpConsentManager.canRequestAds(app)) {
+            return;
+        }
+
         if (isShowingAd || !isAdAvailable()) {
             loadAd();
             return;
         }
+
+        AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, false);
+        Log.d(TAG_AUDIT, "AD_SHOW: Format=[APP_OPEN], Unit=[" + AD_UNIT_ID + "]");
 
         appOpenAd.setFullScreenContentCallback(new FullScreenContentCallback() {
             @Override
             public void onAdDismissedFullScreenContent() {
                 appOpenAd = null;
                 isShowingAd = false;
-                loadAd();
+                retryCount = 0;
+                AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, false);
+                Log.d(TAG_AUDIT, "AD_DISMISSED: Format=[APP_OPEN]");
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
                 appOpenAd = null;
                 isShowingAd = false;
-                loadAd();
+                retryCount = 0;
+                AdManager.getInstance().setFormatCached(AdManager.AdFormat.APP_OPEN, false);
+                Log.e(TAG_AUDIT, "AD_SHOW_FAILED: Format=[APP_OPEN], Error=[" + adError.getMessage() + "]");
             }
 
             @Override
             public void onAdShowedFullScreenContent() {
                 isShowingAd = true;
+                prefs.edit().putLong(KEY_LAST_SHOW_TIME, System.currentTimeMillis()).apply();
+                Log.d(TAG_AUDIT, "AD_IMPRESSION: Format=[APP_OPEN], Unit=[" + AD_UNIT_ID + "]");
             }
         });
 
@@ -149,13 +285,20 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
     @Override
     public void onActivityStarted(@NonNull Activity activity) {
         currentActivity = activity;
+        startedActivities++;
     }
 
     @Override
     public void onActivityPaused(@NonNull Activity activity) {}
 
     @Override
-    public void onActivityStopped(@NonNull Activity activity) {}
+    public void onActivityStopped(@NonNull Activity activity) {
+        startedActivities = Math.max(0, startedActivities - 1);
+        if (startedActivities == 0) {
+            backgroundTimestamp = System.currentTimeMillis();
+            Log.d(TAG, "App sent to background at " + backgroundTimestamp);
+        }
+    }
 
     @Override
     public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {}

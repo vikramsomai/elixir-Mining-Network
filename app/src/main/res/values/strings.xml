@@ -1,11 +1,12 @@
 <resources>
-    <string name="app_name">LYNX Network</string>
-    <string name="default_web_client_id">187179770639-rbnf0n5qvhjckbgirou5glk2o4ufkp2s.apps.googleusercontent.com</string>
+    <string name="app_name">Lynx Network</string>
+    <string name="default_web_client_id">187179770639-a1pmgdh7df5tqliggmr5p1r8844i66mr.apps.googleusercontent.com</string>
     <string name="webApi">AIzaSyBS5JWWg5Va_EyVHwhqJjYLLStnuh9HEpY</string>
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="facebook_app_id">687369127375749</string>
 
     <string name="rewardAd1">ca-app-pub-1396109779371789/8267278610</string>
+
     <string name="privacy_policy">
 
       \n
@@ -83,5 +84,78 @@ If you have any questions or suggestions about the Terms and Conditions, please 
 
 
      </string>
+
+    <!-- Notification Strings -->
+    <string name="notif_channel_session">Session &amp; Streak</string>
+    <string name="notif_channel_session_desc">Session start, end, and streak reminders</string>
+    <string name="notif_channel_squad">Squad &amp; Social</string>
+    <string name="notif_channel_squad_desc">Squad pings, referrals, and social alerts</string>
+    <string name="notif_channel_streak">Streak Alerts</string>
+    <string name="notif_channel_streak_desc">Daily streak and streak-rescue notifications</string>
+    <string name="notif_channel_news">Network News</string>
+    <string name="notif_channel_news_desc">Lynx Network announcements and news updates</string>
+
+    <string name="notif_session_start_title">24h Session Active</string>
+    <string name="notif_session_start_body">Your cloud session is now running at 1x rate.</string>
+    <string name="notif_session_end_title">Session Complete</string>
+    <string name="notif_session_end_body">Your 24h session has finished. Claim your rewards!</string>
+    <string name="notif_streak_rescue_title">Streak About to Break</string>
+    <string name="notif_streak_rescue_body">Start a session now to keep your streak alive.</string>
+    <string name="notif_squad_ping_title">Squad Ping</string>
+    <string name="notif_network_news_title">Lynx Network News</string>
+    <string name="notif_season_rollover_title">New Season Started</string>
+    <string name="notif_season_rollover_body">Season rollover complete. Your legacy balance is preserved.</string>
+
+    <string name="notif_session_ready_title">Your session is ready</string>
+    <string name="notif_session_ready_body">Start a new session to keep your daily bonuses going.</string>
+
+    <string name="notif_fomo_24h_title">Your session is ready</string>
+    <string name="notif_fomo_24h_body">Start a new session to keep your daily bonuses going.</string>
+    <string name="notif_fomo_24h_bigtext">It has been 24 hours since your last session. Start a new session to keep your daily bonuses and daily speed boosts going.</string>
+    <string name="notif_fomo_48h_title">Keep your streak alive</string>
+    <string name="notif_fomo_48h_body">Your teammates are earning. Check in now to protect your streak before it resets.</string>
+    <string name="notif_fomo_48h_bigtext">It has been 48 hours since your last session. Your teammates are still earning. Check in now to keep your streak alive and protect your progress.</string>
+    <string name="notif_fomo_72h_title">New season is counting down</string>
+    <string name="notif_fomo_72h_body">The current season is ending soon. Claim your unclaimed milestones before the rollover.</string>
+    <string name="notif_fomo_72h_bigtext">It has been 72 hours since your last session. The current season is ending soon. Claim your unclaimed milestones and rewards before the season rolls over.</string>
+
+    <string name="notif_bonus_milestone_title">Milestone reward ready</string>
+    <string name="notif_bonus_milestone_body">You reached a milestone. Claim your bonus now.</string>
+
+    <string name="pref_notif_session">Session notifications</string>
+    <string name="pref_notif_squad">Squad notifications</string>
+    <string name="pref_notif_streak">Streak notifications</string>
+    <string name="pref_notif_news">News notifications</string>
+
+    <!-- Referral Code Screen -->
+    <string name="referral_header_title">Have an Invite Code?</string>
+    <string name="referral_header_subtitle">Link a friend\u2019s code to join their active squad and earn a welcome bonus.</string>
+    <string name="referral_label">Referral code</string>
+    <string name="referral_hint">Enter referral code</string>
+    <string name="referral_apply">Apply Code &amp; Continue</string>
+    <string name="referral_skip">Skip for now</string>
+    <string name="referral_skip_note">You can still bind a code within 24 hours of signup.</string>
+    <string name="referral_error_empty">Please enter a referral code.</string>
+    <string name="referral_error_invalid">Referral code not found.</string>
+    <string name="referral_error_self">You cannot use your own referral code.</string>
+    <string name="referral_error_already">Referral code already bound to this account.</string>
+    <string name="referral_error_24h">Referral code must be entered within 24 hours of account creation.</string>
+    <string name="referral_error_device">Device already registered to another account. Referral bonuses restricted.</string>
+    <string name="referral_loading">Validating\u2026</string>
+    <string name="referral_success">Referral linked successfully.</string>
+
+    <!-- Monthly Squad Standings (copy-safe: no banned words) -->
+    <string name="monthly_squad_standings_title">Monthly Squad Standings</string>
+    <string name="monthly_squad_standings_subtitle">Top verified inviters and active contributors this season</string>
+    <string name="monthly_squad_standings_own_label">Your standing</string>
+    <string name="monthly_squad_standings_own_invites">%d Invites</string>
+    <string name="monthly_squad_standings_own_lyx">%.2f LYX</string>
+    <string name="monthly_squad_standings_empty">No verified squad builders yet this season. Invite friends and complete 3 active session days to appear here.</string>
+    <string name="monthly_squad_standings_community_note">Monthly community recognition is announced on our Telegram and X channels.</string>
+    <string name="standings_rank_header">#</string>
+    <string name="standings_node_header">Pioneer</string>
+    <string name="standings_invites_header">Invites</string>
+    <string name="standings_lyx_header">Season LYX</string>
+    <string name="standings_no_rank">-</string>
 
 </resources>

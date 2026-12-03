@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/card_padding_lg">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Pioneer Milestones"
+        android:textColor="@color/textPrimary"
+        android:textSize="@dimen/text_title"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:text="Claim LYX rewards for reaching streak milestones."
+        android:textColor="@color/textTertiary"
+        android:textSize="@dimen/text_caption"
+        android:fontFamily="sans-serif-medium"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:background="@color/borderColor"/>
+
+    <LinearLayout
+        android:id="@+id/milestonesList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:orientation="vertical"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_height"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:background="@color/borderColor"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnMilestonesClose"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height_sm"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:backgroundTint="@color/colorPrimary"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="Close"
+        android:textColor="#FFFFFF"
+        android:textSize="@dimen/text_body_small"
+        android:textStyle="bold"
+        android:textAllCaps="false"
+        android:fontFamily="sans-serif-medium"
+        app:cornerRadius="@dimen/corner_radius_md"
+        app:elevation="0dp"/>
+
+</LinearLayout>

@@ -12,42 +12,38 @@
         android:id="@+id/framelayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@+id/bottom_container"
+        android:layout_above="@id/bottom_container"
         android:background="@color/backgroundColor" />
 
-    <!-- Bottom Navigation Container - Clean minimal design -->
+    <!-- Solid High-Contrast Docked Bottom Navigation Bar -->
     <LinearLayout
         android:id="@+id/bottom_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:orientation="vertical"
-        android:background="@color/backgroundColor">
+        android:background="@color/navBackground"
+        android:elevation="0dp">
 
-        <!-- Subtle top divider -->
+        <!-- Top Border Divider -->
         <View
             android:layout_width="match_parent"
-            android:layout_height="@dimen/divider_height"
-            android:background="@color/divider"
-            android:alpha="0.5"/>
+            android:layout_height="1dp"
+            android:background="@color/borderColor" />
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomview"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/bottom_nav_height"
-            android:background="@color/backgroundColor"
+            android:layout_height="56dp"
+            android:background="@color/navBackground"
             android:elevation="0dp"
-            android:paddingTop="@dimen/spacing_sm"
-            android:paddingBottom="@dimen/spacing_sm"
+            app:elevation="0dp"
             app:itemBackground="@android:color/transparent"
-            app:itemIconSize="@dimen/bottom_nav_icon_size"
+            app:itemIconSize="24dp"
             app:itemIconTint="@drawable/nav_icon_tint"
-            app:itemPaddingBottom="@dimen/spacing_xs"
-            app:itemPaddingTop="@dimen/spacing_sm"
-            app:itemTextColor="@drawable/nav_text_color"
-            app:labelVisibilityMode="labeled"
-            app:itemTextAppearanceActive="@style/BottomNavTextActive"
-            app:itemTextAppearanceInactive="@style/BottomNavTextInactive"
+            app:itemTextColor="@drawable/nav_icon_tint"
+            app:itemRippleColor="#1AFF5B22"
+            app:labelVisibilityMode="unlabeled"
             app:menu="@menu/bottom_nav_menu" />
 
     </LinearLayout>

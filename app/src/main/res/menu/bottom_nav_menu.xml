@@ -1,34 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item android:title="Home"
+    <item
         android:id="@+id/navHome"
-        android:icon="@drawable/home"
-        />
-<!--    <item android:title="Balance"-->
-<!--        android:id="@+id/navwallet"-->
-<!--        android:icon="@drawable/wallet_nav"-->
-<!--        android:layout_width="40dp"-->
-<!--        android:layout_height="40dp"-->
-<!--        />-->
-    <item android:title="Mining"
-        android:id="@+id/navMine"
-        android:icon="@drawable/mining"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        />
-    <item android:title="Referral"
-        android:id="@+id/referral"
-        android:icon="@drawable/referral_user"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        />
-    <item android:title="Profile"
-        android:id="@+id/navProfile"
+        android:icon="@drawable/ic_nav_home"
+        android:title="Home" />
 
-        android:icon="@drawable/user_user"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        />
+    <item
+        android:id="@+id/navMining"
+        android:icon="@drawable/ic_nav_mining"
+        android:title="Mining" />
+
+    <item
+        android:id="@+id/navSquad"
+        android:icon="@drawable/ic_nav_referrals"
+        android:title="Squad" />
+
+    <item
+        android:id="@+id/navNetwork"
+        android:icon="@drawable/ic_nav_network"
+        android:title="Network" />
+
+    <item
+        android:id="@+id/navProfile"
+        android:icon="@drawable/ic_nav_profile"
+        android:title="Profile" />
+
 </menu>

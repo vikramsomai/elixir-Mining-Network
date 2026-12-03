@@ -1,0 +1,863 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; style-src 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; img-src data: blob:; font-src data: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; media-src data: blob:; connect-src 'none'; worker-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<html lang="en">
+<head><style id="kilo-html-render-theme">:root{color-scheme:dark;--background:rgb(17, 17, 17);--foreground:rgb(212, 212, 212);--muted:rgb(51, 51, 51);--muted-foreground:rgb(163, 163, 163);--card:rgb(24, 24, 24);--card-foreground:rgb(212, 212, 212);--popover:rgb(43, 43, 43);--popover-foreground:rgb(212, 212, 212);--secondary:oklch(0.869938 0.0000433445 none / 0.05);--secondary-foreground:rgb(212, 212, 212);--border:rgba(255, 255, 255, 0.1);--input:rgba(255, 255, 255, 0.1);--ring:rgb(163, 163, 163);--primary:rgb(237, 237, 237);--primary-foreground:rgb(17, 17, 17);--accent:oklch(0.869938 0.0000433445 none / 0.05);--accent-foreground:rgb(212, 212, 212);--destructive:rgb(248, 113, 113);--success:rgb(74, 222, 128);--warning:rgb(251, 191, 36);--info:rgb(96, 165, 250);--chart-1:#60a5fa;--chart-2:#fb923c;--chart-3:#34d399;--chart-4:#facc15;--chart-5:#f472b6;--chart-6:#a78bfa;--radius:.625rem;--font-sans:"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;--font-mono:"Source Code Pro Variable", "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}html{color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}body{margin:0}code,kbd,pre,samp{font-family:var(--font-mono)}:where(:focus-visible){outline:2px solid var(--ring);outline-offset:-2px}html{background:var(--background)}body{padding:24px}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lynx Network - Play Store Graphics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: #0D0F12;
+    color: #FFFFFF;
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body { padding: 24px; gap: 40px; display: flex; flex-direction: column; align-items: center; }
+
+  /* ---------- Feature Graphic (1024x500, ~2:1) ---------- */
+  .feature-container {
+    width: 100%;
+    max-width: 1024px;
+    height: 500px;
+    background: linear-gradient(135deg, #0D0F12 0%, #1A1210 100%);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .feature-glow {
+    position: absolute;
+    right: -120px;
+    top: -120px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(242,84,45,0.18) 0%, rgba(242,84,45,0) 60%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .feature-safe {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    padding: 48px 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .feature-text {
+    max-width: 520px;
+  }
+  .feature-eyebrow {
+    color: #F2542D;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .feature-headline {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+    color: #FFFFFF;
+  }
+  .feature-subtitle {
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #9CA3AF;
+    margin-bottom: 0;
+    max-width: 460px;
+  }
+  .feature-visual {
+    position: relative;
+    z-index: 2;
+    width: 320px;
+    height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .progress-ring-wrap {
+    position: relative;
+    width: 260px;
+    height: 260px;
+  }
+  .ring-bg {
+    width: 100%;
+    height: 100%;
+    border: 2px solid #1A1D23;
+    border-radius: 50%;
+  }
+  .ring-progress {
+    position: absolute;
+    inset: 0;
+    border: 4px solid transparent;
+    border-top: 4px solid #F2542D;
+    border-right: 4px solid #F2542D;
+    border-radius: 50%;
+  }
+  .ring-center {
+    position: absolute;
+    inset: 20%;
+    border: 2px solid #FFFFFF;
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+  .node-net {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 200px;
+    height: 160px;
+    opacity: 0.35;
+  }
+  .node {
+    position: absolute;
+    background: #FFFFFF;
+    border-radius: 50%;
+  }
+  .node.n1 { left: 0; top: 0; width: 8px; height: 8px; box-shadow: 0 0 10px #FFFFFF; }
+  .node.n2 { right: 0; top: 40px; width: 6px; height: 6px; box-shadow: 0 0 8px #FFFFFF; }
+  .node.n3 { left: 40px; bottom: 0; width: 7px; height: 7px; box-shadow: 0 0 9px #FFFFFF; }
+  .node.n4 { right: 20px; bottom: 20px; width: 5px; height: 5px; box-shadow: 0 0 7px #FFFFFF; }
+  .line {
+    position: absolute;
+    background: linear-gradient(to right, #F2542D, #FFFFFF);
+    opacity: 0.4;
+  }
+  .line.l1 { top: 8px; left: 8px; right: 60px; height: 1px; transform: rotate(15deg); transform-origin: left center; }
+  .line.l2 { top: 48px; left: 20px; bottom: 6px; width: 1px; transform: rotate(-10deg); transform-origin: top center; }
+  .line.l3 { bottom: 8px; left: 48px; right: 22px; height: 1px; transform: rotate(5deg); transform-origin: left center; }
+
+  /* ---------- App Icon (512x512, Play Store) ---------- */
+  #app-icon {
+    width: 512px;
+    height: 512px;
+    background: #0D0F12;
+    position: relative;
+    overflow: hidden;
+  }
+  #app-icon .icon-safe {
+    position: absolute;
+    inset: 18%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- Screenshot Base (1080x1920, 9:16) ---------- */
+  .ss-container {
+    width: 100%;
+    max-width: 360px;
+    height: 640px;
+    background: #0D0F12;
+    position: relative;
+    overflow: hidden;
+    border-radius: 32px;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.7);
+    border: 1px solid #1A1D23;
+  }
+  .ss-safe {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+  }
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 44px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #9CA3AF;
+  }
+  .status-left { display: flex; gap: 8px; align-items: center; }
+  .status-icon { width: 12px; height: 12px; border-radius: 2px; background: #9CA3AF; display: inline-block; }
+  .status-right { display: flex; gap: 10px; align-items: center; }
+  .battery { width: 22px; height: 12px; border: 1px solid #9CA3AF; border-radius: 2px; position: relative; }
+  .battery::after { content: ''; position: absolute; top: -3px; right: -6px; width: 4px; height: 6px; background: #9CA3AF; }
+  .battery-fill { position: absolute; top: 2px; left: 2px; right: 2px; bottom: 2px; background: #FFFFFF; border-radius: 1px; width: 70%; }
+  .time { font-variant-numeric: tabular-nums; }
+
+  .headline-zone {
+    flex: 0 0 auto;
+    margin-top: 4px;
+    text-align: center;
+    padding: 0 16px;
+  }
+  .headline-main {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    margin-bottom: 10px;
+  }
+  .headline-highlight { color: #F2542D; }
+  .headline-sub {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #9CA3AF;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+  .ui-zone {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+    padding: 0 8px;
+  }
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #9CA3AF;
+    margin-bottom: 10px;
+  }
+
+  /* Slide 1 */
+  .slide1-balance-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .balance-label { font-size: 12px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+  .balance-value { font-size: 34px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.03em; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .balance-sub { font-size: 13px; color: #9CA3AF; }
+  .session-ring-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .session-info h3 { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+  .session-info p { font-size: 12px; color: #9CA3AF; }
+  .session-ring-mini {
+    width: 70px; height: 70px;
+    border: 3px solid #1A1D23;
+    border-top: 3px solid #F2542D;
+    border-radius: 50%;
+    position: relative;
+  }
+  .session-ring-mini::after {
+    content: '24h'; position: absolute; inset: 25%;
+    font-size: 10px; font-weight: 800; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .base-rate-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .base-rate-left h3 { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+  .base-rate-left p { font-size: 12px; color: #9CA3AF; }
+  .base-rate-pill {
+    background: #F2542D;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 12px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Slide 2 */
+  .slide2-stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .stat-label { font-size: 11px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat-sub { font-size: 11px; color: #6B7280; margin-top: 4px; }
+  .halving-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .halving-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .halving-header h3 { font-size: 15px; font-weight: 700; color: #FFFFFF; }
+  .halving-pill {
+    background: #1A1D23;
+    color: #F2542D;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(242,84,45,0.3);
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #1A1D23;
+    border-radius:  4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #F2542D, #FF704B);
+    width: 68%;
+    border-radius: 4px;
+  }
+  .progress-text { font-size: 12px; color: #9CA3AF; display: flex; justify-content: space-between; }
+  .roadmap-list { margin-top: 16px; }
+  .roadmap-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #1A1D23;
+  }
+  .roadmap-item:last-child { border-bottom: none; }
+  .roadmap-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #1A1D23; border: 2px solid #374151;
+    flex-shrink: 0;
+  }
+  .roadmap-dot.active { background: #F2542D; border-color: #F2542D; box-shadow: 0 0 10px rgba(242,84,45,0.5); }
+  .roadmap-text { font-size: 13px; color: #FFFFFF; font-weight: 500; }
+  .roadmap-text.secondary { color: #9CA3AF; font-size: 12px; }
+
+  /* Slide 3 */
+  .slide3-boost-banner {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .boost-left h3 { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+  .boost-left p { font-size: 12px; color: #9CA3AF; }
+  .boost-right { text-align: right; }
+  .boost-percent { font-size: 20px; font-weight: 900; color: #F2542D; line-height: 1; }
+  .boost-label { font-size: 11px; color: #9CA3AF; margin-top: 2px; }
+  .slide3-section {
+    margin-bottom: 16px;
+  }
+  .slide3-section h4 {
+    font-size: 13px; font-weight: 700; color: #FFFFFF;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .squad-member {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .member-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #1A1D23; border: 2px solid #262A33;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: #F2542D;
+  }
+  .member-info { flex: 1; margin-left: 10px; }
+  .member-name { font-size: 13px; font-weight: 600; color: #FFFFFF; }
+  .member-status { font-size: 11px; color: #10B981; font-weight: 600; margin-top: 2px; }
+  .member-status.inactive { color: #6B7280; }
+  .member-actions { display: flex; align-items: center; gap: 6px; }
+  .ping-btn {
+    background: #F2542D; color: #FFFFFF;
+    font-size: 11px; font-weight: 800;
+    padding: 6px 12px; border-radius: 8px;
+    border: none;
+  }
+  .ping-btn.cooldown {
+    background: #374151; color: #9CA3AF;
+  }
+  .member-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #10B981; box-shadow: 0 0 8px rgba(16,185,129,0.6);
+    flex-shrink: 0;
+  }
+  .member-dot.inactive { background: #6B7280; box-shadow: none; }
+
+  /* Slide 4 */
+  .slide4-streak-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .streak-left h3 { font-size: 15px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+  .streak-left p { font-size: 12px; color: #9CA3AF; }
+  .streak-count {
+    font-size: 32px; font-weight: 900; color: #F2542D;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .streak-progress {
+    width: 100%; height: 6px; background: #1A1D23;
+    border-radius: 3px; overflow: hidden; margin-top: 10px;
+  }
+  .streak-fill {
+    height: 100%; background: linear-gradient(90deg, #F2542D, #10B981);
+    width: 70%; border-radius: 3px;
+  }
+  .boost-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .boost-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 16px;
+    padding: 18px;
+    display: flex; flex-direction: column; align-items: flex-start;
+  }
+  .boost-card h3 { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 6px; }
+  .boost-card p { font-size: 12px; color: #9CA3AF; margin-bottom: 10px; }
+  .boost-btn {
+    background: #1A1D23; color: #FFFFFF;
+    font-size: 12px; font-weight: 700;
+    padding: 10px 16px; border-radius: 10px;
+    border: 1px solid #374151;
+    width: 100%; text-align: left;
+  }
+  .boost-btn.primary {
+    background: #F2542D; border-color: transparent;
+  }
+
+  /* Slide 5 */
+  .slide5-card {
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .checklist-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #1A1D23;
+  }
+  .checklist-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 26px; height: 26px; border-radius: 8px;
+    border: 2px solid #10B981; background: #0D0F12;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .check-box.done {
+    background: #10B981; border-color: #10B981;
+  }
+  .check-box.done::after {
+    content: '✓'; color: #FFFFFF; font-size: 14px; font-weight: 900;
+  }
+  .check-text h4 { font-size: 14px; font-weight: 600; color: #FFFFFF; margin-bottom: 2px; }
+  .check-text p { font-size: 12px; color: #9CA3AF; }
+  .check-step { font-size: 11px; font-weight: 800; color: #F2542D; margin-left: auto; }
+
+  .graphic-caption {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #6B7280;
+    text-align: center;
+    max-width: 1024px;
+  }
+  .feature-caption {
+    margin-top: 16px;
+    font-size: 13px;
+    color: #6B7280;
+    text-align: center;
+    max-width: 1024px;
+  }
+  .compliance-note {
+    margin-top: 30px;
+    padding: 16px;
+    background: #16191F;
+    border: 1px solid #262A33;
+    border-radius: 12px;
+    font-size: 12px;
+    color: #9CA3AF;
+    max-width: 1024px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= APP ICON (512x512) ================= -->
+<div id="app-icon">
+  <div class="icon-safe">
+    <svg width="80%" height="80%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Outer head shape (Lynx Flame #F2542D) -->
+      <path d="M50 12 C30 12 14 28 14 48 C14 68 30 84 50 84 C70 84 86 68 86 48 C86 28 70 12 50 12 Z" fill="#F2542D"/>
+      <!-- Inner face accents (#FFFFFF) -->
+      <path d="M50 22 C40 22 32 30 32 40 C32 50 40 58 50 58 C60 58 68 50 68 40 C68 30 60 22 50 22 Z" fill="#FFFFFF" opacity="0.9"/>
+      <!-- Nose -->
+      <circle cx="50" cy="44" r="4" fill="#FFFFFF"/>
+      <!-- Eyes -->
+      <ellipse cx="38" cy="36" rx="2.5" ry="4" fill="#FFFFFF"/>
+      <ellipse cx="62" cy="36" rx="2.5" ry="4" fill="#FFFFFF"/>
+      <!-- Ears -->
+      <path d="M30 28 L24 14 L36 18 Z" fill="#F2542D"/>
+      <path d="M70 28 L76 14 L64 18 Z" fill="#F2542D"/>
+      <!-- Inner ears -->
+      <path d="M32 22 L30 16 L34 18 Z" fill="#FFFFFF" opacity="0.8"/>
+      <path d="M68 22 L70 16 L66 18 Z" fill="#FFFFFF" opacity="0.8"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ================= FEATURE GRAPHIC (1024x500) ================= -->
+<div class="feature-container">
+  <div class="feature-glow"></div>
+  <div class="feature-safe">
+    <div class="feature-text">
+      <span class="feature-eyebrow">Lynx Network 2.0</span>
+      <h1 class="feature-headline">Lynx Network<br><span style="font-weight:400; font-size:28px;">Cloud Network &amp; Halving</span></h1>
+      <p class="feature-subtitle">Tap once every 24 hours. Grow your squad. Earn at the network base rate.</p>
+    </div>
+    <div class="feature-visual">
+      <div class="progress-ring-wrap">
+        <div class="ring-bg"></div>
+        <div class="ring-progress"></div>
+        <div class="ring-center"></div>
+      </div>
+      <div class="node-net">
+        <div class="node n1"></div><div class="node n2"></div><div class="node n3"></div><div class="node n4"></div>
+        <div class="line l1"></div><div class="line l2"></div><div class="line l3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="feature-caption">Feature Graphic — 1024 × 500 px · Background: Deep Obsidian #0D0F12 · Mark: Lynx Flame #F2542D · No text cropping outside 70% safe zone</div>
+
+<!-- ================= SLIDE 1 ================= -->
+<div class="ss-container">
+  <div class="ss-safe">
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="status-icon"></span><span class="status-icon"></span><span class="status-icon"></span>
+        <span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span>
+        <span class="status-icon" style="background:#F2542D;"></span>
+      </div>
+      <div class="status-right">
+        <span class="time">09:41</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="headline-zone">
+      <p class="headline-main">Tap <span class="headline-highlight">Once</span> Every 24 Hours</p>
+      <p class="headline-sub">Cloud-based sessions with zero battery drain.</p>
+    </div>
+    <div class="ui-zone">
+      <div class="section-label">Home Screen</div>
+      <div class="slide1-balance-card">
+        <div class="balance-label">LYX Balance</div>
+        <div class="balance-value">1,240.50</div>
+        <div class="balance-sub">Cloud-synced · Updates every session</div>
+      </div>
+      <div class="session-ring-card">
+        <div class="session-info">
+          <h3>Cloud Session</h3>
+          <p>Active — resets every 24h</p>
+        </div>
+        <div class="session-ring-mini"></div>
+      </div>
+      <div class="base-rate-card">
+        <div class="base-rate-left">
+          <h3>Base Rate</h3>
+          <p>Current cloud session rate</p>
+        </div>
+        <div class="base-rate-pill">2× SPEED ACTIVE</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="graphic-caption">Slide 1 — Core Hook · 1080 × 1920 px · Headline: "Tap Once Every 24 Hours" · UI: Home screen with LYX balance, 24h Cloud Session ring, Base Rate pill</div>
+
+<!-- ================= SLIDE 2 ================= -->
+<div class="ss-container">
+  <div class="ss-safe">
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="status-icon"></span><span class="status-icon"></span><span class="status-icon"></span>
+        <span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span>
+        <span class="status-icon" style="background:#F2542D;"></span>
+      </div>
+      <div class="status-right">
+        <span class="time">09:41</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="headline-zone">
+      <p class="headline-main">Earn <span class="headline-highlight">More</span> Before Halving</p>
+      <p class="headline-sub">Join early at the highest network base rate.</p>
+    </div>
+    <div class="ui-zone">
+      <div class="section-label">Network Tab</div>
+      <div class="slide2-stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Global Pioneers</div>
+          <div class="stat-value">84,210</div>
+          <div class="stat-sub">Users on the network</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Base Rate</div>
+          <div class="stat-value">0.25</div>
+          <div class="stat-sub">LYX per hour</div>
+        </div>
+      </div>
+      <div class="halving-card">
+        <div class="halving-header">
+          <h3>Next Halving</h3>
+          <div class="halving-pill">At 100k Users</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+        <div class="progress-text">
+          <span>Rate halves at 100,000 pioneers</span>
+          <span>~84% remaining</span>
+        </div>
+      </div>
+      <div class="roadmap-list">
+        <div class="roadmap-item">
+          <div class="roadmap-dot active"></div>
+          <div class="roadmap-text">Phase 1: Growth</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-dot active"></div>
+          <div class="roadmap-text secondary">Phase 2: Halving &amp; Verification</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-dot"></div>
+          <div class="roadmap-text secondary">Phase 3: Ecosystem</div>
+        </div>
+        <div class="roadmap-item">
+          <div class="roadmap-dot"></div>
+          <div class="roadmap-text secondary">Phase 4: Global Expansion</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="graphic-caption">Slide 2 — Scarcity / Halving · 1080 × 1920 px · Headline: "Earn More Before Halving" · UI: Network tab with Global Pioneers, Halving Progress bar, Roadmap</div>
+
+<!-- ================= SLIDE 3 ================= -->
+<div class="ss-container">
+  <div class="ss-safe">
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="status-icon"></span><span class="status-icon"></span><span class="status-icon"></span>
+        <span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span>
+        <span class="status-icon" style="background:#F2542D;"></span>
+      </div>
+      <div class="status-right">
+        <span class="time">09:41</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="headline-zone">
+      <p class="headline-main">Build Your <span class="headline-highlight">Unlimited</span> Squad</p>
+      <p class="headline-sub">Boost your rate with active friends &amp; 1-tap pings.</p>
+    </div>
+    <div class="ui-zone">
+      <div class="section-label">Squad Tab</div>
+      <div class="slide3-boost-banner">
+        <div class="boost-left">
+          <h3>Active Squad Boost</h3>
+          <p>Per verified active friend</p>
+        </div>
+        <div class="boost-right">
+          <div class="boost-percent">+5%</div>
+          <div class="boost-label">Unlimited — no cap</div>
+        </div>
+      </div>
+      <div class="slide3-section">
+        <h4><span class="member-dot"></span>Active Friends</h4>
+        <div class="squad-member">
+          <div class="member-avatar">AL</div>
+          <div class="member-info">
+            <div class="member-name">Alex Rivera</div>
+            <div class="member-status">Active · 2h ago</div>
+          </div>
+          <div class="member-actions"><div class="member-dot"></div></div>
+        </div>
+        <div class="squad-member">
+          <div class="member-avatar">SM</div>
+          <div class="member-info">
+            <div class="member-name">Samira Khan</div>
+            <div class="member-status">Active · 5h ago</div>
+          </div>
+          <div class="member-actions"><div class="member-dot"></div></div>
+        </div>
+      </div>
+      <div class="slide3-section">
+        <h4><span class="member-dot inactive"></span>Inactive Friends</h4>
+        <div class="squad-member">
+          <div class="member-avatar">JK</div>
+          <div class="member-info">
+            <div class="member-name">Jordan Lee</div>
+            <div class="member-status inactive">Inactive · 2d ago</div>
+          </div>
+          <div class="member-actions">
+            <button class="ping-btn">Ping</button>
+          </div>
+        </div>
+        <div class="squad-member">
+          <div class="member-avatar">TR</div>
+          <div class="member-info">
+            <div class="member-name">Taylor Reed</div>
+            <div class="member-status inactive">Inactive · 3d ago</div>
+          </div>
+          <div class="member-actions">
+            <button class="ping-btn cooldown">Ping</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="graphic-caption">Slide 3 — Viral Growth · 1080 × 1920 px · Headline: "Build Your Unlimited Squad" · UI: Squad tab with "+5% per active friend", Core Circle, "Ping Inactive Friends" button</div>
+
+<!-- ================= SLIDE 4 ================= -->
+<div class="ss-container">
+  <div class="ss-safe">
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="status-icon"></span><span class="status-icon"></span><span class="status-icon"></span>
+        <span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span>
+        <span class="status-icon" style="background:#F2542D;"></span>
+      </div>
+      <div class="status-right">
+        <span class="time">09:41</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="headline-zone">
+      <p class="headline-main">2× Speed &amp; Daily <span class="headline-highlight">Streaks</span></p>
+      <p class="headline-sub">Stack 7-day streaks and instant speed boosts.</p>
+    </div>
+    <div class="ui-zone">
+      <div class="section-label">Home Screen</div>
+      <div class="slide4-streak-card">
+        <div class="streak-left">
+          <h3>7-Day Streak</h3>
+          <p>Consecutive daily sessions</p>
+        </div>
+        <div class="streak-count">7</div>
+        <div class="streak-progress"><div class="streak-fill"></div></div>
+      </div>
+      <div class="boost-grid">
+        <div class="boost-card">
+          <h3>2× Speed Boost</h3>
+          <p>Double your rate for 1 hour</p>
+          <button class="boost-btn primary">Activate Boost</button>
+        </div>
+        <div class="boost-card">
+          <h3>Instant Claim</h3>
+          <p>Claim accumulated tokens now</p>
+          <button class="boost-btn">Claim Tokens</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="graphic-caption">Slide 4 — Daily Retention · 1080 × 1920 px · Headline: "2x Speed &amp; Daily Streaks" · UI: Home screen with 7-Day Streak bar and 2× Speed Boost button</div>
+
+<!-- ================= SLIDE 5 ================= -->
+<div class="ss-container">
+  <div class="ss-safe">
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="status-icon"></span><span class="status-icon"></span><span class="status-icon"></span>
+        <span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span><span class="status-icon" style="background:#F2542D;"></span>
+        <span class="status-icon" style="background:#F2542D;"></span>
+      </div>
+      <div class="status-right">
+        <span class="time">09:41</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="headline-zone">
+      <p class="headline-main">Fast, Light &amp; <span class="headline-highlight">Minimalist</span></p>
+      <p class="headline-sub">Built for speed, low data, and daily ease.</p>
+    </div>
+    <div class="ui-zone">
+      <div class="section-label">Starter Checklist</div>
+      <div class="slide5-card">
+        <div class="checklist-item">
+          <div class="check-box done"></div>
+          <div class="check-text">
+            <h4>Create Your Account</h4>
+            <p>Sign in and secure your profile</p>
+          </div>
+          <div class="check-step">Step 1</div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box done"></div>
+          <div class="check-text">
+            <h4>Bind Referral Code</h4>
+            <p>Link a friend's code within 24h</p>
+          </div>
+          <div class="check-step">Step 2</div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box done"></div>
+          <div class="check-text">
+            <h4>Start Cloud Session</h4>
+            <p>Tap once every 24 hours</p>
+          </div>
+          <div class="check-step">Step 3</div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="check-text">
+            <h4>Build Your Squad</h4>
+            <p>Invite friends to boost your rate</p>
+          </div>
+          <div class="check-step">Step 4</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="graphic-caption">Slide 5 — Trust &amp; Simplicity · 1080 × 1920 px · Headline: "Fast, Light &amp; Minimalist" · UI: Clean 4-Step Starter Checklist with emerald green #10B981 checkmarks</div>
+
+<div class="compliance-note">
+<strong>Compliance Review:</strong> All copy avoids banned terms (no "Mining", "Rig", "Gift Cards", "Cash", "Withdraw", "Best", "#1", "Free"). No Google Play badges or third-party logos are present. Brand colors: #0D0F12 Deep Obsidian, #16191F card surfaces, #F2542D Lynx Flame primary, #FFFFFF headlines, #9CA3AF subtitles. Font: Inter / Plus Jakarta Sans (bold headlines). All graphics designed for Swiss-minimalist fintech aesthetic with high contrast at thumbnail sizes.
+</div>
+
+</body>
+</html>

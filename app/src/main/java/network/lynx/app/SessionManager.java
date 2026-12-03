@@ -1,11 +1,17 @@
 package network.lynx.app;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Centralized Session Manager
@@ -82,6 +88,108 @@ public class SessionManager {
         }
     }
 
+    private static final AtomicBoolean isLoggingOut = new AtomicBoolean(false);
+
+    public static boolean isLoggingOut() {
+        return isLoggingOut.get();
+    }
+
+    /**
+     * Unified, single-point-of-truth logout.
+     * Prevents duplicate simultaneous transitions to LoginActivity.
+     */
+    public void performLogout(Activity currentActivity) {
+        if (!isLoggingOut.compareAndSet(false, true)) {
+            Log.d(TAG, "Logout already in progress. Ignoring redundant call.");
+            return;
+        }
+
+        try {
+            Context ctx = currentActivity != null ? currentActivity : context;
+            String userId = getUserId();
+            if (userId == null && FirebaseAuth.getInstance().getCurrentUser() != null) {
+                userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+            }
+
+            // 1. Reset all singleton managers to prevent cross-account data leaks
+            try {
+                BoostManager.resetInstance();
+                MiningSyncManager.resetInstance();
+                MiningStreakManager.resetInstance();
+                AchievementManager.resetInstance();
+                HourlyBonusManager.resetInstance();
+                FirebaseManager.resetInstance();
+                WalletManager.resetInstance();
+                FirebaseCacheManager.getInstance(ctx).cleanup();
+                BadgeService.resetInstance();
+                AntiCheatValidator.resetInstance();
+                AdManager.getInstance().clearCache();
+                UserRepository.getInstance().clearOnSignOut();
+                Log.d(TAG, "All singleton managers reset for logout");
+            } catch (Exception e) {
+                Log.e(TAG, "Error resetting managers", e);
+            }
+
+            // Reset per-launch season rollover flag for next login
+            try {
+                SeasonRolloverService.getInstance(ctx).resetLaunchFlag();
+            } catch (Exception ignored) {}
+
+            // 2. Unsubscribe FCM
+            try {
+                FCMTokenManager.getInstance(ctx).unsubscribeAll();
+            } catch (Exception ignored) {}
+
+            // 3. Clear session preferences
+            prefs.edit().clear().apply();
+
+            // 4. Clear ALL user-scoped and app SharedPreferences
+            try {
+                if (userId != null && !userId.isEmpty()) {
+                    ctx.getSharedPreferences("user_checkin_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("MiningSync_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("TokenPrefs_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("BoostManager_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("Achievements_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("HourlyBonus_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("LuckyNumber_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("ScratchCard_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("MiningStreak_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("TaskManager_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ctx.getSharedPreferences("spinPrefs_" + userId, Context.MODE_PRIVATE).edit().clear().apply();
+                    ReferralUtils.clearUserPrefs(ctx, userId);
+                }
+                ctx.getSharedPreferences("userData", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("spinPrefs", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("mining_prefs", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("inactivity_lock", Context.MODE_PRIVATE).edit().clear().apply();
+                Log.d(TAG, "All user and app preferences cleared for logout");
+            } catch (Exception e) {
+                Log.e(TAG, "Error clearing preferences", e);
+            }
+
+            // 5. Firebase sign out
+            try {
+                if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+                    FirebaseAuth.getInstance().signOut();
+                }
+            } catch (Exception ignored) {}
+
+            // 6. Single clean navigation to LoginActivity
+            Context launchCtx = currentActivity != null ? currentActivity : context;
+            Intent intent = new Intent(launchCtx, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            launchCtx.startActivity(intent);
+
+            if (currentActivity != null && !currentActivity.isFinishing()) {
+                currentActivity.finish();
+            }
+        } finally {
+            // Reset flag after transition completes
+            new Handler(Looper.getMainLooper()).postDelayed(() -> isLoggingOut.set(false), 1500);
+        }
+    }
+
     /**
      * End session (logout)
      */
@@ -112,6 +220,11 @@ public class SessionManager {
             MiningSyncManager.resetInstance();
         } catch (Exception e) {
             Log.e(TAG, "Error resetting MiningSyncManager", e);
+        }
+        try {
+            UserRepository.getInstance().clearOnSignOut();
+        } catch (Exception e) {
+            Log.e(TAG, "Error detaching UserRepository listener", e);
         }
 
         Log.d(TAG, "Session ended for user: " + userId);

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clean Minimalist House Outline -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 3,10.2 L 10.7,3.6 C 11.4,3 12.6,3 13.3,3.6 L 21,10.2 C 21.6,10.7 22,11.5 22,12.3 L 22,19 C 22,20.1 21.1,21 20,21 L 4,21 C 2.9,21 2,20.1 2,19 L 2,12.3 C 2,11.5 2.4,10.7 3,10.2 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 9.5,21 L 9.5,15 C 9.5,13.6 10.6,12.5 12,12.5 C 13.4,12.5 14.5,13.6 14.5,15 L 14.5,21" />
+</vector>

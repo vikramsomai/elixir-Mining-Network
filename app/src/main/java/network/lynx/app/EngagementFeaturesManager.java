@@ -56,7 +56,7 @@ import java.util.concurrent.TimeUnit;
  *    - Mega wheel once daily (ad required)
  *
  * 5. SOCIAL COMPETITION (Weekly Race)
- *    - Top 100 leaderboard with weekly prizes
+ *    - Top 100 leaderboard with weekly rankings
  *    - Creates urgency and competition
  *    - Resets weekly for fresh starts
  *
@@ -151,11 +151,11 @@ public class EngagementFeaturesManager {
     // ==================== VIP TIER SYSTEM ====================
 
     public enum VIPTier {
-        BRONZE(0, "🥉", "Bronze", 0.0f, 0),
-        SILVER(500, "🥈", "Silver", 0.05f, 1),
-        GOLD(2000, "🥇", "Gold", 0.10f, 2),
-        PLATINUM(10000, "💎", "Platinum", 0.20f, 3),
-        DIAMOND(50000, "👑", "Diamond", 0.35f, 5);
+        BRONZE(0, "★", "Bronze", 0.0f, 0),
+        SILVER(500, "★", "Silver", 0.05f, 1),
+        GOLD(2000, "★", "Gold", 0.10f, 2),
+        PLATINUM(10000, "◆", "Platinum", 0.20f, 3),
+        DIAMOND(50000, "◆", "Diamond", 0.35f, 5);
 
         public final int requiredCoins;
         public final String icon;
@@ -270,14 +270,12 @@ public class EngagementFeaturesManager {
         public int totalParticipants;
         public long weekEndsAt;
         public List<RaceParticipant> topParticipants;
-        public double[] prizes; // Prizes for top 10
 
         public WeeklyRaceStatus() {
             this.currentRank = 0;
             this.weeklyEarnings = 0;
             this.totalParticipants = 0;
             this.topParticipants = new ArrayList<>();
-            this.prizes = new double[]{500, 300, 200, 100, 80, 60, 50, 40, 30, 20};
         }
 
         public long getTimeRemaining() {
@@ -475,7 +473,7 @@ public class EngagementFeaturesManager {
                 userRef.updateChildren(updates).addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         String message = String.format(Locale.US,
-                            "🎉 Day %d claimed! +%.0f LYX", dayNumber, reward);
+                            "Day %d claimed! +%.0f LYX", dayNumber, reward);
 
                         // FIXED: Notify WalletManager so balance updates immediately across all fragments
                         try {
@@ -514,7 +512,7 @@ public class EngagementFeaturesManager {
         userRef.updateChildren(updates).addOnCompleteListener(task -> {
             double totalReward = dayReward + weeklyBonus;
             String message = String.format(Locale.US,
-                "🏆 WEEK COMPLETE! Day 7: +%.0f LYX + Weekly Bonus: +%.0f LYX = %.0f LYX!",
+                "WEEK COMPLETE! Day 7: +%.0f LYX + Weekly Bonus: +%.0f LYX = %.0f LYX!",
                 dayReward, weeklyBonus, totalReward);
             originalCallback.onSuccess(totalReward, message);
         });
@@ -564,7 +562,7 @@ public class EngagementFeaturesManager {
                 status.unlockedPerks = new ArrayList<>();
                 if (status.currentTier.miningBonus > 0) {
                     status.unlockedPerks.add(String.format(Locale.US,
-                        "+%.0f%% Mining Bonus", status.currentTier.miningBonus * 100));
+                        "+%.0f%% Session Bonus", status.currentTier.miningBonus * 100));
                 }
                 if (status.currentTier.extraSpins > 0) {
                     status.unlockedPerks.add(String.format(Locale.US,
@@ -694,7 +692,7 @@ public class EngagementFeaturesManager {
 
                 userRef.updateChildren(updates).addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
-                        callback.onSuccess(finalReward, "🎁 Treasure claimed! +" + finalReward + " LYX");
+                        callback.onSuccess(finalReward, "Treasure claimed! +" + finalReward + " LYX");
                     } else {
                         callback.onError("Failed to claim treasure");
                     }
@@ -823,8 +821,11 @@ public class EngagementFeaturesManager {
                 @NonNull
                 @Override
                 public Transaction.Result doTransaction(@NonNull MutableData mutableData) {
-                    Double current = mutableData.getValue(Double.class);
-                    if (current == null) current = 1000.0;
+                    // coerceDouble (not getValue(Double.class)) because a type-mismatched
+                    // currentAmount (e.g. stored as a Long) makes getValue(Double.class)
+                    // return null, and the old null->1000.0 fallback here reset the entire
+                    // GLOBAL jackpot pool back to ~1000 instead of adding to it.
+                    double current = UserDataSanitizer.coerceDouble(mutableData.getValue(), 1000.0);
                     mutableData.setValue(current + amount * 0.1); // 10% of spin goes to jackpot
                     return Transaction.success(mutableData);
                 }
@@ -859,8 +860,14 @@ public class EngagementFeaturesManager {
         userRef.child("totalcoins").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Double balance = snapshot.getValue(Double.class);
-                if (balance == null || balance < betAmount) {
+                Object rawBalance = snapshot.getValue();
+                double balance = 0.0;
+                if (rawBalance instanceof Number) {
+                    balance = ((Number) rawBalance).doubleValue();
+                } else if (rawBalance != null) {
+                    try { balance = Double.parseDouble(String.valueOf(rawBalance)); } catch (Exception ignored) {}
+                }
+                if (balance < betAmount) {
                     callback.onError("Insufficient balance");
                     return;
                 }
@@ -940,7 +947,7 @@ public class EngagementFeaturesManager {
                 int actualNumber = 1 + dayRandom.nextInt(10);
 
                 boolean won = (predictedNumber == actualNumber);
-                double reward = won ? 25.0 : 1.0; // Win big or consolation prize
+                double reward = won ? 25.0 : 1.0; // Win big or small reward
 
                 Map<String, Object> gameData = new HashMap<>();
                 gameData.put("predicted", predictedNumber);
@@ -965,11 +972,11 @@ public class EngagementFeaturesManager {
                         String message;
                         if (won) {
                             message = String.format(Locale.US,
-                                "🎉 JACKPOT! You guessed %d and it was %d! +%.0f LYX",
+                                "Top prize! You guessed %d and it was %d! +%.0f LYX",
                                 predictedNumber, actualNumber, reward);
                         } else {
                             message = String.format(Locale.US,
-                                "😅 You guessed %d, but it was %d. +%.0f LYX consolation prize!",
+                                "You guessed %d, but it was %d. +%.0f LYX small reward!",
                                 predictedNumber, actualNumber, reward);
                         }
                         callback.onSuccess(reward, message);

@@ -27,6 +27,22 @@
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.ads.** { *; }
 
+# ==================== CPX RESEARCH (OFFERWALL) ====================
+-keep class com.makeopinion.cpxresearchlib.** { *; }
+-dontwarn com.makeopinion.cpxresearchlib.**
+-dontwarn org.bouncycastle.jsse.BCSSLSocket
+-dontwarn org.bouncycastle.jsse.BCSSLParameters
+-dontwarn org.bouncycastle.jsse.provider.BouncyCastleJsseProvider
+-dontwarn org.conscrypt.*
+-dontwarn org.openjsse.javax.net.ssl.SSLParameters
+-dontwarn org.openjsse.javax.net.ssl.SSLSocket
+-dontwarn org.openjsse.net.ssl.OpenJSSE
+
+
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 # ==================== APP CLASSES ====================
 # Keep model classes used with Firebase
 -keep class network.lynx.app.User { *; }

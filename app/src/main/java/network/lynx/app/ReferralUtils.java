@@ -159,20 +159,50 @@ public class ReferralUtils {
             if (code == null || code.isEmpty()) return;
 
             String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
-            String message = "Join Lynx Network and start earning!\n\n" +
-                    "Use my referral code: " + code + "\n" +
-                    "Download here: " + inviteLink + "\n\n" +
-                    "We both get mining speed boosts!\n\nYou get 20% of my mining rewards forever!";
+            String message = "Join my Lynx Network Squad!\n\n" +
+                    "Earn LYX tokens directly from your mobile phone. Use my referral code: " + code + " to receive:\n\n" +
+                    "50 LYX Instant Welcome Bonus\n" +
+                    "+20% Shared Earning Boost\n" +
+                    "Squad Earning Multipliers Forever\n\n" +
+                    "Download App: " + inviteLink + "\n" +
+                    "Referral Code: " + code;
 
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("text/plain");
             shareIntent.putExtra(Intent.EXTRA_TEXT, message);
-            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Join Lynx Network!");
-            Intent chooser = Intent.createChooser(shareIntent, "Share via");
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Lynx Network Squad!");
+            Intent chooser = Intent.createChooser(shareIntent, "Share Referral Link via");
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(chooser);
         } catch (Exception e) {
             Log.e(TAG, "Error sharing referral", e);
+        }
+    }
+
+    public static void copyReferralCode(Context ctx, String code) {
+        if (ctx == null || code == null || code.isEmpty()) return;
+        try {
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                    ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            android.content.ClipData clip = android.content.ClipData.newPlainText("Referral Code", code);
+            clipboard.setPrimaryClip(clip);
+            ToastUtils.showInfo(ctx, "Referral code copied: " + code);
+        } catch (Exception e) {
+            Log.e(TAG, "Error copying referral code", e);
+        }
+    }
+
+    public static void copyReferralLink(Context ctx, String code) {
+        if (ctx == null || code == null || code.isEmpty()) return;
+        try {
+            String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
+            android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                    ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            android.content.ClipData clip = android.content.ClipData.newPlainText("Referral Link", inviteLink);
+            clipboard.setPrimaryClip(clip);
+            ToastUtils.showInfo(ctx, "Invite link copied to clipboard!");
+        } catch (Exception e) {
+            Log.e(TAG, "Error copying referral link", e);
         }
     }
 

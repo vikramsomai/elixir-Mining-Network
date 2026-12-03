@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="180dp"
+    android:viewportWidth="360"
+    android:viewportHeight="180">
+
+    <!-- Dark Swiss Obsidian Background -->
+    <path
+        android:fillColor="#0D0F12"
+        android:pathData="M 0,0 L 360,0 L 360,180 L 0,180 Z" />
+
+    <!-- Architectural Blueprint Grid Lines -->
+    <path
+        android:strokeColor="#181C23"
+        android:strokeWidth="1"
+        android:pathData="M 0,30 L 360,30 M 0,60 L 360,60 M 0,90 L 360,90 M 0,120 L 360,120 M 0,150 L 360,150" />
+    <path
+        android:strokeColor="#181C23"
+        android:strokeWidth="1"
+        android:pathData="M 60,0 L 60,180 M 120,0 L 120,180 M 180,0 L 180,180 M 240,0 L 240,180 M 300,0 L 300,180" />
+
+    <!-- Swiss Corner Crop Precision Marks -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 16,28 L 16,16 L 28,16 M 344,28 L 344,16 L 332,16 M 16,152 L 16,164 L 28,164 M 344,152 L 344,164 L 332,164" />
+
+    <!-- Outer Concentric Guide Rings -->
+    <path
+        android:strokeColor="#15F2542D"
+        android:strokeWidth="1"
+        android:pathData="M 180,90 m -70,0 a 70,70 0 1,0 140,0 a 70,70 0 1,0 -140,0" />
+    <path
+        android:strokeColor="#25F2542D"
+        android:strokeWidth="1"
+        android:pathData="M 180,90 m -52,0 a 52,52 0 1,0 104,0 a 52,52 0 1,0 -104,0" />
+
+    <!-- Center Geometric Hexagon Frame -->
+    <path
+        android:strokeColor="#60F2542D"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:pathData="M 180,52 L 215,72 L 215,112 L 180,132 L 145,112 L 145,72 Z" />
+
+    <path
+        android:fillColor="#15F2542D"
+        android:pathData="M 180,56 L 211,74 L 211,110 L 180,128 L 149,110 L 149,74 Z" />
+
+    <!-- Swiss Low-Poly Lynx Geometric Mark (Centered at 180, 90) -->
+    <!-- Left Ear Outer & Keylight -->
+    <path
+        android:fillColor="#E0451E"
+        android:pathData="M 162,64 L 157,60 L 158,80 L 171,79 Z" />
+    <path
+        android:fillColor="#FF6E40"
+        android:pathData="M 162,64 L 171,79 L 167,73 Z" />
+
+    <!-- Right Ear Outer & Shadow -->
+    <path
+        android:fillColor="#B52D0A"
+        android:pathData="M 198,64 L 203,60 L 202,80 L 189,79 Z" />
+    <path
+        android:fillColor="#D63F18"
+        android:pathData="M 198,64 L 189,79 L 193,73 Z" />
+
+    <!-- Forehead Chevrons -->
+    <path
+        android:fillColor="#FF6E40"
+        android:pathData="M 180,71 L 171,79 L 180,82 Z" />
+    <path
+        android:fillColor="#D63F18"
+        android:pathData="M 180,71 L 189,79 L 180,82 Z" />
+
+    <!-- Nose Bridge -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 180,82 L 171,79 L 168,90 L 180,94 Z" />
+    <path
+        android:fillColor="#B52D0A"
+        android:pathData="M 180,82 L 189,79 L 192,90 L 180,94 Z" />
+
+    <!-- Eyes (Pure White Focus) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 170,88 L 176,89 L 173,92 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 190,88 L 184,89 L 187,92 Z" />
+
+    <!-- Cheeks & Muzzle -->
+    <path
+        android:fillColor="#FF8A65"
+        android:pathData="M 168,90 L 159,98 L 173,97 L 180,94 Z" />
+    <path
+        android:fillColor="#D63F18"
+        android:pathData="M 192,90 L 201,98 L 187,97 L 180,94 Z" />
+
+    <!-- Chin Tip -->
+    <path
+        android:fillColor="#E0451E"
+        android:pathData="M 180,94 L 173,97 L 180,108 L 187,97 Z" />
+
+    <!-- Left & Right Technical Data Nodes -->
+    <path
+        android:strokeColor="#40F2542D"
+        android:strokeWidth="1"
+        android:pathData="M 40,90 L 130,90 M 230,90 L 320,90" />
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 40,90 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0 M 80,90 m -2,0 a 2,2 0 1,0 4,0 a 2,2 0 1,0 -4,0 M 280,90 m -2,0 a 2,2 0 1,0 4,0 a 2,2 0 1,0 -4,0 M 320,90 m -3,0 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0" />
+
+    <!-- Bottom Framing Border -->
+    <path
+        android:strokeColor="#262A33"
+        android:strokeWidth="1"
+        android:pathData="M 0,179 L 360,179" />
+</vector>

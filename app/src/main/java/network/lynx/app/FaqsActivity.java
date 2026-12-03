@@ -2,15 +2,10 @@ package network.lynx.app;
 
 import android.os.Bundle;
 import android.util.Log;
-import android.view.MenuItem;
 import android.view.View;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
@@ -21,7 +16,7 @@ public class FaqsActivity extends AppCompatActivity {
     private RecyclerView recyclerViewFaqs;
     private FaqAdapter faqAdapter;
     private List<FaqItem> faqItems;
-    private Toolbar toolbar;
+    private View backButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,7 +26,6 @@ public class FaqsActivity extends AppCompatActivity {
             setContentView(R.layout.activity_faqs);
 
             initializeViews();
-            setupToolbar();
             setupRecyclerView();
             populateFaqData();
 
@@ -44,27 +38,11 @@ public class FaqsActivity extends AppCompatActivity {
 
     private void initializeViews() {
         recyclerViewFaqs = findViewById(R.id.recyclerViewFaqs);
-        toolbar = findViewById(R.id.toolbar);
+        backButton = findViewById(R.id.backButton);
 
-        // Use root content view for insets to avoid null crashes
-        View root = findViewById(android.R.id.content);
-        if (root != null) {
-            ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-                Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-                v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-                return insets;
-            });
-        }
-    }
-
-    private void setupToolbar() {
-        if (toolbar != null) {
-            setSupportActionBar(toolbar);
-            if (getSupportActionBar() != null) {
-                getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-                getSupportActionBar().setDisplayShowHomeEnabled(true);
-                getSupportActionBar().setTitle("Frequently Asked Questions");
-            }
+        // Setup back button click
+        if (backButton != null) {
+            backButton.setOnClickListener(v -> finish());
         }
     }
 
@@ -79,6 +57,22 @@ public class FaqsActivity extends AppCompatActivity {
         try {
             faqItems.clear();
 
+            // Our Vision & Roadmap
+            faqItems.add(new FaqItem(
+                    "What is Lynx Network's vision?",
+                    "Lynx Network is building a transparent, community-powered cloud network. We're growing an engaged user base first — through daily engagement, referrals, and squad play — as the foundation for a scalable blockchain network that launches in phases, with milestones unlocked as the community grows."
+            ));
+
+            faqItems.add(new FaqItem(
+                    "How do Cloud Sessions & halving work?",
+                    "Each Cloud Session runs for 24 hours at a base LYX rate. Your squad (core circle) and verified referrals add percentage boosts on top of that base rate. As the total network reaches certain milestones, the base rate halves — this keeps long-term LYX issuance sustainable as the community scales, the same halving-phase model used by established networks."
+            ));
+
+            faqItems.add(new FaqItem(
+                    "What are the Fair Play rules and what is LYX?",
+                    "LYX is a closed-loop, in-app progression point — it has no monetary value and cannot be withdrawn or cashed out. Every reward path (sessions, streaks, daily spin) is protected by server-side anti-cheat checks: one account per person, no automation/multi-accounting, and all balances are credited through server-validated transactions so rewards can't be duplicated or faked. Keep your account secure and avoid sharing login credentials."
+            ));
+
             // General Questions
             faqItems.add(new FaqItem(
                     "What is Lynx Network?",
@@ -90,7 +84,7 @@ public class FaqsActivity extends AppCompatActivity {
 
             // Rewards
             faqItems.add(new FaqItem("How can I earn rewards?",
-                    "Earn through daily mining, referring friends, completing social media tasks, participating in events, and using boost features. Stay active to maximize your rewards!"));
+                    "Earn through daily activity, referring friends, completing social media tasks, participating in events, and using boost features. Stay active to maximize your rewards!"));
 
             faqItems.add(new FaqItem("What are boost features?",
                     "Boosts increase your earning rate. You can get them by referring users, completing social media tasks, and participating in daily challenges or promotional events."));
@@ -145,6 +139,22 @@ public class FaqsActivity extends AppCompatActivity {
             faqItems.add(new FaqItem("How often is the app updated?",
                     "We update regularly to add features, fix bugs, improve security, and ensure performance. Keep auto-updates enabled for the best experience!"));
 
+            // Network & Roadmap
+            faqItems.add(new FaqItem("What is Lynx Network?",
+                    "Lynx Network is a cloud-simulated engagement app where users earn LYX by completing a daily 24-hour session. LYX has no real-world value and is an in-app reward only."));
+
+            faqItems.add(new FaqItem("How does the base rate work?",
+                    "The base rate is the amount of LYX earned per hour during your 24-hour session. It is set by the network and can increase with squad boosts, OG status, or ad multipliers."));
+
+            faqItems.add(new FaqItem("What is halving?",
+                    "Halving is when the network base rate is reduced by half once a user milestone is reached. This keeps the network sustainable long-term."));
+
+            faqItems.add(new FaqItem("How does the squad boost work?",
+                    "Each active verified referral in your squad adds a +5% boost to your session rate. Ambassadors can have up to 50 squad members; regular users up to 10."));
+
+            faqItems.add(new FaqItem("Are there ads?",
+                    "Ads are 100% opt-in. You may choose to watch rewarded videos for a 2x speed boost. No banners, no forced interstitials, and at most one app-open ad per 4 hours."));
+
             if (faqAdapter != null) {
                 faqAdapter.notifyDataSetChanged();
             }
@@ -157,14 +167,6 @@ public class FaqsActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            onBackPressed();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
 
     @Override
     protected void onResume() {

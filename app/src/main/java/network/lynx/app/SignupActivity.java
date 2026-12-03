@@ -8,17 +8,21 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -49,6 +53,7 @@ public class SignupActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private DatabaseReference databaseReference;
     private GoogleSignInClient mGoogleSignInClient;
+    private boolean isFromInviteLink = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,9 +69,33 @@ public class SignupActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
 
+        // Check for incoming referral code from deep link, intent extras, or saved preferences
+        checkIncomingReferralCode();
+
         findViewById(R.id.signupBtn).setOnClickListener(view -> registerUser());
         findViewById(R.id.googleSignUpBtn).setOnClickListener(view -> signInWithGoogle());
         login.setOnClickListener(view -> startActivity(new Intent(SignupActivity.this, LoginActivity.class)));
+
+        // Password visibility toggle
+        ImageView passwordToggle = findViewById(R.id.passwordToggle);
+        if (passwordToggle != null && password != null) {
+            passwordToggle.setOnClickListener(v -> {
+                if (password.getTransformationMethod() instanceof PasswordTransformationMethod) {
+                    password.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
+                    passwordToggle.setImageResource(R.drawable.ic_visibility);
+                } else {
+                    password.setTransformationMethod(PasswordTransformationMethod.getInstance());
+                    passwordToggle.setImageResource(R.drawable.ic_visibility_off);
+                }
+                password.setSelection(password.getText().length());
+            });
+        }
+
+        // Dynamic container & icon focus highlighting
+        setupInputFocus(findViewById(R.id.usernameContainer), username, findViewById(R.id.usernameIcon));
+        setupInputFocus(findViewById(R.id.emailContainer), email, findViewById(R.id.emailIcon));
+        setupInputFocus(findViewById(R.id.passwordContainer), password, findViewById(R.id.passwordIcon));
+        setupInputFocus(findViewById(R.id.referralContainer), referral, findViewById(R.id.referralIcon));
 
         // Configure Google Sign-In
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -75,6 +104,18 @@ public class SignupActivity extends AppCompatActivity {
                 .build();
         mGoogleSignInClient = GoogleSignIn.getClient(this, gso);
     }
+    private void setupInputFocus(View container, EditText editText, ImageView icon) {
+        if (container == null || editText == null) return;
+        editText.setOnFocusChangeListener((v, hasFocus) -> {
+            container.setSelected(hasFocus);
+            container.setActivated(hasFocus);
+            if (icon != null) {
+                icon.setImageTintList(ContextCompat.getColorStateList(this,
+                        hasFocus ? R.color.colorPrimary : R.color.textTertiary));
+            }
+        });
+    }
+
     private void signInWithGoogle() {
         Intent signInIntent = mGoogleSignInClient.getSignInIntent();
         startActivityForResult(signInIntent, RC_SIGN_IN);
@@ -158,38 +199,37 @@ public class SignupActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
+                            // 1. Guaranteed profile creation in RTDB
+                            saveUserToDatabase(user, edit_username);
+
+                            // 2. Clear old preferences and initialize session
+                            SharedPreferences prefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
+                            String oldUserId = prefs.getString("userid", null);
+                            if (oldUserId != null && !oldUserId.equals(user.getUid())) {
+                                clearOldUserPreferences(oldUserId);
+                            }
+                            SharedPreferences.Editor editor = prefs.edit();
+                            editor.clear();
+                            editor.putString("userid", user.getUid());
+                            editor.putString("username", edit_username);
+                            editor.putString("email", edit_email);
+                            editor.apply();
+
+                            // 3. Send real verification email with graceful fallback
                             user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
                                 if (verificationTask.isSuccessful()) {
-                                    // Save user to database
-                                    saveUserToDatabase(user, edit_username);
-
-                                    // FIX: Clear old user data before saving new user
-                                    SharedPreferences prefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
-                                    String oldUserId = prefs.getString("userid", null);
-                                    if (oldUserId != null && !oldUserId.equals(user.getUid())) {
-                                        clearOldUserPreferences(oldUserId);
-                                    }
-
-                                    // Save to SharedPreferences
-                                    SharedPreferences.Editor editor = prefs.edit();
-                                    editor.clear(); // Clear all old data
-                                    editor.putString("userid", user.getUid());
-                                    editor.putString("username", edit_username);
-                                    editor.putString("email", edit_email);
-                                    editor.apply();
-
-                                    // Process referral code if provided
-                                    if (!TextUtils.isEmpty(edit_referral)) {
-                                        processReferralCode(user.getUid(), edit_username, edit_referral);
-                                    } else {
-                                        // No referral code, go directly to MainActivity
-                                        ToastUtils.showInfo(this, "Verification email sent! Please check your inbox.");
-                                        startActivity(new Intent(SignupActivity.this, MainActivity.class));
-                                        finish();
-                                    }
+                                    ToastUtils.showSuccess(this, "Verification email sent! Please check your inbox.");
                                 } else {
-                                    Log.e(TAG, "Email verification failed", verificationTask.getException());
-                                    ToastUtils.showInfo(this, "Failed to send verification email.");
+                                    Log.w(TAG, "Email verification send deferred: " + verificationTask.getException());
+                                    ToastUtils.showInfo(this, "Account created! You can verify your email anytime in your profile.");
+                                }
+
+                                // 4. Navigate forward
+                                if (!TextUtils.isEmpty(edit_referral)) {
+                                    processReferralCode(user.getUid(), edit_username, edit_referral);
+                                } else {
+                                    startActivity(new Intent(SignupActivity.this, MainActivity.class));
+                                    finish();
                                 }
                             });
                         }
@@ -217,54 +257,71 @@ public class SignupActivity extends AppCompatActivity {
                 });
     }
 
-    // Add this new method to process referral codes
+    private void checkIncomingReferralCode() {
+        try {
+            String incomingCode = null;
+
+            // 1. Check Intent URI data (e.g., lynxnetwork://join?ref=CODE or https://...&ref=CODE)
+            if (getIntent() != null && getIntent().getData() != null) {
+                android.net.Uri data = getIntent().getData();
+                incomingCode = data.getQueryParameter("ref");
+                if (incomingCode == null || incomingCode.isEmpty()) {
+                    incomingCode = data.getQueryParameter("code");
+                }
+                if (incomingCode != null && !incomingCode.isEmpty()) {
+                    isFromInviteLink = true;
+                }
+            }
+
+            // 2. Check Intent Extras
+            if (incomingCode == null && getIntent() != null) {
+                if (getIntent().hasExtra("ref")) {
+                    incomingCode = getIntent().getStringExtra("ref");
+                    isFromInviteLink = true;
+                } else if (getIntent().hasExtra("referralCode")) {
+                    incomingCode = getIntent().getStringExtra("referralCode");
+                    isFromInviteLink = true;
+                } else if (getIntent().hasExtra("referral")) {
+                    incomingCode = getIntent().getStringExtra("referral");
+                }
+            }
+
+            // 3. Check SharedPreferences for previously stored pending referral link
+            if (incomingCode == null) {
+                SharedPreferences refPrefs = getSharedPreferences("referral_data", Context.MODE_PRIVATE);
+                incomingCode = refPrefs.getString("pending_referral_code", null);
+                if (incomingCode != null && !incomingCode.isEmpty()) {
+                    isFromInviteLink = true;
+                }
+            }
+
+            // Apply to EditText if found (preserve case)
+            if (incomingCode != null && !incomingCode.trim().isEmpty() && referral != null) {
+                referral.setText(incomingCode.trim());
+                ToastUtils.showInfo(this, "Referral code applied from invite link!");
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error checking incoming referral code", e);
+        }
+    }
+
+    // Process referral codes using unified ReferralVerificationManager
     private void processReferralCode(String userId, String username, String referralCode) {
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-
-        usersRef.orderByChild("referralCode").equalTo(referralCode)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
+        ReferralVerificationManager.bindReferralCode(SignupActivity.this, referralCode.trim(),
+                new ReferralVerificationManager.ReferralBindingCallback() {
                     @Override
-                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                        boolean referralApplied = false;
-                        if (dataSnapshot.exists()) {
-                            for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                                String referrerUserId = snapshot.getKey();
-
-                                // Update referrer's data
-                                DatabaseReference referrerRef = usersRef.child(referrerUserId);
-
-                                Map<String, Object> referralData = new HashMap<>();
-                                referralData.put("refer_UserId", userId);
-                                referralData.put("refer_username", username);
-
-                                referrerRef.child("referrals").push().updateChildren(referralData);
-                                referrerRef.child("referralCount").setValue(ServerValue.increment(1));
-                                referrerRef.child("bonusPoints").setValue(ServerValue.increment(5));
-                                referralApplied = true;
-                                ToastUtils.showInfo(SignupActivity.this, "Referral code applied successfully!");
-                                // FIXED: Use 'totalcoins' (lowercase) to match rest of app
-                                usersRef.child(referrerUserId).child("totalcoins").setValue(ServerValue.increment(50));
-
-                            }
-                        } else {
-                            Toast.makeText(SignupActivity.this, "Invalid referral code, but account created successfully", Toast.LENGTH_SHORT).show();
-                        }
-                        if (referralApplied) {
-                            // FIXED: Use 'totalcoins' (lowercase) to match rest of app
-                            usersRef.child(userId).child("totalcoins").setValue(ServerValue.increment(50));
-                            ToastUtils.showInfo(SignupActivity.this, "Referral code applied! 50 coins added.");
-                        } else {
-                            ToastUtils.showInfo(SignupActivity.this, "Invalid referral code, but account created successfully");
-                        }
-
-                        // Regardless of referral code validity, proceed to MainActivity
+                    public void onSuccess(String message) {
+                        getSharedPreferences("referral_data", Context.MODE_PRIVATE)
+                                .edit().remove("pending_referral_code").apply();
+                        ToastUtils.showSuccess(SignupActivity.this, "Referral linked! Complete 3 active days to unlock bonus.");
                         startActivity(new Intent(SignupActivity.this, MainActivity.class));
                         finish();
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError databaseError) {
-                        ToastUtils.showInfo(SignupActivity.this, "Error processing referral code");
+                    public void onError(String error) {
+                        Log.w(TAG, "Referral link notice: " + error);
+                        ToastUtils.showInfo(SignupActivity.this, error);
                         startActivity(new Intent(SignupActivity.this, MainActivity.class));
                         finish();
                     }
@@ -277,10 +334,18 @@ public class SignupActivity extends AppCompatActivity {
         // Generate referral code
         String referralCode = generateReferralCode(user.getUid());
 
+        // Ensure every account has a valid username
+        String effectiveUsername = username;
+        if (TextUtils.isEmpty(effectiveUsername)) {
+            effectiveUsername = UserRepository.generateFallbackUsername(user.getEmail(), user.getUid());
+        }
+
         // Create a complete user object with all required fields
         Map<String, Object> userData = new HashMap<>();
-        userData.put("username", username);
+        userData.put("username", effectiveUsername);
         userData.put("email", user.getEmail());
+        userData.put("emailVerified", user.isEmailVerified());
+        userData.put("verificationLevel", user.isEmailVerified() ? 2 : 1);
         userData.put("referralCode", referralCode);
         userData.put("totalcoins", 0.0);
         userData.put("dailyStreak", 0);

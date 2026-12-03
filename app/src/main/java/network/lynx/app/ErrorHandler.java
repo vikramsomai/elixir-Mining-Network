@@ -6,17 +6,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Centralized Error Handler & Crash Reporter
@@ -32,6 +27,7 @@ public class ErrorHandler implements Thread.UncaughtExceptionHandler {
     private static final String TAG = "ErrorHandler";
     private static final String PREFS_NAME = "error_handler";
     private static final int MAX_LOCAL_ERRORS = 50;
+    private static final String KEY_CLEAR_PERSISTENCE = "clear_firebase_persistence";
 
     private static ErrorHandler instance;
     private final Context context;
@@ -73,24 +69,101 @@ public class ErrorHandler implements Thread.UncaughtExceptionHandler {
 
     @Override
     public void uncaughtException(Thread thread, Throwable throwable) {
+        // ANR fix: this handler used to build the stack trace 3x, write to Firebase and call
+        // System.gc() on the crashing thread before delegating. Under memory pressure each of
+        // those blocks on GC (ANRs in ErrorHandler.uncaughtException / reportToFirebase and
+        // art::gc::Heap::WaitForGcToComplete). Crashlytics (defaultHandler) already reports
+        // every crash, so this now does only cheap, allocation-light work, then delegates.
+        boolean shouldDelegate = true;
         try {
-            // Log the crash
-            logError(ErrorCategory.UNKNOWN, "CRASH", throwable);
+            boolean isOOM = throwable instanceof OutOfMemoryError;
+            boolean isMainThread = Looper.getMainLooper() != null && Looper.getMainLooper().getThread() == thread;
 
-            // Try to save crash info locally
-            saveCrashLocally(thread, throwable);
+            // Never swallow OOM: a process that survives an OOM keeps thrashing the GC and
+            // freezes the UI (ANR) instead of restarting cleanly. Let it crash and be reported.
+            if (isOOM) {
+                return;
+            }
 
-            // Report to Firebase if possible
-            reportToFirebase(thread, throwable);
+            String stackTrace = getStackTraceString(throwable);
+            saveCrashLocally(thread, stackTrace);
 
-        } catch (Exception e) {
+            boolean isFirebasePersistence = stackTrace.contains("DefaultPersistenceManager")
+                    || stackTrace.contains("com.google.firebase.database.core.persistence")
+                    || stackTrace.contains("SqlPersistenceStorageEngine");
+            if (isFirebasePersistence) {
+                // The SQLite cache is open right now; deleting it here corrupts it further.
+                // Flag it so LynxApplication clears it before Firebase opens it next launch.
+                prefs.edit().putBoolean(KEY_CLEAR_PERSISTENCE, true).commit();
+            }
+
+            boolean isAdInternal = stackTrace.contains("com.google.android.gms.policy_ads") ||
+                    stackTrace.contains("com.google.android.gms.ads") ||
+                    stackTrace.contains("com.unity3d.services");
+
+            boolean isBadToken = throwable instanceof android.view.WindowManager.BadTokenException
+                    || stackTrace.contains("WindowManager$BadTokenException");
+
+            // Deliberately narrow: BadTokenException is the one truly benign case (showing a
+            // dialog/toast right as its window is torn down — a harmless race, not a real bug).
+            // NPE/IllegalStateException/IllegalArgumentException/IndexOutOfBoundsException/
+            // ClassCastException used to be included here too, but swallowing those and
+            // resuming Looper.loop() left the interrupted method's remaining statements
+            // (re-enabling a button, clearing a spinner, finishing a balance update) never
+            // executed — trading a clean crash-and-restart for a silently stuck, half-updated
+            // UI that recurs on the next identical tap and never surfaces as a fatal crash in
+            // Crashlytics. Let those crash normally so they get fixed instead of hidden.
+            boolean isRecoverableUi = isBadToken;
+
+            // A background-thread crash inside Firebase persistence or the ads SDK doesn't take
+            // the UI down; keep the session alive but still record it in Crashlytics.
+            if (!isMainThread && (isFirebasePersistence || isAdInternal)) {
+                Log.w(TAG, "Prevented background thread crash from terminating process (" + thread.getName() + ")");
+                shouldDelegate = false;
+                try {
+                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(throwable);
+                } catch (Throwable ignored) {}
+                return;
+            }
+
+            // If a BadTokenException occurred on the Main Thread, keep Main Looper alive to
+            // protect the user from a crash dialog over a genuinely harmless window race.
+            if (isMainThread && isRecoverableUi) {
+                Log.w(TAG, "Rescuing MainLooper after non-fatal UI exception: " + throwable.getClass().getSimpleName());
+                shouldDelegate = false;
+                while (true) {
+                    try {
+                        Looper.loop();
+                    } catch (Throwable t) {
+                        Log.e(TAG, "Caught exception inside resumed MainLooper", t);
+                        String nestedStack = getStackTraceString(t);
+                        boolean nestedRecoverable = (t instanceof android.view.WindowManager.BadTokenException)
+                                || nestedStack.contains("WindowManager$BadTokenException");
+                        if (!nestedRecoverable) {
+                            if (defaultHandler != null) {
+                                defaultHandler.uncaughtException(thread, t);
+                            }
+                            return;
+                        }
+                    }
+                }
+            }
+
+        } catch (Throwable e) {
             Log.e(TAG, "Error in error handler", e);
         } finally {
-            // Call default handler to show crash dialog
-            if (defaultHandler != null) {
+            if (shouldDelegate && defaultHandler != null) {
                 defaultHandler.uncaughtException(thread, throwable);
             }
         }
+    }
+
+    private static String getStackTraceString(Throwable throwable) {
+        if (throwable == null) return "";
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        throwable.printStackTrace(pw);
+        return sw.toString();
     }
 
     /**
@@ -138,17 +211,22 @@ public class ErrorHandler implements Thread.UncaughtExceptionHandler {
         }
     }
 
-    private void saveCrashLocally(Thread thread, Throwable throwable) {
-        try {
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            throwable.printStackTrace(pw);
+    /**
+     * Called by LynxApplication before FirebaseDatabase is first used. Returns true (and
+     * clears the flag) if a persistence crash last session asked for the cache to be wiped.
+     */
+    public static boolean consumeClearPersistenceFlag(Context context) {
+        SharedPreferences p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (!p.getBoolean(KEY_CLEAR_PERSISTENCE, false)) return false;
+        p.edit().remove(KEY_CLEAR_PERSISTENCE).apply();
+        return true;
+    }
 
-            String crashInfo = String.format(Locale.US,
-                    "Thread: %s\nTime: %s\nStack:\n%s",
-                    thread.getName(),
-                    new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()),
-                    sw.toString());
+    private void saveCrashLocally(Thread thread, String stackTrace) {
+        try {
+            String crashInfo = "Thread: " + thread.getName()
+                    + "\nTime: " + System.currentTimeMillis()
+                    + "\nStack:\n" + stackTrace.substring(0, Math.min(stackTrace.length(), 5000));
 
             prefs.edit()
                     .putString("last_crash", crashInfo)
@@ -184,39 +262,6 @@ public class ErrorHandler implements Thread.UncaughtExceptionHandler {
 
         } catch (Exception e) {
             Log.e(TAG, "Failed to save error locally", e);
-        }
-    }
-
-    private void reportToFirebase(Thread thread, Throwable throwable) {
-        try {
-            String userId = null;
-            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-                userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-            }
-
-            if (userId == null) return;
-
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            throwable.printStackTrace(pw);
-
-            Map<String, Object> crashData = new HashMap<>();
-            crashData.put("thread", thread.getName());
-            crashData.put("message", throwable.getMessage());
-            crashData.put("stackTrace", sw.toString().substring(0, Math.min(sw.toString().length(), 5000)));
-            crashData.put("timestamp", System.currentTimeMillis());
-            crashData.put("appVersion", "4.0");
-            crashData.put("appVersionCode", 22);
-
-            DatabaseReference crashRef = FirebaseDatabase.getInstance()
-                    .getReference("crashes")
-                    .child(userId)
-                    .push();
-
-            crashRef.setValue(crashData);
-
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to report crash to Firebase", e);
         }
     }
 

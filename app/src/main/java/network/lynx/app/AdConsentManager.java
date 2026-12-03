@@ -63,22 +63,22 @@ public class AdConsentManager {
     }
 
     /**
-     * Show consent dialog for mining feature
+     * Show consent dialog for session feature
      */
-    public static void showMiningConsentDialog(Activity activity, ConsentCallback callback) {
-        if (hasRecentConsent(activity, "mining")) {
+    public static void showSessionConsentDialog(Activity activity, ConsentCallback callback) {
+        if (hasRecentConsent(activity, "session")) {
             callback.onConsentGiven();
             return;
         }
 
         showConsentDialog(activity,
-                "Start Mining",
-                "Watch a short ad to start mining at 2x speed.\n\n" +
+                "Start Session",
+                "Watch a short ad to start your session at 2x speed.\n\n" +
                         "You'll receive:\n" +
-                        "• 2x mining rate\n" +
-                        "• 24 hours continuous mining\n" +
+                        "• 2x session rate\n" +
+                        "• 24 hours continuous session\n" +
                         "• Automatic token generation",
-                "mining",
+                "session",
                 callback);
     }
 
@@ -92,10 +92,10 @@ public class AdConsentManager {
         }
 
         showConsentDialog(activity,
-                "Boost Mining",
-                "Watch a short ad to boost your mining speed.\n\n" +
+                "Boost Session",
+                "Watch a short ad to boost your session speed.\n\n" +
                         "You'll receive:\n" +
-                        "• 20% faster mining\n" +
+                        "• 20% faster session\n" +
                         "• 1 hour boost duration\n" +
                         "• Extra token generation",
                 "boost",
@@ -161,8 +161,8 @@ public class AdConsentManager {
         dialogMessage.setText(message);
 
         // Customize buttons based on feature
-        if ("mining".equals(consentType)) {
-            skipButton.setText("Mine Slower");
+        if ("session".equals(consentType)) {
+            skipButton.setText("Session Slower");
             skipButton.setVisibility(View.VISIBLE);
         } else {
             skipButton.setVisibility(View.GONE);
@@ -170,26 +170,26 @@ public class AdConsentManager {
 
         watchAdButton.setOnClickListener(v -> {
             recordConsent(activity, consentType, true);
-            dialog.dismiss();
+            DialogUtils.dismissSafe(dialog);
             callback.onConsentGiven();
         });
 
         skipButton.setOnClickListener(v -> {
             recordConsent(activity, consentType, false);
-            dialog.dismiss();
-            if ("mining".equals(consentType)) {
-                callback.onConsentGiven(); // Allow slower mining
+            DialogUtils.dismissSafe(dialog);
+            if ("session".equals(consentType)) {
+                callback.onConsentGiven(); // Allow slower session
             } else {
                 callback.onConsentDenied();
             }
         });
 
         cancelButton.setOnClickListener(v -> {
-            dialog.dismiss();
+            DialogUtils.dismissSafe(dialog);
             callback.onConsentDenied();
         });
 
-        dialog.show();
+        DialogUtils.showSafe(dialog);
     }
 
     /**

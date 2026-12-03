@@ -9,7 +9,13 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.ServerValue;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -20,9 +26,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Mining Streak Multiplier System
- * Consecutive days of mining = increasing multiplier
- * Encourages daily engagement
+ * Mirrors DailyStreakManager's authoritative streak count (via setStreak(), the only live write
+ * path into this class now) to drive the long-term multiplier/milestone display and payouts.
+ * recordMiningSession()/checkAndUpdateStreak()'s own independent day-tracking has no live
+ * callers - the claimDailyStreak Cloud Function is the sole authority on streak breaks/resets.
  */
 public class MiningStreakManager {
     private static final String TAG = "MiningStreakManager";
@@ -38,11 +45,11 @@ public class MiningStreakManager {
     public static class StreakMilestone {
         public int daysRequired;
         public float multiplier;
-        public String badge;
+        public int badge;
         public String title;
         public int bonusTokens;
 
-        public StreakMilestone(int daysRequired, float multiplier, String badge, String title, int bonusTokens) {
+        public StreakMilestone(int daysRequired, float multiplier, int badge, String title, int bonusTokens) {
             this.daysRequired = daysRequired;
             this.multiplier = multiplier;
             this.badge = badge;
@@ -51,19 +58,28 @@ public class MiningStreakManager {
         }
     }
 
+    // Daily base rewards for days 1-7 in a repeating streak cycle matching UI strip: 2, 3, 4, 5, 6, 8, 15
+    public static final int[] DAILY_STREAK_REWARDS = {2, 3, 4, 5, 6, 8, 15};
+
+    public static int getDailyBonusForStreakDay(int streakDay) {
+        if (streakDay <= 0) return DAILY_STREAK_REWARDS[0];
+        int dayIndex = ((streakDay - 1) % 7);
+        return DAILY_STREAK_REWARDS[dayIndex];
+    }
+
     // Define streak milestones
     public static final StreakMilestone[] MILESTONES = {
-            new StreakMilestone(1, 1.0f, "🌱", "Seedling", 0),
-            new StreakMilestone(3, 1.1f, "🌿", "Sprout", 5),
-            new StreakMilestone(7, 1.25f, "🌳", "Sapling", 15),
-            new StreakMilestone(14, 1.4f, "🌲", "Tree", 30),
-            new StreakMilestone(21, 1.5f, "🏔️", "Mountain", 50),
-            new StreakMilestone(30, 1.75f, "⭐", "Star Miner", 100),
-            new StreakMilestone(45, 1.9f, "🌟", "Super Star", 150),
-            new StreakMilestone(60, 2.0f, "💫", "Mining Legend", 250),
-            new StreakMilestone(90, 2.25f, "🏆", "Champion", 500),
-            new StreakMilestone(180, 2.5f, "👑", "Mining King", 1000),
-            new StreakMilestone(365, 3.0f, "💎", "Diamond Miner", 2500)
+            new StreakMilestone(1, 1.0f, R.drawable.ic_streak_seedling, "Seedling", 1),
+            new StreakMilestone(3, 1.1f, R.drawable.ic_streak_sprout, "Sprout", 3),
+            new StreakMilestone(7, 1.25f, R.drawable.ic_streak_sapling, "Sapling", 20),
+            new StreakMilestone(14, 1.4f, R.drawable.ic_streak_tree, "Tree", 35),
+            new StreakMilestone(21, 1.5f, R.drawable.ic_streak_mountain, "Mountain", 50),
+            new StreakMilestone(30, 1.75f, R.drawable.ic_streak_star, "Star Miner", 100),
+            new StreakMilestone(45, 1.9f, R.drawable.ic_streak_super_star, "Super Star", 150),
+            new StreakMilestone(60, 2.0f, R.drawable.ic_streak_mining_legend, "Mining Legend", 250),
+            new StreakMilestone(90, 2.25f, R.drawable.ic_streak_champion, "Champion", 500),
+            new StreakMilestone(180, 2.5f, R.drawable.ic_streak_mining_king, "Mining King", 1000),
+            new StreakMilestone(365, 3.0f, R.drawable.ic_streak_diamond_miner, "Diamond Miner", 2500)
     };
 
     public static class StreakStatus {
@@ -90,10 +106,7 @@ public class MiningStreakManager {
         }
 
         public String getStreakDisplay() {
-            if (currentMilestone != null) {
-                return currentMilestone.badge + " " + currentStreak + " days";
-            }
-            return "🌱 " + currentStreak + " days";
+            return currentStreak + " days";
         }
 
         public float getProgressToNextMilestone() {
@@ -132,8 +145,6 @@ public class MiningStreakManager {
             userId = auth.getCurrentUser().getUid();
             prefs = context.getSharedPreferences("MiningStreak_" + userId, Context.MODE_PRIVATE);
             userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
-
-            checkAndUpdateStreak();
         } catch (Exception e) {
             Log.e(TAG, "Error initializing MiningStreakManager", e);
         }
@@ -144,23 +155,24 @@ public class MiningStreakManager {
     }
 
     private String getYesterdayDate() {
-        long yesterday = System.currentTimeMillis() - (24 * 60 * 60 * 1000);
-        return new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date(yesterday));
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_YEAR, -1);
+        return new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(cal.getTime());
     }
 
+    /**
+     * Pure reader of whatever this manager's local mirror currently holds. This used to also
+     * independently decide "was a day missed" right here, on every call (this method runs on
+     * every Home screen refresh) - a SEPARATE decision from the streak-break logic the server
+     * now owns. The claimDailyStreak Cloud Function is the sole authority on streak breaks/
+     * resets now; this manager only mirrors the result via setStreak(), so it must not make
+     * that call a second time.
+     */
     public StreakStatus getStreakStatus() {
         int currentStreak = prefs.getInt("currentStreak", 0);
         int longestStreak = prefs.getInt("longestStreak", 0);
         String lastMiningDate = prefs.getString("lastMiningDate", "");
         boolean minedToday = getTodayDate().equals(lastMiningDate);
-
-        // Check if streak should be broken
-        String yesterday = getYesterdayDate();
-        if (!lastMiningDate.isEmpty() && !lastMiningDate.equals(getTodayDate()) && !lastMiningDate.equals(yesterday)) {
-            // Streak broken - user missed a day
-            currentStreak = 0;
-            prefs.edit().putInt("currentStreak", 0).apply();
-        }
 
         float currentMultiplier = getMultiplierForStreak(currentStreak);
         StreakMilestone currentMilestone = getMilestoneForStreak(currentStreak);
@@ -171,28 +183,11 @@ public class MiningStreakManager {
                 currentMilestone, nextMilestone, daysToNext, minedToday, lastMiningDate);
     }
 
-    private void checkAndUpdateStreak() {
-        String today = getTodayDate();
-        String yesterday = getYesterdayDate();
-        String lastMiningDate = prefs.getString("lastMiningDate", "");
-
-        // If already mined today, do nothing
-        if (today.equals(lastMiningDate)) {
-            return;
-        }
-
-        int currentStreak = prefs.getInt("currentStreak", 0);
-
-        // Check if streak should be broken
-        if (!lastMiningDate.isEmpty() && !lastMiningDate.equals(yesterday)) {
-            // Missed a day, break streak
-            int previousStreak = currentStreak;
-            currentStreak = 0;
-            prefs.edit().putInt("currentStreak", 0).apply();
-            notifyStreakBroken(previousStreak);
-            Log.d(TAG, "Mining streak broken! Previous: " + previousStreak + " days");
-        }
-    }
+    // NOTE: checkAndUpdateStreak() used to run at construction time, independently re-deriving
+    // "was a day missed" from its own lastMiningDate - the same double-decision risk as
+    // getStreakStatus() used to have, just triggered on init instead of on every UI refresh.
+    // Removed for the same reason: the claimDailyStreak Cloud Function is the sole authority
+    // on streak breaks/resets now.
 
     // Call this when user starts mining for the day
     public void recordMiningSession() {
@@ -267,26 +262,49 @@ public class MiningStreakManager {
         }
 
         userRef.child("miningStreak").setValue(streakData);
+        userRef.child("streakCount").setValue(currentStreak);
     }
 
     private void awardMilestoneBonus(StreakMilestone milestone) {
         if (userRef == null || milestone.bonusTokens <= 0) return;
 
-        userRef.child("totalcoins").addListenerForSingleValueEvent(new ValueEventListener() {
+        // currentStreak/lastMiningDate live only in local SharedPreferences, so clearing app
+        // data (or reinstalling) resets them to zero and would re-trigger this same milestone
+        // on the next mining session. Gate the actual payout on a server-side "already claimed"
+        // record so a local-state reset can't re-pay a milestone already credited server-side.
+        final DatabaseReference milestoneRef = userRef.child("claimedStreakMilestones")
+                .child(String.valueOf(milestone.daysRequired));
+
+        milestoneRef.runTransaction(new Transaction.Handler() {
+            @NonNull
             @Override
-            public void onDataChange(DataSnapshot snapshot) {
-                Double current = snapshot.getValue(Double.class);
-                if (current == null) current = 0.0;
-                userRef.child("totalcoins").setValue(current + milestone.bonusTokens);
-                Log.d(TAG, "Awarded " + milestone.bonusTokens + " LYX for reaching " + milestone.title + " milestone!");
+            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
+                if (currentData.getValue() != null) {
+                    return Transaction.abort(); // already claimed - don't overwrite, don't pay again
+                }
+                currentData.setValue(ServerValue.TIMESTAMP);
+                return Transaction.success(currentData);
             }
 
             @Override
-            public void onCancelled(DatabaseError error) {}
+            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
+                if (error != null || !committed) {
+                    Log.d(TAG, "Milestone " + milestone.daysRequired + " already claimed server-side, skipping bonus.");
+                    return;
+                }
+
+                // Credit totalcoins, seasonCoins, and bonusEarnings atomically via WalletManager
+                try {
+                    WalletManager.getInstance(context).addTokens(milestone.bonusTokens, "bonus", milestone.title + " Milestone");
+                    Log.d(TAG, "Awarded " + milestone.bonusTokens + " LYX for reaching " + milestone.title + " milestone!");
+                } catch (Exception e) {
+                    Log.e(TAG, "Error awarding milestone bonus via WalletManager", e);
+                }
+            }
         });
     }
 
-    public float getMultiplierForStreak(int streak) {
+    public static float getMultiplierForStreak(int streak) {
         float multiplier = 1.0f;
         for (int i = MILESTONES.length - 1; i >= 0; i--) {
             if (streak >= MILESTONES[i].daysRequired) {
@@ -297,7 +315,7 @@ public class MiningStreakManager {
         return multiplier;
     }
 
-    public StreakMilestone getMilestoneForStreak(int streak) {
+    public static StreakMilestone getMilestoneForStreak(int streak) {
         StreakMilestone result = null;
         for (int i = MILESTONES.length - 1; i >= 0; i--) {
             if (streak >= MILESTONES[i].daysRequired) {
@@ -308,7 +326,7 @@ public class MiningStreakManager {
         return result;
     }
 
-    public StreakMilestone getNextMilestone(int streak) {
+    public static StreakMilestone getNextMilestone(int streak) {
         for (StreakMilestone milestone : MILESTONES) {
             if (streak < milestone.daysRequired) {
                 return milestone;
@@ -322,7 +340,48 @@ public class MiningStreakManager {
     }
 
     public int getCurrentStreak() {
-        return getStreakStatus().currentStreak;
+        int local = getStreakStatus().currentStreak;
+        try {
+            UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
+            if (user != null && user.streakCount > local) {
+                return user.streakCount;
+            }
+        } catch (Exception ignored) {}
+        return local;
+    }
+
+    /**
+     * Explicitly sets and synchronizes current streak count. This is the only LIVE write path
+     * into this manager's streak counter today (recordMiningSession()/checkAndUpdateStreak()'s
+     * own independent day-tracking have no callers - the claimDailyStreak Cloud Function is
+     * what actually advances the streak now, via this setter). Milestone-bonus awarding used to live
+     * exclusively in recordMiningSession(), so with that unreachable, HomeFragment's "N days to
+     * <milestone title>" progress UI was promising bonuses (up to 2500 LYX) that could never
+     * actually be paid. Checking for crossed milestones here restores that payout on the path
+     * that's actually live; awardMilestoneBonus() is independently idempotent (transaction-
+     * guarded per milestone), so calling it for a milestone already claimed is a no-op.
+     */
+    public void setStreak(int streak) {
+        int previousStreak = prefs.getInt("currentStreak", 0);
+        int longestStreak = Math.max(streak, prefs.getInt("longestStreak", 0));
+        String today = getTodayDate();
+        prefs.edit()
+                .putInt("currentStreak", streak)
+                .putInt("longestStreak", longestStreak)
+                .putString("lastMiningDate", today)
+                .apply();
+        saveToFirebase(streak, longestStreak, today);
+
+        if (streak > previousStreak) {
+            for (StreakMilestone milestone : MILESTONES) {
+                if (milestone.daysRequired > previousStreak && milestone.daysRequired <= streak) {
+                    awardMilestoneBonus(milestone);
+                    notifyMilestoneReached(milestone);
+                }
+            }
+        }
+
+        notifyStreakUpdated(getStreakStatus());
     }
 
     // Listeners
@@ -375,7 +434,7 @@ public class MiningStreakManager {
         info.append(" • ").append(String.format(Locale.getDefault(), "%.1fx", status.currentMultiplier));
 
         if (status.nextMilestone != null) {
-            info.append(" • ").append(status.daysToNextMilestone).append(" days to ").append(status.nextMilestone.badge);
+            info.append(" • ").append(status.daysToNextMilestone).append(" days to ").append(status.nextMilestone.title);
         }
 
         return info.toString();

@@ -16,7 +16,9 @@ public class TermsConditionActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        try {
+            EdgeToEdge.enable(this);
+        } catch (Throwable ignored) {}
         setContentView(R.layout.activity_terms_condition);
         back=findViewById(R.id.backNav);
         back.setOnClickListener(new View.OnClickListener() {

@@ -260,11 +260,13 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
 
             Log.d(TAG, "Setting up coming soon RecyclerView...");
             comingSoonTasksRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+            comingSoonTasksRecyclerView.setNestedScrollingEnabled(false);
             comingSoonTasksRecyclerView.setAdapter(comingSoonAdapter);
             Log.d(TAG, "✅ Coming soon RecyclerView set up");
 
             Log.d(TAG, "Setting up completed RecyclerView...");
             completedTasksRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+            completedTasksRecyclerView.setNestedScrollingEnabled(false);
             completedTasksRecyclerView.setAdapter(completedAdapter);
             Log.d(TAG, "✅ Completed RecyclerView set up");
 
@@ -304,16 +306,18 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
             List<TaskItem> allTasks = new ArrayList<>();
 
             // Core engagement tasks
-            allTasks.add(new TaskItem("Invite 3 Friends", "x1.5", "Lifetime", TaskItem.TaskType.INVITE_FRIENDS));
-            allTasks.add(new TaskItem("Follow X", "x1.2", "24 hours", TaskItem.TaskType.FOLLOW_TWITTER));
-            allTasks.add(new TaskItem("Daily Check-in", "x1.1", "24 hours", TaskItem.TaskType.DAILY_CHECKIN));
-            allTasks.add(new TaskItem("Watch Ad for Mining", "x2.0", "Per session", TaskItem.TaskType.WATCH_AD));
+            allTasks.add(new TaskItem("Invite 3 Friends", "+50%", "Lifetime Boost", TaskItem.TaskType.INVITE_FRIENDS));
+            allTasks.add(new TaskItem("Follow X", "+20%", "24 hours", TaskItem.TaskType.FOLLOW_TWITTER));
+            allTasks.add(new TaskItem("Daily Check-in", "+10%", "24 hours", TaskItem.TaskType.DAILY_CHECKIN));
+            allTasks.add(new TaskItem("Watch Mining Ad", "2.0x", "Per session", TaskItem.TaskType.WATCH_AD));
 
-            // NEW: Additional engagement tasks
-            allTasks.add(new TaskItem("Join Telegram", "x1.15", "24 hours", TaskItem.TaskType.JOIN_TELEGRAM));
-            allTasks.add(new TaskItem("Join Discord", "x1.15", "24 hours", TaskItem.TaskType.JOIN_DISCORD));
-            allTasks.add(new TaskItem("Rate App", "x1.2", "Lifetime", TaskItem.TaskType.RATE_APP));
-            allTasks.add(new TaskItem("Share App", "x1.1", "Daily", TaskItem.TaskType.SHARE_APP));
+            // Social & community tasks
+            allTasks.add(new TaskItem("Join Telegram", "+15%", "24 hours", TaskItem.TaskType.JOIN_TELEGRAM));
+            allTasks.add(new TaskItem("Join Discord", "+15%", "24 hours", TaskItem.TaskType.JOIN_DISCORD));
+            // "Rate App" task removed: rewarding ratings violates Google Play's ratings policy.
+            // Users who already earned it keep the boost (BoostManager reads permanentBoosts/appRating).
+            // Reviews are requested organically via InAppReviewHelper instead.
+            allTasks.add(new TaskItem("Share App", "+10%", "Daily Boost", TaskItem.TaskType.SHARE_APP));
 
             Log.d(TAG, "Created " + allTasks.size() + " task items");
 
@@ -434,34 +438,34 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
 
     private void updateBoostDisplay() {
         try {
-            if (boostManager != null) {
-                float currentRatePerHour = boostManager.getCurrentMiningRatePerHour();
-                String indicators = boostManager.getBoostIndicators();
-
-                if (farmingSpeed != null) {
-                    if (indicators != null && !indicators.isEmpty()) {
-                        farmingSpeed.setText(String.format(java.util.Locale.US, "%.4f LYX/hour %s", currentRatePerHour, indicators));
-                    } else {
-                        farmingSpeed.setText(String.format(java.util.Locale.US, "%.4f LYX/hour", currentRatePerHour));
-                    }
-                }
-                updateBoostStatus();
-
-                Log.d(TAG, "Boost display updated - Rate: " + currentRatePerHour + " LYX/hour");
-            } else {
-                Log.w(TAG, "BoostManager is null, using fallback display");
-                if (farmingSpeed != null) {
-                    farmingSpeed.setText("4.5000 LYX/hour");
-                }
-                if (boostStatus != null) {
-                    boostStatus.setText("Base mining rate active");
-                    boostStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.textSecondary));
+            // Primary: Use MiningEngine for rate (single source of truth)
+            float currentRatePerHour;
+            String indicators;
+            try {
+                MiningEngine engine = MiningEngine.getInstance(this);
+                currentRatePerHour = engine.getCurrentRatePerHour();
+                indicators = engine.getBoostIndicators();
+            } catch (Exception e) {
+                // Fallback to BoostManager
+                if (boostManager != null) {
+                    currentRatePerHour = boostManager.getCurrentMiningRatePerHour();
+                    indicators = boostManager.getBoostIndicators();
+                } else {
+                    currentRatePerHour = MiningEngine.BASE_RATE_PER_SECOND * 3600f;
+                    indicators = "";
                 }
             }
+
+            if (farmingSpeed != null) {
+                farmingSpeed.setText(String.format(java.util.Locale.US, "%.4f", currentRatePerHour));
+            }
+            updateBoostStatus();
+
+            Log.d(TAG, "Boost display updated - Rate: " + currentRatePerHour + " LYX/hour");
         } catch (Exception e) {
             Log.e(TAG, "Error updating boost display", e);
             if (farmingSpeed != null) {
-                farmingSpeed.setText("4.5000 LYX/hour");
+                farmingSpeed.setText("4.5000");
             }
             if (boostStatus != null) {
                 boostStatus.setText("Loading boost info...");
@@ -477,60 +481,61 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
             }
 
             List<String> activeBoosts = new ArrayList<>();
-            float totalMultiplier = 1.0f;
 
             // Check permanent boost
             if (boostManager.hasPermanentBoost()) {
                 float permMultiplier = boostManager.getPermanentBoostMultiplier();
-                activeBoosts.add(String.format("Permanent +%.0f%%", (permMultiplier - 1) * 100));
-                totalMultiplier *= permMultiplier;
+                activeBoosts.add(String.format(java.util.Locale.US, "Perm +%.0f%%", (permMultiplier - 1) * 100));
             }
 
             // Check ad boost
             if (boostManager.isAdWatched()) {
                 activeBoosts.add("Ad +100%");
-                totalMultiplier *= 2.0f;
             }
 
             // Check temporary boost
             if (boostManager.isTemporaryBoostActive()) {
                 long timeRemaining = boostManager.getTemporaryBoostTimeRemaining();
-                activeBoosts.add(String.format("⚡ Temp +50%% (%dm)", timeRemaining / 60000));
-                totalMultiplier *= 1.5f;
+                float tempMultiplier = boostManager.getTemporaryBoostMultiplier();
+                activeBoosts.add(String.format(java.util.Locale.US, "Temp +%.0f%% (%dm)", (tempMultiplier - 1) * 100, timeRemaining / 60000));
             }
 
-            // Check daily boosts
-            if (taskManager != null) {
-                if (taskManager.isDailyCheckinActive()) {
-                    activeBoosts.add("Daily +10%");
-                    totalMultiplier *= 1.1f;
-                }
-                if (taskManager.isTwitterFollowActive()) {
-                    activeBoosts.add("Twitter +20%");
-                    totalMultiplier *= 1.2f;
-                }
-                // NEW: Check additional social boosts
-                if (taskManager.isTelegramJoinActive()) {
-                    activeBoosts.add("Telegram +15%");
-                    totalMultiplier *= 1.15f;
-                }
-                if (taskManager.isYouTubeSubscribeActive()) {
-                    activeBoosts.add("YouTube +15%");
-                    totalMultiplier *= 1.15f;
-                }
+            // Check engagement boosts
+            if (boostManager.isTwitterBoostActive()) {
+                long rem = boostManager.getTwitterBoostTimeRemaining();
+                activeBoosts.add(String.format(java.util.Locale.US, "X +20%% (%dh)", rem / 3600000));
+            }
+            if (boostManager.isDailyCheckinBoostActive()) {
+                activeBoosts.add("Daily +10%");
+            }
+            if (boostManager.isTelegramBoostActive()) {
+                long rem = boostManager.getTelegramBoostTimeRemaining();
+                activeBoosts.add(String.format(java.util.Locale.US, "TG +15%% (%dh)", rem / 3600000));
+            }
+            if (boostManager.isDiscordBoostActive()) {
+                long rem = boostManager.getDiscordBoostTimeRemaining();
+                activeBoosts.add(String.format(java.util.Locale.US, "Discord +15%% (%dh)", rem / 3600000));
+            }
+            if (boostManager.isYouTubeBoostActive()) {
+                activeBoosts.add("YouTube +15%");
+            }
+            if (boostManager.isShareBoostActive()) {
+                activeBoosts.add("Share +10%");
             }
 
-            if (activeBoosts.isEmpty()) {
-                boostStatus.setText("No boosts active");
+            float engineMultiplier = 1.0f;
+            try {
+                engineMultiplier = MiningEngine.getInstance(this).getTotalMultiplier();
+            } catch (Exception e2) {
+                engineMultiplier = 1.0f;
+            }
+
+            if (activeBoosts.isEmpty() || engineMultiplier <= 1.01f) {
+                boostStatus.setText("x1.0 Base Rate Active");
                 boostStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.textSecondary));
             } else {
-                String statusText;
-                if (activeBoosts.size() == 1) {
-                    statusText = activeBoosts.get(0);
-                } else {
-                    statusText = String.format(java.util.Locale.US, "x%.1f Total Boost Active", totalMultiplier);
-                }
-                boostStatus.setText(statusText);
+                String summary = android.text.TextUtils.join(" • ", activeBoosts);
+                boostStatus.setText(String.format(java.util.Locale.US, "x%.2f Boost Active (%s)", engineMultiplier, summary));
                 boostStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.accentGreen));
             }
 

@@ -1,20 +1,31 @@
 package network.lynx.app;
 
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -22,842 +33,799 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Map;
 
 public class ReferralFragment extends Fragment {
     private static final String TAG = "ReferralFragment";
 
-    private TextView totalEarned, friendsAdded, referralCode;
-    private ImageView backButton, copyButton;
+    // Boost summary
+    private TextView squadBoostPercent, squadBoostSubtitle, squadActiveCount;
+    private TextView trustCirclePercent, trustCircleSubtitle, trustCircleCount;
+    private TextView weeklySprintPercent, weeklySprintSubtitle;
+    private ProgressBar weeklySprintBar;
+    // Referral share card
+    private TextView referralCode;
+    private ImageView copyButton;
     private MaterialButton inviteButton;
-    private DatabaseReference databaseReference;
-    private DatabaseReference userRef;
+    private MaterialButton shareRateCardButton;
+    // Grouped lists
+    private TextView activeCountBadge, inactiveCountBadge, pendingCountBadge, pendingSubtitle;
+    private RecyclerView recyclerActive, recyclerInactive, recyclerPending;
+    // Ambassador
+    private View creatorStatsCard;
+    private TextView ambassadorBadge;
+    private TextView creatorTotalInstalls, creatorVerifiedReferrals, creatorActiveToday;
+    // Ambassador Sprint banner (Remote Config: ambassador_sprint_active/title/subtitle/youtube_url)
+    // - distinct from the "ambassadorBadge"/"creatorStatsCard" creator-status fields above and
+    // the "weeklySprint" local progress widget below; this is a separate, ops-controlled banner.
+    private View cardRemoteAmbassadorSprint;
+    private TextView txtRemoteAmbassadorSprintTitle, txtRemoteAmbassadorSprintSubtitle;
+    private TextView btnRemoteAmbassadorSprintWatch;
+
     private String userId;
     private String currentReferralCode;
-    private double totalCommissionEarned = 0.0;
-    private double referralMiningIncome = 0.0;
-    private boolean isBoostActive = false;
     private SharedPreferences sharedPreferences;
+    private boolean isAmbassador = false;
 
-    private ValueEventListener referralListener;
+    private final List<ReferralInfo> activeList = new ArrayList<>();
+    private final List<ReferralInfo> inactiveList = new ArrayList<>();
+    private final List<ReferralInfo> pendingList = new ArrayList<>();
 
+    // Monthly Squad Standings
+    private View monthlySquadStandingsCard;
+    private TextView standingsOwnInvites, standingsOwnLyx, standingsEmptyText, standingsCommunityNote;
+    private RecyclerView standingsRecycler;
+    private StandingsAdapter standingsAdapter;
+    private final List<StandingsEntry> standingsList = new ArrayList<>();
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_referral, container, false);
-
+                             @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.fragment_referral_new, container, false);
+        // Status bar top inset is applied once, at the shared fragment container in
+        // MainActivity.setupViews() - applying it again here double-stacked the gap.
         try {
             initializeViews(view);
             setupClickListeners();
-            checkAndCreateUserIfNeeded(); // Check user exists before loading data
+            loadReferralData();
+            joinHighlightListener = user -> {
+                if (!isAdded() || referralJoinHighlightView == null || getActivity() == null) return;
+                ReferralJoinHighlightBinder.bind(getActivity(), referralJoinHighlightView, user.recentReferralJoins);
+            };
+            UserRepository.getInstance().addUserDataListener(joinHighlightListener);
         } catch (Exception e) {
             Log.e(TAG, "Error in onCreateView", e);
-            // Try to still load data even if initialization had issues
-            if (userId != null && userRef == null) {
-                userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
-            }
-            if (userRef != null) {
-                checkAndCreateUserIfNeeded();
-            }
-            // Only show error if we truly can't proceed
-            if (userId == null && getContext() != null) {
-                ToastUtils.showError(getContext(), "Failed to load referral data");
-            }
         }
-
         return view;
     }
 
+    private View referralSkeletonOverlay;
+    private View referralJoinHighlightView;
+    private UserRepository.UserDataListener joinHighlightListener;
+
     private void initializeViews(View view) {
-        totalEarned = view.findViewById(R.id.totalEarned);
-        friendsAdded = view.findViewById(R.id.friendsAdded);
+        referralJoinHighlightView = view.findViewById(R.id.includeReferralJoinHighlight);
+        referralSkeletonOverlay = view.findViewById(R.id.referralSkeletonOverlay);
+        if (referralSkeletonOverlay != null) SkeletonLoader.show(referralSkeletonOverlay);
+        squadBoostPercent = view.findViewById(R.id.squadBoostPercent);
+        squadBoostSubtitle = view.findViewById(R.id.squadBoostSubtitle);
+        squadActiveCount = view.findViewById(R.id.squadActiveCount);
+        trustCirclePercent = view.findViewById(R.id.trustCirclePercent);
+        trustCircleSubtitle = view.findViewById(R.id.trustCircleSubtitle);
+        trustCircleCount = view.findViewById(R.id.trustCircleCount);
+        weeklySprintPercent = view.findViewById(R.id.weeklySprintPercent);
+        weeklySprintSubtitle = view.findViewById(R.id.weeklySprintSubtitle);
+        weeklySprintBar = view.findViewById(R.id.weeklySprintBar);
+
         referralCode = view.findViewById(R.id.referralCode);
-        backButton = view.findViewById(R.id.backButton);
         copyButton = view.findViewById(R.id.copyButton);
-        // The layout uses a MaterialButton for invite; use MaterialButton to avoid ClassCastException
         inviteButton = view.findViewById(R.id.inviteButton);
-        // boostButton = view.findViewById(R.id.BoostButton);
+        shareRateCardButton = view.findViewById(R.id.shareRateCardButton);
+
+        activeCountBadge = view.findViewById(R.id.activeCountBadge);
+        inactiveCountBadge = view.findViewById(R.id.inactiveCountBadge);
+        pendingCountBadge = view.findViewById(R.id.pendingCountBadge);
+        pendingSubtitle = view.findViewById(R.id.pendingSubtitle);
+
+        recyclerActive = view.findViewById(R.id.recyclerActive);
+        recyclerInactive = view.findViewById(R.id.recyclerInactive);
+        recyclerPending = view.findViewById(R.id.recyclerPending);
+
+        creatorStatsCard = view.findViewById(R.id.creatorStatsCard);
+        ambassadorBadge = view.findViewById(R.id.ambassadorBadge);
+        creatorTotalInstalls = view.findViewById(R.id.creatorTotalInstalls);
+        creatorVerifiedReferrals = view.findViewById(R.id.creatorVerifiedReferrals);
+        creatorActiveToday = view.findViewById(R.id.creatorActiveToday);
+
+        cardRemoteAmbassadorSprint = view.findViewById(R.id.cardRemoteAmbassadorSprint);
+        txtRemoteAmbassadorSprintTitle = view.findViewById(R.id.txtRemoteAmbassadorSprintTitle);
+        txtRemoteAmbassadorSprintSubtitle = view.findViewById(R.id.txtRemoteAmbassadorSprintSubtitle);
+        btnRemoteAmbassadorSprintWatch = view.findViewById(R.id.btnRemoteAmbassadorSprintWatch);
+
         sharedPreferences = requireContext().getSharedPreferences("userData", Context.MODE_PRIVATE);
 
-        // Initialize UI with default values
-        if (totalEarned != null) {
-            totalEarned.setText("0.0000 LYX");
-        }
-        if (friendsAdded != null) {
-            friendsAdded.setText("0");
-        }
-        try {
-            // Initialize exactly like ProfileEditActivity does
-            FirebaseAuth auth = FirebaseAuth.getInstance();
-            FirebaseUser currentUser = auth.getCurrentUser();
+        // Monthly Squad Standings views
+        monthlySquadStandingsCard = view.findViewById(R.id.monthlySquadStandings);
+        standingsOwnInvites = view.findViewById(R.id.standingsOwnInvites);
+        standingsOwnLyx = view.findViewById(R.id.standingsOwnLyx);
+        standingsEmptyText = view.findViewById(R.id.standingsEmptyText);
+        standingsCommunityNote = view.findViewById(R.id.standingsCommunityNote);
+        standingsRecycler = view.findViewById(R.id.standingsRecycler);
 
-            // Get user ID from shared preferences (like ProfileEditActivity)
+        View squadEmptyCta = view.findViewById(R.id.btnSquadEmptyCta);
+        if (squadEmptyCta != null) {
+            squadEmptyCta.setOnClickListener(v -> {
+                AnalyticsManager.getInstance(requireContext()).logEmptyStateCtaClicked("squad");
+                shareReferralSheet();
+            });
+        }
+
+        if (standingsRecycler != null) {
+            standingsRecycler.setLayoutManager(new LinearLayoutManager(getContext()));
+            standingsRecycler.setNestedScrollingEnabled(false);
+            standingsAdapter = new StandingsAdapter(standingsList);
+            standingsRecycler.setAdapter(standingsAdapter);
+        }
+
+        // Resolve userId for squad/ping paths — prefer currently authenticated UID
+        FirebaseUser fUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (fUser != null) {
+            userId = fUser.getUid();
+        } else {
             userId = sharedPreferences.getString("userid", null);
-            // Fallback to FirebaseAuth if missing
-            if ((userId == null || userId.isEmpty()) && currentUser != null) {
-                userId = currentUser.getUid();
-                sharedPreferences.edit().putString("userid", userId).apply();
-            }
-
-            // CRITICAL: Load cached referral code IMMEDIATELY to prevent "unknown" display
-            if (userId != null && !userId.isEmpty()) {
-                String cachedCode = ReferralUtils.getCachedReferralCode(getContext(), userId);
-                if (cachedCode != null && !cachedCode.isEmpty() && !cachedCode.equals("XXXXXX")) {
-                    currentReferralCode = cachedCode;
-                    if (referralCode != null) {
-                        referralCode.setText(cachedCode);
-                        Log.d(TAG, "Referral code loaded from cache immediately: " + cachedCode);
-                    }
-                } else {
-                    // Generate and cache immediately if not available
-                    String generatedCode = generateReferralCode(userId);
-                    currentReferralCode = generatedCode;
-                    if (referralCode != null) {
-                        referralCode.setText(generatedCode);
-                    }
-                    ReferralUtils.saveProfileToPrefs(getContext(), userId,
-                            sharedPreferences.getString("userName", null),
-                            sharedPreferences.getString("userEmail", null),
-                            generatedCode);
-                    Log.d(TAG, "Generated and cached referral code immediately: " + generatedCode);
-                }
-            } else {
-                // Show loading placeholder
-                if (referralCode != null) {
-                    referralCode.setText("Loading...");
-                }
-            }
-
-            // Save basic profile info locally to avoid repeated reads
-            if (currentUser != null && userId != null) {
-                String displayName = currentUser.getDisplayName();
-                String email = currentUser.getEmail();
-                // Save whatever info is available now using ReferralUtils
-                ReferralUtils.saveProfileToPrefs(getContext(), userId, displayName, email, currentReferralCode);
-            }
-
-            // Initialize databaseReference if we have userId (even if currentUser is null,
-            // userId in SharedPreferences means user was previously authenticated)
-            if (userId != null && !userId.isEmpty()) {
-                // Initialize databaseReference exactly like ProfileEditActivity
-                databaseReference = FirebaseDatabase.getInstance().getReference("users").child(userId);
-                userRef = databaseReference; // Also set userRef for compatibility
-                Log.d(TAG, "Firebase initialized successfully with userId: " + userId);
-            } else {
-                Log.w(TAG, "userId not found in SharedPreferences");
-                if (getContext() != null) {
-                    ToastUtils.showError(getContext(), "Please log in to view referral data");
-                }
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error initializing Firebase", e);
-            // Try to get userId from SharedPreferences as fallback
-            if (userId == null) {
-                userId = sharedPreferences.getString("userid", null);
-                if (userId != null && !userId.isEmpty()) {
-                    databaseReference = FirebaseDatabase.getInstance().getReference("users").child(userId);
-                    userRef = databaseReference;
-
-                    // Still try to load cached code
-                    String cachedCode = ReferralUtils.getCachedReferralCode(getContext(), userId);
-                    if (cachedCode != null && !cachedCode.isEmpty()) {
-                        currentReferralCode = cachedCode;
-                        if (referralCode != null) {
-                            referralCode.setText(cachedCode);
-                        }
-                    }
-                }
-            }
         }
-    }
-
-    private void checkAndCreateUserIfNeeded() {
-        // Ensure sharedPreferences is initialized
-        if (sharedPreferences == null) {
-            if (getContext() != null) {
-                sharedPreferences = requireContext().getSharedPreferences("userData", Context.MODE_PRIVATE);
-            } else {
-                Log.e(TAG, "Cannot check user - context is null");
-                return;
-            }
+        if ((userId == null || userId.isEmpty()) && UserRepository.getInstance().getCurrentUser() != null) {
+            userId = UserRepository.getInstance().getCurrentUser().uid;
+        }
+        if (userId != null && !userId.isEmpty()) {
+            sharedPreferences.edit().putString("userid", userId).apply();
         }
 
-        // Ensure databaseReference is initialized before loading
-        if (databaseReference == null) {
-            // Try to initialize databaseReference if we have userId
-            String userId = sharedPreferences.getString("userid", null);
-            if (userId == null || userId.isEmpty()) {
-                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-                if (currentUser != null) {
-                    userId = currentUser.getUid();
-                    sharedPreferences.edit().putString("userid", userId).apply();
-                }
-            }
+        // Adapters are created after userId resolves above - inactive rows need it to key
+        // each member's own 24h ping cooldown (pingCooldowns/{memberUid}) and the ping write.
+        RecyclerView.RecycledViewPool sharedPool = new RecyclerView.RecycledViewPool();
+        sharedPool.setMaxRecycledViews(0, 25);
 
-            if (userId != null && !userId.isEmpty()) {
-                databaseReference = FirebaseDatabase.getInstance().getReference("users").child(userId);
-                userRef = databaseReference;
-                Log.d(TAG, "Initialized databaseReference in checkAndCreateUserIfNeeded: " + userId);
-            } else {
-                Log.w(TAG, "Cannot initialize databaseReference - no userId available");
-                return;
-            }
+        if (recyclerActive != null) {
+            recyclerActive.setHasFixedSize(true);
+            recyclerActive.setItemViewCacheSize(20);
+            recyclerActive.setRecycledViewPool(sharedPool);
+            recyclerActive.setLayoutManager(new LinearLayoutManager(getContext()));
+            recyclerActive.setNestedScrollingEnabled(false);
+            recyclerActive.setAdapter(new SquadAdapter(activeList, false, userId));
         }
-
-        // Use the same simple approach as ProfileEditActivity - just load the profile
-        // This will handle generating the referral code if needed
-        loadUserProfile();
-
-        // Also load additional referral statistics using the direct method
-        if (userRef != null) {
-            loadReferralDataDirect();
+        if (recyclerInactive != null) {
+            recyclerInactive.setHasFixedSize(true);
+            recyclerInactive.setItemViewCacheSize(20);
+            recyclerInactive.setRecycledViewPool(sharedPool);
+            recyclerInactive.setLayoutManager(new LinearLayoutManager(getContext()));
+            recyclerInactive.setNestedScrollingEnabled(false);
+            recyclerInactive.setAdapter(new SquadAdapter(inactiveList, true, userId));
+        }
+        if (recyclerPending != null) {
+            recyclerPending.setHasFixedSize(true);
+            recyclerPending.setItemViewCacheSize(20);
+            recyclerPending.setRecycledViewPool(sharedPool);
+            recyclerPending.setLayoutManager(new LinearLayoutManager(getContext()));
+            recyclerPending.setNestedScrollingEnabled(false);
+            recyclerPending.setAdapter(new SquadAdapter(pendingList, false, userId));
         }
     }
 
     private void setupClickListeners() {
-        if (backButton != null) {
-            backButton.setOnClickListener(v -> {
-                if (getActivity() != null) {
-                    getActivity().getOnBackPressedDispatcher().onBackPressed();
-                }
-            });
-        }
-
         if (copyButton != null) {
-            copyButton.setOnClickListener(v -> {
-                Log.d(TAG, "Copy button clicked");
-                copyReferralCode();
-            });
+            copyButton.setOnClickListener(v -> copyReferralCode());
         }
-
         if (inviteButton != null) {
-            Log.d(TAG, "Setting up invite button click listener");
-            inviteButton.setOnClickListener(v -> {
-                Log.d(TAG, "Invite button clicked!");
-                Context context = getContext();
-                if (context != null) {
-                    // Ensure we have a referral code before sharing
-                    if (currentReferralCode == null || currentReferralCode.isEmpty() || currentReferralCode.equals("Loading...")) {
-                        if (userId != null) {
-                            currentReferralCode = generateReferralCode(userId);
-                            ReferralUtils.saveProfileToPrefs(context, userId, null, null, currentReferralCode);
-                        }
-                    }
-                    ReferralUtils.shareReferral(context);
-                } else {
-                    Log.e(TAG, "Context is null, cannot share");
-                }
-            });
-            // Also set clickable and focusable for CardView
-            inviteButton.setClickable(true);
-            inviteButton.setFocusable(true);
-        } else {
-            Log.w(TAG, "inviteButton is null - cannot set click listener");
+            inviteButton.setOnClickListener(v -> shareReferralSheet());
         }
-
-        // if (boostButton != null) {
-        // boostButton.setOnClickListener(v -> openBoostActivity());
-        // }
+        if (shareRateCardButton != null) {
+            shareRateCardButton.setOnClickListener(v -> {
+                if (getActivity() == null || getContext() == null) return;
+                ShareCardGenerator.share(getContext(), ShareCardGenerator.buildRateCardData(getContext()));
+            });
+        }
     }
-
 
     private void loadReferralData() {
-        loadReferralDataDirect();
-        loadUserProfile();
-
-    }
-
-    private void loadUserProfile() {
-        Log.d(TAG, "loadUserProfile called, databaseReference: " + (databaseReference != null ? "not null" : "null"));
-
-        // Ensure sharedPreferences is initialized
-        if (sharedPreferences == null) {
-            if (getContext() != null) {
-                sharedPreferences = requireContext().getSharedPreferences("userData", Context.MODE_PRIVATE);
-            } else {
-                Log.e(TAG, "Cannot load user profile - context is null");
-                return;
-            }
+        // Use UserRepository (single source of truth) for referral code and ambassador status
+        UserRepository.UserProfile currentUser = UserRepository.getInstance().getCurrentUser();
+        String fetched = currentUser.referralCode;
+        if (fetched != null && !fetched.isEmpty() && !fetched.equals("XXXXXX")) {
+            currentReferralCode = fetched;
+            if (referralCode != null) referralCode.setText(fetched);
+        } else if (currentReferralCode == null || currentReferralCode.isEmpty()) {
+            currentReferralCode = generateReferralCode(userId);
+            if (referralCode != null) referralCode.setText(currentReferralCode);
         }
 
-        // First, try to get userId if not set
-        String userId = sharedPreferences.getString("userid", null);
+        // Ambassador status from UserRepository
+        isAmbassador = currentUser.isAmbassador;
+        if (ambassadorBadge != null) {
+            ambassadorBadge.setVisibility(isAmbassador ? View.VISIBLE : View.GONE);
+        }
+        if (creatorStatsCard != null) {
+            creatorStatsCard.setVisibility(isAmbassador ? View.VISIBLE : View.GONE);
+        }
+
+        loadSquadMembers();
+        loadStandings();
+        if (referralSkeletonOverlay != null) SkeletonLoader.hide(referralSkeletonOverlay);
+    }
+
+    private void loadSquadMembers() {
+        FirebaseUser fUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (fUser != null) {
+            userId = fUser.getUid();
+        } else if (UserRepository.getInstance().getCurrentUser() != null && !TextUtils.isEmpty(UserRepository.getInstance().getCurrentUser().uid)) {
+            userId = UserRepository.getInstance().getCurrentUser().uid;
+        }
+
         if (userId == null || userId.isEmpty()) {
-            FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-            if (currentUser != null) {
-                userId = currentUser.getUid();
-                sharedPreferences.edit().putString("userid", userId).apply();
-                Log.d(TAG, "Got userId from FirebaseAuth: " + userId);
-            }
-        }
-
-        // Persist into the fragment field so inner classes can safely reference it
-        this.userId = userId;
-
-        if (databaseReference != null) {
-            Log.d(TAG, "Loading referral code from Firebase...");
-            databaseReference.addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    Log.d(TAG, "Firebase onDataChange called, snapshot exists: " + snapshot.exists());
-                    if (snapshot.exists()) {
-                        String fetchedReferralCode = snapshot.child("referralCode").getValue(String.class);
-                        Log.d(TAG, "Fetched referral code from Firebase: " + fetchedReferralCode);
-
-                        // If referral code is null or placeholder, generate a new one (exactly like
-                        // ProfileEditActivity)
-                        if (fetchedReferralCode == null || fetchedReferralCode.isEmpty()
-                                || fetchedReferralCode.equals("XXXXXX")) {
-                            String userId = sharedPreferences.getString("userid", null);
-                            if (userId != null) {
-                                fetchedReferralCode = generateReferralCode(userId);
-                                // Save to SharedPreferences using ReferralUtils
-                                ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                        sharedPreferences.getString("userEmail", null), fetchedReferralCode);
-                                // Save to Firebase
-                                databaseReference.child("referralCode").setValue(fetchedReferralCode);
-                                Log.d(TAG, "Generated and saved referral code to both SharedPreferences and Firebase: "
-                                        + fetchedReferralCode);
-                            }
-                        }
-
-                        // Update UI with referral code and set currentReferralCode
-                        if (fetchedReferralCode != null && !fetchedReferralCode.isEmpty() && referralCode != null) {
-                            currentReferralCode = fetchedReferralCode;
-                            referralCode.setText(fetchedReferralCode);
-                            // Save to SharedPreferences for next time using ReferralUtils
-                            ReferralUtils.saveProfileToPrefs(getContext(), ReferralFragment.this.userId, sharedPreferences.getString("userName", null),
-                                    sharedPreferences.getString("userEmail", null), fetchedReferralCode);
-                            Log.d(TAG, "Referral code loaded from Firebase and saved to SharedPreferences: "
-                                    + fetchedReferralCode);
-                        } else {
-                            // Fallback: generate code if still null
-                            String userId = sharedPreferences.getString("userid", null);
-                            if (userId != null) {
-                                String generatedCode = generateReferralCode(userId);
-                                currentReferralCode = generatedCode;
-                                if (referralCode != null) {
-                                    referralCode.setText(generatedCode);
-                                }
-                                // Save to SharedPreferences
-                                ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                        sharedPreferences.getString("userEmail", null), generatedCode);
-                                Log.d(TAG, "Generated referral code and saved to SharedPreferences: " + generatedCode);
-                            }
-                        }
-                    } else {
-                        // User doesn't exist in Firebase, generate code anyway
-                        String userId = sharedPreferences.getString("userid", null);
-                        if (userId != null) {
-                            String generatedCode = generateReferralCode(userId);
-                            currentReferralCode = generatedCode;
-                            if (referralCode != null) {
-                                referralCode.setText(generatedCode);
-                            }
-                            // Save to SharedPreferences
-                            ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                    sharedPreferences.getString("userEmail", null), generatedCode);
-                            // Try to save to Firebase
-                            if (databaseReference != null) {
-                                databaseReference.child("referralCode").setValue(generatedCode);
-                            }
-                            Log.d(TAG, "Generated referral code for new user and saved to SharedPreferences: "
-                                    + generatedCode);
-                        }
-                    }
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                    Log.e(TAG, "Error loading user profile", error.toException());
-                    // Generate and show referral code even on error (like ProfileEditActivity)
-                    String userId = sharedPreferences.getString("userid", null);
-                    if (userId != null) {
-                        String generatedCode = generateReferralCode(userId);
-                        currentReferralCode = generatedCode;
-                        if (referralCode != null) {
-                            referralCode.setText(generatedCode);
-                        }
-                        // Save to SharedPreferences
-                        ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                sharedPreferences.getString("userEmail", null), generatedCode);
-                        Log.d(TAG, "Generated referral code on error and saved to SharedPreferences: " + generatedCode);
-                    } else {
-                        ToastUtils.showInfo(getContext(), "Failed to load profile");
-                    }
-                }
-            });
-        } else {
-            // databaseReference is null, try to generate code from userId
-            Log.w(TAG, "databaseReference is null, generating code from userId");
-            userId = sharedPreferences.getString("userid", null);
-            if (userId == null || userId.isEmpty()) {
-                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-                if (currentUser != null) {
-                    userId = currentUser.getUid();
-                    sharedPreferences.edit().putString("userid", userId).apply();
-                }
-            }
-
-            if (userId != null) {
-                String generatedCode = generateReferralCode(userId);
-                currentReferralCode = generatedCode;
-                if (referralCode != null) {
-                    referralCode.setText(generatedCode);
-                }
-                // Save to SharedPreferences
-                ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                        sharedPreferences.getString("userEmail", null), generatedCode);
-                Log.d(TAG, "Generated referral code (no database) and saved to SharedPreferences: " + generatedCode);
-            } else {
-                Log.e(TAG, "Cannot generate referral code - no userId available");
-            }
-        }
-    }
-
-    /**
-     * Direct Firebase loading with proper referral code handling
-     */
-    private void loadReferralDataDirect() {
-        Log.d(TAG, "loadReferralDataDirect: Starting... UserId: " + userId);
-
-        // Check authentication first (required by Firebase rules)
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            Log.w(TAG, "User not authenticated - cannot load referral data from Firebase");
-            // Still show cached referral code if available
-            String cachedCode = ReferralUtils.getCachedReferralCode(getContext());
-            if (cachedCode != null && !cachedCode.isEmpty() && !cachedCode.equals("XXXXXX")) {
-                currentReferralCode = cachedCode;
-                if (referralCode != null) {
-                    referralCode.setText(cachedCode);
-                }
-            }
-            // Initialize UI with zeros
-            if (totalEarned != null) {
-                totalEarned.setText("0.0000 LYX");
-            }
-            if (friendsAdded != null) {
-                friendsAdded.setText("0");
-            }
+            refreshUI();
             return;
         }
 
-        if (userRef == null) {
-            Log.w(TAG, "userRef is null, trying to re-initialize");
-            // Try SharedPreferences first (like ProfileEditActivity)
-            if (userId == null) {
-                userId = sharedPreferences.getString("userid", null);
-            }
-            // Fallback to FirebaseAuth
-            if (userId == null) {
-                userId = currentUser.getUid();
-                sharedPreferences.edit().putString("userid", userId).apply();
-            }
+        final Map<String, ReferralInfo> squadMap = new LinkedHashMap<>();
+        final DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+        final AtomicInteger pendingQueries = new AtomicInteger(3);
 
-            if (userId != null && !userId.isEmpty()) {
-                userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
-                Log.d(TAG, "Re-initialized userRef for user: " + userId);
-            } else {
-                Log.e(TAG, "Cannot load referral data - userId is null");
-                if (getContext() != null) {
-                    ToastUtils.showError(getContext(), "Please log in to view referral data");
-                }
-                return;
-            }
-        }
+        Runnable onAllQueriesDone = () -> {
+            if (pendingQueries.decrementAndGet() <= 0) {
+                activeList.clear();
+                inactiveList.clear();
+                pendingList.clear();
 
-        // Remove previous listener if exists
-        if (referralListener != null) {
-            userRef.removeEventListener(referralListener);
-            referralListener = null;
-        }
+                for (ReferralInfo info : squadMap.values()) {
+                    String status = info.getStatus();
+                    int v2ActiveDays = info.getV2ActiveDays();
 
-        referralListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!isAdded() || getActivity() == null) {
-                    Log.w(TAG, "Fragment not attached, skipping data update");
-                    return;
-                }
-
-                // Run on UI thread to ensure safe UI updates
-                requireActivity().runOnUiThread(() -> {
-                    if (!isAdded())
-                        return;
-
-                    try {
-                        String fetchedReferralCode = null;
-
-                        if (snapshot.exists()) {
-                            fetchedReferralCode = snapshot.child("referralCode").getValue(String.class);
-                            Log.d(TAG, "Fetched referral code from Firebase: '" + fetchedReferralCode + "'");
+                    if ("verified".equalsIgnoreCase(status) || v2ActiveDays >= 3) {
+                        info.setStatus("verified");
+                        if (info.isActive()) {
+                            activeList.add(info);
                         } else {
-                            Log.w(TAG, "User snapshot does not exist in Firebase");
+                            inactiveList.add(info);
                         }
-
-                        // CRITICAL: Use the EXACT SAME LOGIC as ProfileEditActivity
-                        // If referral code is null, empty, or placeholder, generate a new one
-                        if (fetchedReferralCode == null || fetchedReferralCode.isEmpty()
-                                || "XXXXXX".equals(fetchedReferralCode)) {
-                            Log.d(TAG, "Referral code invalid or missing, generating new one for userId: " + userId);
-                            currentReferralCode = generateReferralCode(userId);
-
-                            // Save to Firebase (this matches ProfileEditActivity behavior)
-                            if (userRef != null && currentReferralCode != null) {
-                                // Save to SharedPreferences immediately
-                                ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                        sharedPreferences.getString("userEmail", null), currentReferralCode);
-                                userRef.child("referralCode").setValue(currentReferralCode)
-                                        .addOnSuccessListener(aVoid -> {
-                                            Log.d(TAG, "Successfully saved new referral code to Firebase: "
-                                                    + currentReferralCode);
-                                            // Update UI after successful save
-                                            if (isAdded() && referralCode != null) {
-                                                referralCode.setText(currentReferralCode);
-                                            }
-                                        })
-                                        .addOnFailureListener(e -> {
-                                            Log.e(TAG, "Failed to save referral code to Firebase", e);
-                                            // Still show the generated code locally
-                                            if (isAdded() && referralCode != null) {
-                                                referralCode.setText(currentReferralCode);
-                                            }
-                                        });
-                            }
-                        } else {
-                            // Use existing valid code
-                            currentReferralCode = fetchedReferralCode;
-                            Log.d(TAG, "Using fetched referral code: " + currentReferralCode);
-
-                            // Save to SharedPreferences
-                            ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                    sharedPreferences.getString("userEmail", null), currentReferralCode);
-
-                            // Update UI immediately
-                             if (referralCode != null) {
-                                 referralCode.setText(currentReferralCode);
-                             }
-                        }
-
-
-                        // Load commission earnings
-                        totalCommissionEarned = 0.0;
-                        if (snapshot.exists() && snapshot.child("commissions").exists()) {
-                            DataSnapshot commissionsSnapshot = snapshot.child("commissions");
-                            if (commissionsSnapshot.hasChildren()) {
-                                for (DataSnapshot commission : commissionsSnapshot.getChildren()) {
-                                    Double amount = commission.child("amount").getValue(Double.class);
-                                    if (amount != null) {
-                                        totalCommissionEarned += amount;
-                                        Log.d(TAG, "Found commission: " + amount);
-                                    }
-                                }
-                            }
-                        }
-                        Log.d(TAG, "Total commissions: " + totalCommissionEarned);
-
-                        // Load referral mining earnings
-                        referralMiningIncome = 0.0;
-                        if (snapshot.exists() && snapshot.child("referralEarnings").exists()) {
-                            DataSnapshot earningsSnapshot = snapshot.child("referralEarnings");
-                            if (earningsSnapshot.hasChildren()) {
-                                for (DataSnapshot earning : earningsSnapshot.getChildren()) {
-                                    Double amount = earning.child("amount").getValue(Double.class);
-                                    if (amount != null) {
-                                        referralMiningIncome += amount;
-                                        Log.d(TAG, "Found referral earning: " + amount);
-                                    }
-                                }
-                            }
-                        }
-                        Log.d(TAG, "Total referral earnings: " + referralMiningIncome);
-
-                        // Check boost status
-                        if (snapshot.exists()) {
-                            checkBoostStatus(snapshot);
-                        }
-
-                        // Calculate total earned
-                        double totalReferralIncome = totalCommissionEarned + referralMiningIncome;
-                        double displayEarned = isBoostActive ? totalReferralIncome * 2.0 : totalReferralIncome;
-
-                        // Update total earned display (always update, even if 0)
-                        if (totalEarned != null) {
-                            totalEarned.setText(String.format(Locale.US, "%.4f LYX", displayEarned));
-                            Log.d(TAG, "Updated totalEarned display: " + displayEarned);
-                        } else {
-                            Log.w(TAG, "totalEarned TextView is null!");
-                        }
-
-                        // Count referrals
-                        int totalReferrals = 0;
-                        if (snapshot.exists() && snapshot.child("referrals").exists()) {
-                            DataSnapshot referralsSnapshot = snapshot.child("referrals");
-                            if (referralsSnapshot.hasChildren()) {
-                                totalReferrals = (int) referralsSnapshot.getChildrenCount();
-                            }
-                        }
-
-                        // Update friends added display (always update, even if 0)
-                        if (friendsAdded != null) {
-                            friendsAdded.setText(String.valueOf(totalReferrals));
-                            Log.d(TAG, "Updated friendsAdded display: " + totalReferrals);
-                        } else {
-                            Log.w(TAG, "friendsAdded TextView is null!");
-                        }
-
-                        Log.d(TAG, "Referral data loaded - Code: " + currentReferralCode +
-                                ", Total Income: " + totalReferralIncome +
-                                ", Commissions: " + totalCommissionEarned +
-                                ", Referral Earnings: " + referralMiningIncome +
-                                ", Referrals: " + totalReferrals +
-                                ", Boost Active: " + isBoostActive);
-
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error processing referral data", e);
-
-                        // Fallback: Generate and display a referral code
-                        if (userId != null) {
-                            currentReferralCode = generateReferralCode(userId);
-                            if (referralCode != null) {
-                                referralCode.setText(currentReferralCode);
-                            }
-                            // Save to SharedPreferences
-                            ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                    sharedPreferences.getString("userEmail", null), currentReferralCode);
-                            Log.d(TAG, "Generated referral code on exception and saved to SharedPreferences: "
-                                    + currentReferralCode);
-                        }
-
-                        if (getContext() != null) {
-                            ToastUtils.showError(getContext(), "Error loading referral data");
-                        }
+                    } else {
+                        pendingList.add(info);
                     }
-                });
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Database error loading referral data", error.toException());
-                if (getActivity() != null && isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-                        // Fallback: Generate and display a referral code (like ProfileEditActivity
-                        // does)
-                        if (userId != null) {
-                            currentReferralCode = generateReferralCode(userId);
-                            if (referralCode != null) {
-                                referralCode.setText(currentReferralCode);
-                                Log.d(TAG, "Displayed fallback referral code: " + currentReferralCode);
-                            }
-                            // Save to SharedPreferences
-                            ReferralUtils.saveProfileToPrefs(getContext(), userId, sharedPreferences.getString("userName", null),
-                                    sharedPreferences.getString("userEmail", null), currentReferralCode);
-                            // Try to save to Firebase in background (non-blocking)
-                            if (userRef != null) {
-                                userRef.child("referralCode").setValue(currentReferralCode)
-                                        .addOnSuccessListener(
-                                                aVoid -> Log.d(TAG, "Saved fallback referral code to Firebase"))
-                                        .addOnFailureListener(
-                                                e -> Log.w(TAG, "Could not save fallback referral code", e));
-                            }
-                            Log.d(TAG, "Generated referral code on cancellation and saved to SharedPreferences: "
-                                    + currentReferralCode);
-                        } else {
-                            // Only show error if we can't generate a referral code
-                            if (getContext() != null) {
-                                // Prefer cached code over showing N/A
-                                String cached = ReferralUtils.getCachedReferralCode(getContext());
-                                if (cached != null && !cached.isEmpty()) {
-                                    currentReferralCode = cached;
-                                    if (referralCode != null) referralCode.setText(cached);
-                                } else {
-                                    ToastUtils.showError(getContext(), "Failed to load referral data");
-                                }
-                            }
-                        }
-                    });
                 }
+
+                // Update UserRepository so Mining & Home reflect verified referrals immediately
+                UserRepository.UserProfile currentUser = UserRepository.getInstance().getCurrentUser();
+                int verifiedCount = activeList.size() + inactiveList.size();
+                int totalCount = squadMap.size();
+                if (currentUser != null && currentUser.verifiedReferrals != verifiedCount) {
+                    currentUser.verifiedReferrals = verifiedCount;
+                    rootRef.child("users").child(userId).child("verifiedReferrals").setValue(verifiedCount);
+                    rootRef.child("users").child(userId).child("referralCount").setValue(totalCount);
+                }
+
+                runOnUiThreadSafe(ReferralFragment.this::refreshUI);
             }
         };
 
-        // Use addValueEventListener for real-time updates
-        userRef.addValueEventListener(referralListener);
-    }
+        // Source 1: Query users where referredBy == userId (guaranteed read permission via users node)
+        rootRef.child("users").orderByChild("referredBy").equalTo(userId).limitToFirst(100)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snap) {
+                        if (snap.exists() && snap.hasChildren()) {
+                            for (DataSnapshot child : snap.getChildren()) {
+                                String inviteeUid = child.getKey();
+                                if (inviteeUid == null || inviteeUid.equals(userId)) continue;
 
-    private void checkBoostStatus(DataSnapshot snapshot) {
-        try {
-            if (snapshot.child("activeBoosts").child("referralBoost").exists()) {
-                Long boostEndTime = snapshot.child("activeBoosts").child("referralBoost").child("endTime")
-                        .getValue(Long.class);
-                if (boostEndTime != null && boostEndTime > System.currentTimeMillis()) {
-                    isBoostActive = true;
-                    showBoostActiveIndicator();
-                } else {
-                    isBoostActive = false;
-                    hideBoostActiveIndicator();
-                }
-            } else {
-                isBoostActive = false;
-                hideBoostActiveIndicator();
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error checking boost status", e);
-            isBoostActive = false;
-        }
-    }
+                                ReferralInfo info = new ReferralInfo();
+                                info.setUserId(inviteeUid);
 
-    private void showBoostActiveIndicator() {
-        if (getContext() != null && isAdded()) {
-            // Update boost button to show active state
-            // if (boostButton != null) {
-            // boostButton.setCardBackgroundColor(getResources().getColor(R.color.colorPrimary));
-            // }
-            ToastUtils.showInfo(getContext(), "Referral boost is active! (2x rewards)");
-        }
-    }
+                                String uname = child.child("username").getValue(String.class);
+                                if (uname == null || uname.trim().isEmpty()) {
+                                    uname = child.child("displayName").getValue(String.class);
+                                }
+                                if (uname == null || uname.trim().isEmpty()) {
+                                    uname = "Lynx Pioneer";
+                                }
+                                info.setUsername(uname);
 
-    private void hideBoostActiveIndicator() {
-        // if (boostButton != null && isAdded()) {
-        // boostButton.setCardBackgroundColor(getResources().getColor(R.color.cardBackground));
-        // }
-    }
+                                Long joinTs = child.child("createdAt").getValue(Long.class);
+                                if (joinTs == null) joinTs = child.child("joinedAt").getValue(Long.class);
+                                if (joinTs != null) info.setJoinDate(joinTs);
 
-    private void copyReferralCode() {
-        if (currentReferralCode != null && getContext() != null) {
-            try {
-                ClipboardManager clipboard = (ClipboardManager) getContext()
-                        .getSystemService(Context.CLIPBOARD_SERVICE);
-                if (clipboard != null) {
-                    ClipData clip = ClipData.newPlainText("Referral Code", currentReferralCode);
-                    clipboard.setPrimaryClip(clip);
-                    ToastUtils.showInfo(getContext(), "Referral code copied!");
+                                Integer activeDays = child.child("v2ActiveDays").getValue(Integer.class);
+                                if (activeDays != null) info.setV2ActiveDays(activeDays);
 
-                    // Add visual feedback
-                    if (copyButton != null) {
-                        copyButton.animate()
-                                .scaleX(1.2f)
-                                .scaleY(1.2f)
-                                .setDuration(100)
-                                .withEndAction(() -> copyButton.animate()
-                                        .scaleX(1.0f)
-                                        .scaleY(1.0f)
-                                        .setDuration(100)
-                                        .start())
-                                .start();
+                                String refStatus = child.child("referralStatus").getValue(String.class);
+                                Boolean refVerified = child.child("referralVerified").getValue(Boolean.class);
+                                if (Boolean.TRUE.equals(refVerified) || "verified".equalsIgnoreCase(refStatus) || (activeDays != null && activeDays >= 3)) {
+                                    info.setStatus("verified");
+                                } else {
+                                    info.setStatus("pending");
+                                }
+
+                                Boolean isSessionActive = child.child("isSessionActive").getValue(Boolean.class);
+                                Long lastActiveAt = child.child("lastActiveAt").getValue(Long.class);
+                                boolean active = Boolean.TRUE.equals(isSessionActive) ||
+                                        (lastActiveAt != null && (System.currentTimeMillis() - lastActiveAt < 24 * 3600 * 1000L));
+                                info.setActive(active);
+
+                                squadMap.put(inviteeUid, info);
+                            }
+                        }
+                        onAllQueriesDone.run();
                     }
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "Error copying referral code", e);
-                if (getContext() != null) {
-                    ToastUtils.showError(getContext(), "Failed to copy referral code");
-                }
-            }
-        } else {
-            ToastUtils.showError(getContext(), "No referral code available");
-        }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.w(TAG, "users.referredBy query note: " + error.getMessage());
+                        onAllQueriesDone.run();
+                    }
+                });
+
+        // Source 2: Legacy users/{userId}/referrals
+        rootRef.child("users").child(userId).child("referrals").limitToFirst(100)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snap) {
+                        if (snap.exists() && snap.hasChildren()) {
+                            for (DataSnapshot child : snap.getChildren()) {
+                                String key = child.getKey();
+                                if (key == null || squadMap.containsKey(key)) continue;
+                                ReferralInfo info = child.getValue(ReferralInfo.class);
+                                if (info != null) {
+                                    if (info.getUserId() == null || info.getUserId().isEmpty()) {
+                                        info.setUserId(key);
+                                    }
+                                    squadMap.put(key, info);
+                                }
+                            }
+                        }
+                        onAllQueriesDone.run();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        onAllQueriesDone.run();
+                    }
+                });
+
+        // Source 3: user_referrals/{userId} (handled gracefully if cloud rules disallow it)
+        rootRef.child("user_referrals").child(userId).limitToFirst(100)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snap) {
+                        if (snap.exists() && snap.hasChildren()) {
+                            for (DataSnapshot child : snap.getChildren()) {
+                                String key = child.getKey();
+                                if (key == null || squadMap.containsKey(key)) continue;
+                                ReferralInfo info = child.getValue(ReferralInfo.class);
+                                if (info != null) {
+                                    if (info.getUserId() == null || info.getUserId().isEmpty()) {
+                                        info.setUserId(key);
+                                    }
+                                    squadMap.put(key, info);
+                                }
+                            }
+                        }
+                        onAllQueriesDone.run();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.d(TAG, "user_referrals fallback handled: " + error.getMessage());
+                        onAllQueriesDone.run();
+                    }
+                });
     }
 
+    private void refreshUI() {
+        if (!isAdded()) return;
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        Log.d(TAG, "onResume: Reloading referral data");
+        // Boost: first 10 active at +5% each, beyond 10 at +2% each — NO cap
+        int active = activeList.size();
+        int idle = inactiveList.size();
+        int total = activeList.size() + inactiveList.size() + pendingList.size();
+        double boostPercent = SquadBoostMath.computeBoostPct(active);
+        double idleLossPercent = SquadBoostMath.computeIdleLossPct(active, idle);
 
-        // Ensure sharedPreferences is initialized
-        if (sharedPreferences == null && getContext() != null) {
-            sharedPreferences = requireContext().getSharedPreferences("userData", Context.MODE_PRIVATE);
-            Log.d(TAG, "Initialized sharedPreferences in onResume");
+        if (squadBoostPercent != null) {
+            squadBoostPercent.setText("+" + (int) boostPercent + "%");
         }
-
-        // If context is not available, skip loading
-        if (getContext() == null || sharedPreferences == null) {
-            Log.w(TAG, "Cannot load referral data - context or sharedPreferences is null");
-            return;
-        }
-
-        // Ensure databaseReference is initialized
-        if (databaseReference == null) {
-            String userId = sharedPreferences.getString("userid", null);
-            if (userId == null || userId.isEmpty()) {
-                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-                if (currentUser != null) {
-                    userId = currentUser.getUid();
-                    sharedPreferences.edit().putString("userid", userId).apply();
-                }
+        if (squadBoostSubtitle != null) {
+            int squadSize = active + idle;
+            String text = "Active Squad Boost: +" + (int) boostPercent + "% (" + active + "/" + squadSize + " Online)";
+            if (idleLossPercent > 0) {
+                text += " · +" + (int) idleLossPercent + "% Paused (" + idle + " Idle)";
             }
+            squadBoostSubtitle.setText(text);
+        }
+        if (squadActiveCount != null) {
+            squadActiveCount.setText(active + " Active");
+        }
 
-            if (userId != null && !userId.isEmpty()) {
-                databaseReference = FirebaseDatabase.getInstance().getReference("users").child(userId);
-                userRef = databaseReference;
-                Log.d(TAG, "Initialized databaseReference in onResume: " + userId);
+        // Trust Circle: +4% per verified member (max 5 / +20%), unlocks at 3 active days.
+        UserRepository.UserProfile u = UserRepository.getInstance().getCurrentUser();
+        int trustMembers = u != null ? Math.max(0, Math.min(5, u.trustCircleCount)) : 0;
+        boolean unlocked = UserRepository.getInstance().isTrustCircleUnlocked();
+        if (trustCirclePercent != null) {
+            trustCirclePercent.setText("+" + (int) (trustMembers * 4) + "%");
+        }
+        if (trustCircleSubtitle != null) {
+            trustCircleSubtitle.setText(unlocked
+                    ? trustMembers + " / 5 verified • +4% each"
+                    : "Unlocks at 3 active days • " + trustMembers + " / 5 verified");
+        }
+        if (trustCircleCount != null) {
+            trustCircleCount.setText(trustMembers + " Active");
+        }
+
+        // Weekly Squad Sprint: shared goal of 5 active teammates this week.
+        int sprintGoal = 5;
+        int sprintActive = Math.min(active, sprintGoal);
+        int sprintPct = (int) (sprintActive * 100 / sprintGoal);
+        if (weeklySprintPercent != null) {
+            weeklySprintPercent.setText(sprintPct + "%");
+        }
+        if (weeklySprintBar != null) {
+            weeklySprintBar.setProgress(sprintPct);
+        }
+        if (weeklySprintSubtitle != null) {
+            weeklySprintSubtitle.setText(sprintActive + " / " + sprintGoal
+                    + " active teammates this week"
+                    + (sprintPct >= 100 ? " • Goal reached!" : ""));
+        }
+
+        if (activeCountBadge != null) activeCountBadge.setText(String.valueOf(active));
+        if (inactiveCountBadge != null) inactiveCountBadge.setText(String.valueOf(inactiveList.size()));
+        if (pendingCountBadge != null) pendingCountBadge.setText(String.valueOf(pendingList.size()));
+        if (pendingSubtitle != null) {
+                        pendingSubtitle.setText("Teammates must complete 3 active days (v2ActiveDays >= 3) on a unique device to verify. Self-referral farming is blocked.");
+        }
+
+        // Creator Stats (ambassador only)
+        if (isAmbassador) {
+            if (creatorTotalInstalls != null) {
+                creatorTotalInstalls.setText(String.valueOf(total));
+            }
+            if (creatorVerifiedReferrals != null) {
+                creatorVerifiedReferrals.setText(String.valueOf(active));
+            }
+            if (creatorActiveToday != null) {
+                creatorActiveToday.setText(String.valueOf(active));
             }
         }
 
-        // Load referral code first (from cache or Firebase)
-        if (databaseReference != null) {
-            loadUserProfile();
-        } else {
-            // Fallback: try to show cached code
-            // Prefer per-user cached referral code via ReferralUtils
-            String cachedCode = ReferralUtils.getCachedReferralCode(getContext());
-            if (cachedCode != null && !cachedCode.isEmpty()) {
-                currentReferralCode = cachedCode;
-                if (referralCode != null) {
-                    referralCode.setText(cachedCode);
-                }
-            }
-        }
+        RecyclerView.Adapter a1 = recyclerActive != null ? recyclerActive.getAdapter() : null;
+        RecyclerView.Adapter a2 = recyclerInactive != null ? recyclerInactive.getAdapter() : null;
+        RecyclerView.Adapter a3 = recyclerPending != null ? recyclerPending.getAdapter() : null;
+        if (a1 != null) a1.notifyDataSetChanged();
+        if (a2 != null) a2.notifyDataSetChanged();
+        if (a3 != null) a3.notifyDataSetChanged();
+    }
 
-        // Load additional statistics
-        if (userRef != null) {
-            loadReferralData();
-        }
+    // ====================================================================
+    // Monthly Squad Standings
+    // ====================================================================
+
+    private void loadStandings() {
+        if (!isAdded() || monthlySquadStandingsCard == null) return;
+
+        MonthlySquadStandingsManager.loadStandings(requireContext(),
+                new MonthlySquadStandingsManager.StandingsCallback() {
+                    @Override
+                    public void onLoaded(List<StandingsEntry> entries, StandingsEntry ownEntry) {
+                        if (!isAdded()) return;
+
+                        standingsList.clear();
+                        standingsList.addAll(entries);
+
+                        // Own standing row
+                        if (ownEntry != null && standingsOwnInvites != null && standingsOwnLyx != null) {
+                            standingsOwnInvites.setText(
+                                    String.format(Locale.US, getString(R.string.monthly_squad_standings_own_invites),
+                                            ownEntry.getVerifiedInvites()));
+                            standingsOwnLyx.setText(
+                                    String.format(Locale.US, getString(R.string.monthly_squad_standings_own_lyx),
+                                            ownEntry.getLyxContribution()));
+                        }
+
+                        // Empty state vs list
+                        if (standingsList.isEmpty()) {
+                            standingsRecycler.setVisibility(android.view.View.GONE);
+                            if (standingsEmptyText != null) standingsEmptyText.setVisibility(android.view.View.VISIBLE);
+                        } else {
+                            standingsRecycler.setVisibility(android.view.View.VISIBLE);
+                            if (standingsEmptyText != null) standingsEmptyText.setVisibility(android.view.View.GONE);
+                        }
+
+                        if (standingsAdapter != null) standingsAdapter.notifyDataSetChanged();
+                    }
+                });
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        if (referralListener != null && userRef != null) {
-            userRef.removeEventListener(referralListener);
-            referralListener = null;
+        if (joinHighlightListener != null) {
+            UserRepository.getInstance().removeUserDataListener(joinHighlightListener);
+            joinHighlightListener = null;
         }
-        Log.d(TAG, "ReferralFragment destroyed - listeners cleaned up");
+    }
+
+    private void runOnUiThreadSafe(Runnable action) {
+        if (!isAdded()) return;
+        Activity act = getActivity();
+        if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+            act.runOnUiThread(action);
+        }
+    }
+
+    private void copyReferralCode() {
+        if (currentReferralCode == null || getContext() == null) return;
+        try {
+            ClipboardManager clipboard = (ClipboardManager) getContext()
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                ClipData clip = ClipData.newPlainText("Referral Code", currentReferralCode);
+                clipboard.setPrimaryClip(clip);
+                ToastUtils.showInfo(getContext(), "Referral code copied: " + currentReferralCode);
+                if (copyButton != null) HapticUtil.lightClick(copyButton);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Error copying referral code", e);
+            ToastUtils.showError(getContext(), "Failed to copy referral code");
+        }
     }
 
     /**
-     * Generates a consistent referral code based on user ID
-     * IMPORTANT: This must match EXACTLY with ProfileEditActivity's
-     * generateReferralCode method
+     * Native Android Share Sheet with WhatsApp/Telegram-friendly message
+     * and Google Play link pre-filled.
      */
+    private void shareReferralSheet() {
+        if (currentReferralCode == null || !isAdded()) return;
+        AnalyticsManager.getInstance(requireContext()).logInviteSent();
+        UserRepository.shareReferral(requireActivity(), currentReferralCode);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadReferralData();
+        updateAmbassadorSprintBanner();
+    }
+
+    /** Remote-driven banner (Remote Config: ambassador_sprint_active/title/subtitle/youtube_url) -
+     *  visibility and the video link can be changed live from the Firebase Console. */
+    private void updateAmbassadorSprintBanner() {
+        if (!isAdded() || getContext() == null || cardRemoteAmbassadorSprint == null) return;
+        RemoteConfigManager rc = RemoteConfigManager.getInstance(requireContext());
+        if (!rc.isAmbassadorSprintActive()) {
+            cardRemoteAmbassadorSprint.setVisibility(View.GONE);
+            return;
+        }
+        cardRemoteAmbassadorSprint.setVisibility(View.VISIBLE);
+        if (txtRemoteAmbassadorSprintTitle != null) {
+            txtRemoteAmbassadorSprintTitle.setText(rc.getAmbassadorSprintTitle());
+        }
+        if (txtRemoteAmbassadorSprintSubtitle != null) {
+            txtRemoteAmbassadorSprintSubtitle.setText(rc.getAmbassadorSprintSubtitle());
+        }
+        String youtubeUrl = rc.getAmbassadorYoutubeUrl();
+        if (btnRemoteAmbassadorSprintWatch != null) {
+            if (youtubeUrl.isEmpty()) {
+                btnRemoteAmbassadorSprintWatch.setVisibility(View.GONE);
+            } else {
+                btnRemoteAmbassadorSprintWatch.setVisibility(View.VISIBLE);
+                btnRemoteAmbassadorSprintWatch.setOnClickListener(v -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(youtubeUrl)));
+                    } catch (Exception e) {
+                        Log.w(TAG, "Failed to open ambassador sprint video: " + e.getMessage());
+                    }
+                });
+            }
+        }
+    }
+
     private String generateReferralCode(String uid) {
         if (uid == null || uid.isEmpty()) {
             return "LYNX" + (System.currentTimeMillis() % 10000);
         }
-
         try {
-            // Create a consistent referral code based on user ID
             String encoded = Base64.encodeToString(uid.getBytes(), Base64.NO_WRAP);
-            String code = encoded.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
-
-            // Ensure we have at least 6 characters
-            if (code.length() >= 6) {
-                return code.substring(0, 6);
-            } else {
-                // Pad with numbers if too short (use StringBuilder to avoid repeated concatenation)
-                StringBuilder padded = new StringBuilder(code);
-                while (padded.length() < 6) {
-                    padded.append(Math.abs(uid.hashCode() % 10));
-                }
-                return padded.substring(0, 6);
+            String code = encoded.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.US);
+            if (code.length() >= 6) return code.substring(0, 6);
+            StringBuilder padded = new StringBuilder(code);
+            while (padded.length() < 6) {
+                padded.append((char) ('0' + (padded.length() % 10)));
             }
+            return padded.toString();
         } catch (Exception e) {
-            Log.e(TAG, "Error generating referral code", e);
-            // Fallback: Use hash-based code
-            return "LYNX" + Math.abs(uid.hashCode() % 10000);
+            return "LYNX" + (System.currentTimeMillis() % 10000);
+        }
+    }
+
+    /**
+     * Squad member row. Only inactive-list rows (showPing=true) get a Ping button, each with
+     * its own server-enforced 24h cooldown at /users/{inviterUid}/pingCooldowns/{memberUid} -
+     * replaces the old single bulk "Ping Inactive Squad" button, which was silently broken in
+     * production (no RTDB rule ever granted write access to /ping_requests).
+     */
+    private static class SquadAdapter extends RecyclerView.Adapter<SquadAdapter.ViewHolder> {
+        private final List<ReferralInfo> list;
+        private final boolean showPing;
+        private final String inviterUid;
+
+        public SquadAdapter(List<ReferralInfo> list, boolean showPing, String inviterUid) {
+            this.list = list;
+            this.showPing = showPing;
+            this.inviterUid = inviterUid;
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_squad_member, parent, false);
+            return new ViewHolder(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            ReferralInfo info = list.get(position);
+            String targetUid = info.getUserId();
+            holder.username.setText(info.getUsername() != null ? info.getUsername() : targetUid);
+            holder.statusDot.setBackgroundResource(
+                    showPing ? R.drawable.circle_glow_green : R.drawable.circle_glow_emerald);
+
+            if (!showPing || inviterUid == null || targetUid == null) {
+                holder.pingButton.setVisibility(View.GONE);
+                return;
+            }
+            holder.pingButton.setVisibility(View.VISIBLE);
+            bindPingButton(holder.pingButton, inviterUid, targetUid);
+        }
+
+        private void bindPingButton(MaterialButton btn, String inviterUid, String targetUid) {
+            btn.setOnClickListener(null);
+            FirebaseDatabase.getInstance().getReference("users").child(inviterUid)
+                    .child("pingCooldowns").child(targetUid)
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            Long lastPingAt = snapshot.getValue(Long.class);
+                            long now = System.currentTimeMillis();
+                            long remaining = PingCooldown.remainingMs(lastPingAt != null ? lastPingAt : 0L, now);
+                            if (remaining > 0) {
+                                btn.setEnabled(false);
+                                btn.setText(formatRemaining(remaining));
+                            } else {
+                                btn.setEnabled(true);
+                                btn.setText("Ping");
+                                btn.setOnClickListener(v -> sendPing(btn, inviterUid, targetUid));
+                            }
+                        }
+
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            btn.setEnabled(true);
+                            btn.setText("Ping");
+                            btn.setOnClickListener(v -> sendPing(btn, inviterUid, targetUid));
+                        }
+                    });
+        }
+
+        private void sendPing(MaterialButton btn, String inviterUid, String targetUid) {
+            btn.setEnabled(false);
+            btn.setText("Sending...");
+            // Single atomic multi-path write spanning two top-level nodes: the per-target
+            // cooldown timestamp (whose own .validate rule enforces the real 24h gate) and the
+            // ping_requests trigger child the Cloud Function listens on. If the cooldown
+            // .validate rejects (re-pinged too soon), the whole write aborts - the trigger
+            // never fires for an out-of-cooldown ping.
+            DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("users/" + inviterUid + "/pingCooldowns/" + targetUid, ServerValue.TIMESTAMP);
+            updates.put("ping_requests/" + inviterUid + "/" + targetUid, ServerValue.TIMESTAMP);
+            rootRef.updateChildren(updates)
+                    .addOnSuccessListener(v -> {
+                        btn.setText(formatRemaining(PingCooldown.COOLDOWN_MS));
+                    })
+                    .addOnFailureListener(e -> {
+                        btn.setEnabled(true);
+                        btn.setText("Ping");
+                    });
+        }
+
+        private static String formatRemaining(long ms) {
+            long h = ms / 3600000;
+            long m = (ms % 3600000) / 60000;
+            if (h > 0) return h + "h " + m + "m";
+            return Math.max(m, 1) + "m";
+        }
+
+        @Override
+        public int getItemCount() {
+            return list != null ? list.size() : 0;
+        }
+
+        static class ViewHolder extends RecyclerView.ViewHolder {
+            TextView username;
+            View statusDot;
+            MaterialButton pingButton;
+            public ViewHolder(@NonNull View itemView) {
+                super(itemView);
+                username = itemView.findViewById(R.id.memberUsername);
+                statusDot = itemView.findViewById(R.id.memberStatusDot);
+                pingButton = itemView.findViewById(R.id.memberPingButton);
+            }
+        }
+    }
+
+    private static class StandingsAdapter extends RecyclerView.Adapter<StandingsAdapter.ViewHolder> {
+        private final List<StandingsEntry> list;
+
+        public StandingsAdapter(List<StandingsEntry> list) {
+            this.list = list;
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_standings_entry, parent, false);
+            return new ViewHolder(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            StandingsEntry entry = list.get(position);
+            Context context = holder.itemView.getContext();
+
+            holder.rank.setText(String.valueOf(entry.getRank()));
+            holder.username.setText(entry.getUsername() != null ? entry.getUsername() : "Lynx Node");
+            holder.invites.setText(String.format(Locale.US, "%d", entry.getVerifiedInvites()));
+            holder.lyx.setText(String.format(Locale.US, "%.2f", entry.getLyxContribution()));
+
+            if (entry.isOwn()) {
+                int accent = context.getResources().getColor(R.color.colorPrimary, null);
+                holder.rank.setTextColor(accent);
+                holder.username.setTextColor(accent);
+                holder.invites.setTextColor(accent);
+                holder.lyx.setTextColor(accent);
+            } else {
+                int primary = context.getResources().getColor(R.color.textPrimary, null);
+                int secondary = context.getResources().getColor(R.color.textSecondary, null);
+                holder.rank.setTextColor(secondary);
+                holder.username.setTextColor(primary);
+                holder.invites.setTextColor(secondary);
+                holder.lyx.setTextColor(secondary);
+            }
+        }
+
+        @Override
+        public int getItemCount() {
+            return list != null ? list.size() : 0;
+        }
+
+        static class ViewHolder extends RecyclerView.ViewHolder {
+            TextView rank, username, invites, lyx;
+            public ViewHolder(@NonNull View itemView) {
+                super(itemView);
+                rank = itemView.findViewById(R.id.entryRank);
+                username = itemView.findViewById(R.id.entryUsername);
+                invites = itemView.findViewById(R.id.entryInvites);
+                lyx = itemView.findViewById(R.id.entryLyx);
+            }
         }
     }
 }

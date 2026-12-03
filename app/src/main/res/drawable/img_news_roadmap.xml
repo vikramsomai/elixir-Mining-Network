@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="180dp"
+    android:viewportWidth="360"
+    android:viewportHeight="180">
+
+    <!-- Dark Swiss Slate Background -->
+    <path
+        android:fillColor="#0B0D11"
+        android:pathData="M 0,0 L 360,0 L 360,180 L 0,180 Z" />
+
+    <!-- Technical Blueprint Vertical Calibration Lines -->
+    <path
+        android:strokeColor="#171C24"
+        android:strokeWidth="1"
+        android:pathData="M 60,0 L 60,180 M 140,0 L 140,180 M 220,0 L 220,180 M 300,0 L 300,180" />
+
+    <!-- Main Horizon Timeline Track (Full Width) -->
+    <path
+        android:strokeColor="#262A33"
+        android:strokeWidth="2.5"
+        android:pathData="M 40,90 L 320,90" />
+
+    <!-- Active Horizon Timeline Track (Phase 1 In Progress) -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="3.5"
+        android:pathData="M 40,90 L 120,90" />
+
+    <!-- Outer Milestone Pulse Rings (Node 1 - Live Now) -->
+    <path
+        android:strokeColor="#40F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 60,90 m -18,0 a 18,18 0 1,0 36,0 a 18,18 0 1,0 -36,0" />
+
+    <!-- Milestone Node 1: PHASE 1 (Active Solid Diamond) -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 60,78 L 72,90 L 60,102 L 48,90 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 60,86 L 64,90 L 60,94 L 56,90 Z" />
+
+    <!-- Milestone Node 2: PHASE 2 (Upcoming Testnet & Halving) -->
+    <path
+        android:strokeColor="#FF8A65"
+        android:strokeWidth="2"
+        android:fillColor="#1A1514"
+        android:pathData="M 140,80 L 150,90 L 140,100 L 130,90 Z" />
+    <path
+        android:fillColor="#FF6E40"
+        android:pathData="M 140,88 L 142,90 L 140,92 L 138,90 Z" />
+
+    <!-- Milestone Node 3: PHASE 3 (Ecosystem Utility & Smart Contracts) -->
+    <path
+        android:strokeColor="#4A5260"
+        android:strokeWidth="2"
+        android:fillColor="#12151B"
+        android:pathData="M 220,80 L 230,90 L 220,100 L 210,90 Z" />
+    <path
+        android:fillColor="#717C91"
+        android:pathData="M 220,88 L 222,90 L 220,92 L 218,90 Z" />
+
+    <!-- Milestone Node 4: PHASE 4 (Layer-1 Mainnet Genesis) -->
+    <path
+        android:strokeColor="#4A5260"
+        android:strokeWidth="2"
+        android:fillColor="#12151B"
+        android:pathData="M 300,80 L 310,90 L 300,100 L 290,90 Z" />
+    <path
+        android:fillColor="#717C91"
+        android:pathData="M 300,88 L 302,90 L 300,92 L 298,90 Z" />
+
+    <!-- Milestone Vertical Connector Markers -->
+    <!-- Node 1 Up -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 60,74 L 60,45" />
+    <!-- Node 2 Down -->
+    <path
+        android:strokeColor="#FF6E40"
+        android:strokeWidth="1.2"
+        android:pathData="M 140,104 L 140,135" />
+    <!-- Node 3 Up -->
+    <path
+        android:strokeColor="#4A5260"
+        android:strokeWidth="1.2"
+        android:pathData="M 220,76 L 220,45" />
+    <!-- Node 4 Down -->
+    <path
+        android:strokeColor="#4A5260"
+        android:strokeWidth="1.2"
+        android:pathData="M 300,104 L 300,135" />
+
+    <!-- Milestone Flag Indicators (Swiss Rectangles) -->
+    <!-- Node 1 Flag (Phase 1) -->
+    <path
+        android:fillColor="#F2542D"
+        android:pathData="M 45,36 L 75,36 L 75,44 L 45,44 Z" />
+    <!-- Node 2 Flag (Phase 2) -->
+    <path
+        android:fillColor="#30FF6E40"
+        android:pathData="M 125,136 L 155,136 L 155,144 L 125,144 Z" />
+    <!-- Node 3 Flag (Phase 3) -->
+    <path
+        android:fillColor="#254A5260"
+        android:pathData="M 205,36 L 235,36 L 235,44 L 205,44 Z" />
+    <!-- Node 4 Flag (Phase 4) -->
+    <path
+        android:fillColor="#254A5260"
+        android:pathData="M 285,136 L 315,136 L 315,144 L 285,144 Z" />
+
+    <!-- Swiss Corner Precision Frame -->
+    <path
+        android:strokeColor="#F2542D"
+        android:strokeWidth="1.5"
+        android:pathData="M 16,28 L 16,16 L 28,16 M 344,28 L 344,16 L 332,16 M 16,152 L 16,164 L 28,164 M 344,152 L 344,164 L 332,164" />
+
+    <!-- Bottom Line Border -->
+    <path
+        android:strokeColor="#262A33"
+        android:strokeWidth="1"
+        android:pathData="M 0,179 L 360,179" />
+</vector>

@@ -52,7 +52,7 @@ public final class AppConfig {
     // AD CONFIGURATION (eCPM Optimized)
     // ============================================
     public static final long AD_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
-    public static final int MAX_DAILY_REWARDED_ADS = 8;
+    public static final int MAX_DAILY_REWARDED_ADS = 5;
     public static final int NEW_USER_DAILY_AD_LIMIT = 3;
     public static final long MIN_SESSION_FOR_ADS_MS = 2 * 60 * 1000; // 2 minutes
     public static final long AD_EXPIRY_TIME_MS = 55 * 60 * 1000; // 55 minutes
@@ -60,9 +60,8 @@ public final class AppConfig {
     // ============================================
     // REWARDS CONFIGURATION
     // ============================================
-    public static final int MAX_DAILY_SPINS = 3;
     public static final int MAX_DAILY_SCRATCH_CARDS = 5;
-    public static final double[] SPIN_REWARDS = {0.5, 1.0, 2.0, 5.0, 10.0, 0.1, 0.25, 3.0};
+    // Daily spin reward table now lives in DailySpinManager.REWARD_AMOUNTS/REWARD_WEIGHTS.
     public static final int DAILY_CHECKIN_BASE_REWARD = 1; // Base LYX for checkin
     public static final int STREAK_BONUS_MULTIPLIER = 7; // Max streak bonus day
 
@@ -87,6 +86,7 @@ public final class AppConfig {
     public static final String TELEGRAM_URL = "https://t.me/lynx_network_annoucement";
     public static final String DISCORD_URL = "https://discord.gg/veQgvUD8";
     public static final String PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=network.lynx.app";
+    public static final String WHITEPAPER_URL = "https://lynx.network/whitepaper";
 
     // ============================================
     // NOTIFICATION CONFIGURATION

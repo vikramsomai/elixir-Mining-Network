@@ -1,9 +1,9 @@
 <resources>
     <!-- ============================================ -->
-    <!-- PROFESSIONAL DARK THEME - MATERIAL DESIGN 3 -->
+    <!-- BITGET-STYLE MODERN THEME - LIGHT MODE -->
     <!-- ============================================ -->
 
-    <!-- Base Application Theme -->
+    <!-- Base Application Theme - Light Mode Default -->
     <style name="Base.Theme.Patra" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <!-- Primary Colors -->
         <item name="colorPrimary">@color/colorPrimary</item>
@@ -14,36 +14,50 @@
         <item name="colorOnSecondary">@color/white</item>
 
         <!-- Surface & Background -->
-        <item name="android:statusBarColor">@color/backgroundColor</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/backgroundColor</item>
-        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@color/backgroundColor</item>
         <item name="colorSurface">@color/cardBackground</item>
         <item name="colorOnSurface">@color/textPrimary</item>
-
-        <!-- Typography -->
-        <item name="android:fontFamily">sans-serif</item>
-
-        <!-- Smooth Animations -->
-        <item name="android:windowAnimationStyle">@style/WindowAnimationStyle</item>
     </style>
 
     <style name="Theme.Patra" parent="Base.Theme.Patra"/>
 
+    <!-- ============================================ -->
+    <!-- ANDROID 12+ SPLASHSCREEN API (compat to API 24) -->
+    <!-- OS paints icon + brand surface the instant the  -->
+    <!-- process starts, before SplashActivity inflates, -->
+    <!-- then hands off to SplashTheme with zero flash.  -->
+    <!-- ============================================ -->
+    <style name="Theme.Patra.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/backgroundColor</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_lynx_logo_swiss</item>
+        <item name="windowSplashScreenAnimationDuration">500</item>
+        <item name="postSplashScreenTheme">@style/SplashTheme</item>
+    </style>
+
     <!-- Window Animation Style -->
-    <style name="WindowAnimationStyle">
+    <style name="WindowAnimationStyle" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
         <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>
         <item name="android:activityCloseEnterAnimation">@android:anim/fade_in</item>
         <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
     </style>
 
-    <!-- Dark theme for ProfileEditActivity -->
+    <!-- Transparent Status Bar Theme -->
+    <style name="Theme.Patra.TransparentStatusBar" parent="Theme.Patra">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- Dark theme variant -->
     <style name="Theme.Patra.Dark" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@color/backgroundColor</item>
-        <item name="android:navigationBarColor">@color/backgroundColor</item>
+        <item name="android:statusBarColor">@color/darkBackground</item>
+        <item name="android:navigationBarColor">@color/darkBackground</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">@color/backgroundColor</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/darkBackground</item>
     </style>
 
     <!-- Card Styles -->
@@ -119,8 +133,23 @@
     <style name="TextOverline" parent="TextAppearance.MaterialComponents.Overline">
         <item name="android:textColor">@color/textTertiary</item>
         <item name="android:textSize">@dimen/text_overline</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.15</item>
+    </style>
+
+    <!-- Tabular numerals for point counters, timers, ranks (fixed-width digits) -->
+    <style name="TextTabular" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textColor">@color/textPrimary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <style name="TextTabularDisplay" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:textColor">@color/textPrimary</item>
+        <item name="android:textSize">@dimen/text_display</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <!-- ============================================ -->
@@ -175,6 +204,15 @@
         <item name="boxCornerRadiusBottomEnd">@dimen/corner_radius_md</item>
         <item name="hintTextColor">@color/textTertiary</item>
         <item name="android:textColorHint">@color/textTertiary</item>
+    </style>
+
+    <!-- Rounded Top Corners for ShapeableImageView -->
+    <style name="RoundedTopCorners" parent="">
+        <item name="cornerSizeTopLeft">0dp</item>
+        <item name="cornerSizeTopRight">0dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+        <item name="cornerFamily">rounded</item>
     </style>
 </resources>
 
