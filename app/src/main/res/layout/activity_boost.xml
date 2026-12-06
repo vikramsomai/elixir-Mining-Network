@@ -34,23 +34,22 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:background="@drawable/soft_card_background"
-                android:padding="11dp"
+                android:padding="12dp"
                 android:contentDescription="Back" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="16dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Boost Center"
+                    android:text="Boost center"
                     android:textColor="@color/textPrimary"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
+                    android:textSize="24sp"
                     android:fontFamily="sans-serif-medium" />
 
                 <TextView
@@ -66,26 +65,25 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_pill_coral_soft"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <ImageView
                     android:layout_width="12dp"
                     android:layout_height="12dp"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_zap"
                     android:importantForAccessibility="no"
-                    app:tint="@color/colorPrimary" />
+                    app:tint="@color/textSecondary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Multipliers"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif-medium" />
             </LinearLayout>
         </LinearLayout>
@@ -94,18 +92,18 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="22dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
-            app:strokeColor="#202430"
+            app:strokeColor="@color/borderColor"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="16dp">
 
                 <!-- Header Row -->
                 <LinearLayout
@@ -124,18 +122,17 @@
                         <ImageView
                             android:layout_width="12dp"
                             android:layout_height="12dp"
-                            android:layout_marginEnd="5dp"
+                            android:layout_marginEnd="4dp"
                             android:src="@drawable/ic_zap"
                             android:importantForAccessibility="no"
-                            app:tint="@color/colorPrimary" />
+                            app:tint="@color/textSecondary" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Live earning speed"
                             android:textColor="@color/textTertiary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
+                            android:textSize="12sp"
                             android:fontFamily="sans-serif-medium" />
                     </LinearLayout>
 
@@ -145,23 +142,23 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/badge_rounded_green"
                         android:paddingHorizontal="8dp"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="4dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <View
-                            android:layout_width="6dp"
-                            android:layout_height="6dp"
-                            android:layout_marginEnd="5dp"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginEnd="4dp"
                             android:background="@drawable/circle_green" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Active"
-                            android:textColor="@color/accentGreen"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textColor="@color/textPrimary"
+                            android:textSize="12sp"
+                            android:fontFamily="sans-serif-medium" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -178,19 +175,19 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="4.5000"
-                        android:textSize="36sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/textPrimary"
-                        android:fontFamily="sans-serif-medium" />
+                        android:textSize="32sp"
+                        android:textColor="@color/colorPrimary"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:layout_marginBottom="6dp"
+                        android:layout_marginBottom="8dp"
                         android:text="LYX / hour"
                         android:textSize="14sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:textColor="@color/textSecondary" />
                 </LinearLayout>
 
@@ -198,10 +195,10 @@
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:background="@drawable/bg_pill_emerald_soft"
                     android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
+                    android:paddingVertical="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -209,10 +206,9 @@
                         android:id="@+id/boostStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="x1.0 Base Rate Active"
-                        android:textColor="@color/accentGreen"
-                        android:textStyle="bold"
-                        android:textSize="13sp"
+                        android:text="x1.0 base rate active"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
                         android:fontFamily="sans-serif-medium" />
                 </LinearLayout>
             </LinearLayout>
@@ -226,9 +222,9 @@
             android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="16dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
-            app:strokeColor="#1F232E"
+            app:strokeColor="@color/borderColor"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -236,7 +232,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="36dp"
@@ -244,7 +240,7 @@
                     android:background="@drawable/soft_icon_background"
                     android:padding="8dp"
                     android:src="@drawable/ic_rocket"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Rocket" />
 
                 <LinearLayout
@@ -257,10 +253,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Stacking Boost Multipliers"
+                        android:text="Stacking boost multipliers"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
                         android:fontFamily="sans-serif-medium" />
 
                     <TextView
@@ -269,7 +264,7 @@
                         android:layout_marginTop="2dp"
                         android:text="Boosts stack together. Complete social tasks, check in daily, and invite teammates to increase your hourly rate."
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:lineSpacingExtra="2dp" />
                 </LinearLayout>
             </LinearLayout>
@@ -295,8 +290,7 @@
                 android:layout_weight="1"
                 android:text="Available boosts"
                 android:textColor="@color/textTertiary"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
@@ -304,10 +298,10 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/soft_icon_background"
                 android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="Tap to Complete"
+                android:paddingVertical="4dp"
+                android:text="Tap to complete"
                 android:textColor="@color/textSecondary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -335,8 +329,7 @@
                 android:layout_weight="1"
                 android:text="Active boosts"
                 android:textColor="@color/textTertiary"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
@@ -344,11 +337,11 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/badge_rounded_green"
                 android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="Currently Earning"
-                android:textColor="@color/accentGreen"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:paddingVertical="4dp"
+                android:text="Currently earning"
+                android:textColor="@color/textPrimary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

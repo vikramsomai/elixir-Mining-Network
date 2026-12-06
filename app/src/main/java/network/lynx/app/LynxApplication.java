@@ -20,11 +20,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.crashlytics.FirebaseCrashlytics;
 import com.google.firebase.database.FirebaseDatabase;
-import com.makeopinion.cpxresearchlib.CPXResearch;
-import com.makeopinion.cpxresearchlib.models.CPXConfiguration;
-import com.makeopinion.cpxresearchlib.models.CPXConfigurationBuilder;
-import com.makeopinion.cpxresearchlib.models.CPXStyleConfiguration;
-import com.makeopinion.cpxresearchlib.models.SurveyPosition;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -57,16 +52,7 @@ public class LynxApplication extends Application {
     private volatile SessionManager sessionManager;
     private volatile AnalyticsManager analyticsManager;
 
-    // CPX Research survey SDK (initialized once a FirebaseUser is signed in).
-    private static final String CPX_APP_ID = "38124";
-    private CPXResearch cpxResearch;
-    private String cpxInitializedUid;
-    private FirebaseAuth.AuthStateListener cpxAuthListener;
     private FirebaseAuth.AuthStateListener crashlyticsAuthListener;
-
-    public CPXResearch getCpxResearch() {
-        return cpxResearch;
-    }
 
     @Override
     public void onCreate() {
@@ -141,10 +127,6 @@ public class LynxApplication extends Application {
 
         // STEP 9.1: Initialize Crashlytics (stays on main so crashes are attributed early)
         initializeCrashlytics();
-
-        // STEP 9.5: Initialize CPX Research surveys after Application.onCreate() yields
-        // so Koin/Retrofit/SharedPreferences setup never stalls cold start on budget devices.
-        new Handler(Looper.getMainLooper()).post(this::initializeCpxResearch);
 
         // STEP 10: Schedule background workers
         scheduleBackgroundWorkers();
@@ -239,10 +221,6 @@ public class LynxApplication extends Application {
             // MiningLogger: local-only structured logging
             MiningLogger.getInstance(this);
             Log.d(TAG, "✅ MiningLogger initialized");
-
-            // MiningRepository: single gateway to Firebase for mining data
-            MiningRepository.getInstance(this);
-            Log.d(TAG, "✅ MiningRepository initialized");
 
             // MiningEngine: single source of truth for rate calculations
             MiningEngine.getInstance(this);
@@ -434,56 +412,6 @@ public class LynxApplication extends Application {
         }
     }
 
-    /**
-     * Initializes the CPX Research SDK for the signed-in user and re-initializes
-     * cleanly on auth state changes. The secure hash comes from BuildConfig
-     * (sourced from local.properties), never hardcoded.
-     */
-    private void initializeCpxResearch() {
-        try {
-            FirebaseAuth auth = FirebaseAuth.getInstance();
-            initCpxForUser(auth.getCurrentUser());
-            cpxAuthListener = firebaseAuth -> initCpxForUser(firebaseAuth.getCurrentUser());
-            auth.addAuthStateListener(cpxAuthListener);
-        } catch (Exception e) {
-            Log.w(TAG, "CPX Research init deferred: " + e.getMessage());
-        }
-    }
-
-    private void initCpxForUser(FirebaseUser user) {
-        if (user == null) return;
-        // The auth listener fires immediately with the current user, so this can be
-        // called twice for the same user. Guard to avoid double-init (leaks a
-        // CPXResearch instance and can duplicate survey cards/listeners).
-        if (cpxResearch != null && user.getUid().equals(cpxInitializedUid)) return;
-        cpxInitializedUid = user.getUid();
-        try {
-            CPXStyleConfiguration style = new CPXStyleConfiguration(
-                    SurveyPosition.SideRightNormal,
-                    "Answer short surveys to earn LYX loyalty points",
-                    20,
-                    "#ffffff",
-                    "#F2542D",
-                    true);
-            CPXConfiguration config = new CPXConfigurationBuilder(
-                    CPX_APP_ID,
-                    user.getUid(),
-                    BuildConfig.CPX_SECURITY_HASH,
-                    style)
-                    .build();
-            cpxResearch = CPXResearch.Companion.init(config);
-            if (BuildConfig.DEBUG) {
-                try {
-                    cpxResearch.setLogMode(true);
-                    Log.d(TAG, "CPX debug logging enabled");
-                } catch (Exception ignored) {}
-            }
-            Log.d(TAG, "✅ CPX Research initialized for user");
-        } catch (Throwable e) {
-            Log.w(TAG, "CPX Research init failed: " + e.getMessage());
-        }
-    }
-
     private void scheduleBackgroundWorkers() {
         // Notification channels must be initialized on main thread early
         NotificationHelper.getInstance(this);
@@ -552,7 +480,6 @@ public class LynxApplication extends Application {
 
         // Cleanup mining infrastructure
         MiningEngine.resetInstance();
-        MiningRepository.resetInstance();
         AntiCheatValidator.resetInstance();
 
         // Cleanup rewarded ad manager

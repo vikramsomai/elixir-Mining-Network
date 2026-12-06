@@ -19,7 +19,7 @@
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:src="@drawable/ic_star_filled"
-            app:tint="@color/colorPrimary"
+            app:tint="@color/textSecondary"
             android:contentDescription="Standings"/>
 
         <TextView
@@ -30,17 +30,15 @@
             android:text="@string/monthly_squad_standings_title"
             android:textColor="@color/textPrimary"
             android:textSize="16sp"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="THIS MONTH"
-            android:textColor="@color/colorPrimary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06"
+            android:text="This month"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
             android:background="@drawable/bg_tag_swiss"
             android:paddingHorizontal="8dp"
             android:paddingVertical="2dp"/>
@@ -49,7 +47,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:text="@string/monthly_squad_standings_subtitle"
         android:textColor="@color/textTertiary"
         android:textSize="12sp"
@@ -60,10 +58,10 @@
         android:id="@+id/standingsOwnRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/chip_swiss_inactive"
         android:orientation="horizontal"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -74,21 +72,18 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="YOUR VERIFIED INVITES"
+                android:text="Your verified invites"
                 android:textColor="@color/textSecondary"
-                android:textSize="10sp"
-                android:letterSpacing="0.06"
-                android:textStyle="bold"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
                 android:id="@+id/standingsOwnInvites"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="4dp"
                 android:textColor="@color/textPrimary"
-                android:textSize="22sp"
-                android:textStyle="bold"
+                android:textSize="24sp"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="0 Invites"/>
@@ -109,21 +104,18 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SEASON CONTRIBUTION"
+                android:text="Squad LYX this month"
                 android:textColor="@color/textSecondary"
-                android:textSize="10sp"
-                android:letterSpacing="0.06"
-                android:textStyle="bold"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
                 android:id="@+id/standingsOwnLyx"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:textColor="@color/colorPrimary"
-                android:textSize="22sp"
-                android:textStyle="bold"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/textPrimary"
+                android:textSize="24sp"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="0.00 LYX"/>
@@ -145,10 +137,8 @@
             android:layout_weight="0.8"
             android:text="@string/standings_rank_header"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:layout_width="0dp"
@@ -156,10 +146,8 @@
             android:layout_weight="2.2"
             android:text="@string/standings_node_header"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:layout_width="0dp"
@@ -168,10 +156,8 @@
             android:gravity="center"
             android:text="@string/standings_invites_header"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:layout_width="0dp"
@@ -180,10 +166,8 @@
             android:gravity="end"
             android:text="@string/standings_lyx_header"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
@@ -220,14 +204,14 @@
                 android:lineSpacingExtra="2dp"/>
 
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/btnSquadEmptyCta"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:layout_marginTop="16dp"
-            android:text="Invite Squad Member"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:text="Invite squad member"
+            android:textColor="@color/white"
+            android:textSize="14sp"
             android:textAllCaps="false"
             android:fontFamily="sans-serif-medium"
             android:insetTop="0dp"
@@ -242,11 +226,11 @@
         android:id="@+id/standingsCommunityNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:gravity="center"
         android:text="@string/monthly_squad_standings_community_note"
         android:textColor="@color/textTertiary"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:fontFamily="sans-serif"/>
 
 </LinearLayout>

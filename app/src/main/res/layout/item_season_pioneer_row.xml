@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
-    android:layout_marginBottom="6dp"
+    android:layout_marginBottom="8dp"
     app:cardCornerRadius="0dp"
     app:cardElevation="0dp"
     app:strokeWidth="1dp"
@@ -20,7 +20,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp">
+        android:paddingVertical="8dp">
 
         <!-- Rank Number -->
         <TextView
@@ -28,9 +28,9 @@
             android:layout_width="36dp"
             android:layout_height="wrap_content"
             android:text="#1"
-            android:textColor="@color/colorPrimary"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:textColor="@color/textPrimary"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
             android:fontFeatureSettings="tnum"
             tools:text="#1"/>
 
@@ -48,44 +48,29 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:text="P"
-                android:textColor="@color/colorPrimary"
+                android:textColor="@color/textPrimary"
                 android:textSize="14sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 tools:text="V"/>
         </FrameLayout>
 
-        <!-- Username Column + Verified Badge -->
-        <LinearLayout
+        <!-- Username + Verified Badge. The badge is a compound drawable (set in the adapter) so a
+             long name ellipsizes before it instead of pushing it out of the row. -->
+        <TextView
+            android:id="@+id/txtPioneerUsername"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="10dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/txtPioneerUsername"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@pioneer"
-                android:textColor="@color/textPrimary"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end"
-                tools:text="@vikram"/>
-
-            <ImageView
-                android:id="@+id/imgPioneerVerified"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginStart="4dp"
-                android:src="@drawable/ic_verified"
-                app:tint="@color/colorPrimary"
-                android:visibility="gone"
-                android:contentDescription="Verified"/>
-        </LinearLayout>
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="@pioneer"
+            android:textColor="@color/textPrimary"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:drawablePadding="4dp"
+            tools:text="@vikram"/>
 
         <!-- Season LYX Balance -->
         <LinearLayout
@@ -100,8 +85,8 @@
                 android:layout_height="wrap_content"
                 android:text="0.00"
                 android:textColor="@color/textPrimary"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="142.50"/>
 
@@ -110,9 +95,9 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:text="LYX"
-                android:textColor="@color/colorPrimary"
-                android:textSize="10sp"
-                android:textStyle="bold"/>
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"/>
         </LinearLayout>
 
     </LinearLayout>

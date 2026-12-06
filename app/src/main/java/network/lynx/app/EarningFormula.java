@@ -42,6 +42,17 @@ public final class EarningFormula {
         return rateForUserCount(currentUsersCount);
     }
 
+    /**
+     * User count at which the base rate halves next (the same tiers as rateForUserCount):
+     * 10,000 -> 50,000 -> 250,000. Past the last tier there is no further halving scheduled,
+     * so the last tier is returned.
+     */
+    public static long nextHalvingThreshold(long currentUsersCount) {
+        if (currentUsersCount < 10_000L) return 10_000L;
+        if (currentUsersCount < 50_000L) return 50_000L;
+        return 250_000L;
+    }
+
     /** Whether the shared 2x rate boost (Home boost button or spin-wheel jackpot) is active. */
     public static boolean isAd2xActive(long boostExpiresAt, long serverNow) {
         return boostExpiresAt > serverNow;

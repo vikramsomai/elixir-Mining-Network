@@ -19,8 +19,6 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
-import com.google.android.gms.ads.MobileAds;
-import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -36,7 +34,6 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.concurrent.Executors;
 
-import java.util.Collections;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -113,12 +110,12 @@ public class MainActivity extends AppCompatActivity {
                             bottomNavigationView.setSelectedItemId(R.id.navProfile);
                             break;
                         default:
-                            if (!DeepLinkHandler.handleIntent(this, getIntent())) {
-                                loadFragment(new HomeFragment());
-                            }
+                            loadFragment(new HomeFragment());
+                            DeepLinkHandler.handleIntent(this, getIntent());
                     }
-                } else if (!DeepLinkHandler.handleIntent(this, getIntent())) {
+                } else {
                     loadFragment(new HomeFragment());
+                    DeepLinkHandler.handleIntent(this, getIntent());
                 }
             }
         }
@@ -203,14 +200,11 @@ public class MainActivity extends AppCompatActivity {
                 Executors.newSingleThreadExecutor().execute(() -> {
                     try {
                         FCMTokenManager.getInstance(MainActivity.this).initializeToken();
+                        FCMTokenManager.getInstance(MainActivity.this).subscribeToAnnouncementsTopic();
                         LegacyMigrationManager.checkAndMigrateUser(MainActivity.this);
                         RewardedAdManager.getInstance().syncDailyCapFromServer();
-                        AntiFarmingReferralManager.claimPendingInviterRewards(MainActivity.this);
-                        // Credits the CURRENT user's own +500 LYX invitee bonus once they've met
-                        // the 3-active-day / email-verified / not-multi-account conditions. This
-                        // had zero live call sites before - the invitee was promised the bonus at
-                        // bind time but nothing ever paid it out.
-                        AntiFarmingReferralManager.checkAndVerifyReferralStatus(MainActivity.this);
+                        // Referral rewards (+500 each side) are paid by the server's hourly
+                        // verifyReferralsServerSide job; nothing to do on the device.
                         SeasonRolloverService.getInstance(MainActivity.this).checkAndRollover((activeSeason, seasonCoins, rolledOver) ->
                                 Log.d(TAG, "Season rollover check complete - activeSeason: " + activeSeason + ", seasonCoins: " + seasonCoins + ", rolledOver: " + rolledOver));
 
@@ -222,12 +216,6 @@ public class MainActivity extends AppCompatActivity {
                             });
                             ActiveDaysTracker.recordActiveDay();
                         }
-
-                        RequestConfiguration configuration =
-                                new RequestConfiguration.Builder()
-                                        .setTestDeviceIds(Collections.singletonList("YOUR_DEVICE_ID"))
-                                        .build();
-                        MobileAds.setRequestConfiguration(configuration);
                     } catch (Exception e) {
                         Log.e(TAG, "Deferred background init error", e);
                     }
@@ -284,13 +272,13 @@ public class MainActivity extends AppCompatActivity {
         if (intent == null || !intent.hasExtra("test_notif")) return;
         String test = intent.getStringExtra("test_notif");
         if ("reward".equals(test)) {
-            NotificationHelper.getInstance(this).showRewardEarned("Streak Reward Claimed!", 5.0, "Day 1 Streak");
+            NotificationHelper.getInstance(this).showRewardEarned("Streak Reward Claimed", 5.0, "Day 1 Streak");
         } else if ("mining_start".equals(test)) {
             NotificationHelper.getInstance(this).showMiningStarted(4.5);
         } else if ("mining_complete".equals(test)) {
             NotificationHelper.getInstance(this).showMiningComplete(108.0);
         } else if ("squad_ping".equals(test)) {
-            NotificationHelper.getInstance(this).showSquadPingReceived("A teammate is reminding you to activate your daily LYX pioneer!");
+            NotificationHelper.getInstance(this).showSquadPingReceived("A teammate is reminding you to activate your daily LYX pioneer");
         } else if ("app_update".equals(test)) {
             AppUpdateHelper.getInstance().showUpdateDialog(
                     this,
@@ -387,6 +375,25 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Unread notifications + new announcements, shown as a badge on the Home tab. */
+    public void setHomeBadgeCount(int count) {
+        if (isFinishing() || isDestroyed() || bottomNavigationView == null) return;
+        try {
+            if (count > 0) {
+                com.google.android.material.badge.BadgeDrawable b = bottomNavigationView.getOrCreateBadge(R.id.navHome);
+                b.setBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.colorPrimary));
+                b.setBadgeTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white));
+                b.setMaxCharacterCount(2); // 9+
+                b.setNumber(count);
+                b.setVisible(true);
+            } else {
+                bottomNavigationView.removeBadge(R.id.navHome);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "setHomeBadgeCount failed: " + e.getMessage());
+        }
+    }
+
     private void setupNavigation() {
         if (bottomNavigationView == null) return;
         bottomNavigationView.setOnItemSelectedListener(item -> {
@@ -454,8 +461,13 @@ public class MainActivity extends AppCompatActivity {
 
         FragmentTransaction transaction = fragmentManager.beginTransaction();
         transaction.setReorderingAllowed(true);
-        if (activeFragment != null) {
-            transaction.hide(activeFragment);
+        // Hide every other visible tab, not just activeFragment: after the system recreates the
+        // activity (or on account switch) activeFragment is null while restored tabs are still
+        // attached and visible, so the new tab was drawn on top of an old one.
+        for (Fragment f : fragmentManager.getFragments()) {
+            if (f != targetFragment && f.getId() == R.id.framelayout && f.isAdded() && !f.isHidden()) {
+                transaction.hide(f);
+            }
         }
 
         if (!targetFragment.isAdded()) {
@@ -518,12 +530,62 @@ public class MainActivity extends AppCompatActivity {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             android.content.SharedPreferences permPrefs =
                     getSharedPreferences("notif_permission_prefs", MODE_PRIVATE);
-            if (permPrefs.getBoolean("asked_on_first_launch", false)) return;
-            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (!permPrefs.getBoolean("asked_on_first_launch", false)
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 permPrefs.edit().putBoolean("asked_on_first_launch", true).apply();
                 Log.d(TAG, "Requesting POST_NOTIFICATIONS permission");
                 requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST_CODE);
+                return; // battery prompt follows the permission result, never on top of it
             }
+        }
+        maybePromptBatteryOptimization();
+    }
+
+    /**
+     * Phones from these makers kill background work (WorkManager jobs, alarms) unless the app
+     * is exempt from battery optimisation, which is the usual reason reminders never arrive.
+     * Ask once, and only open the system settings screen (no restricted permission needed).
+     */
+    private void maybePromptBatteryOptimization() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) return;
+            String maker = android.os.Build.MANUFACTURER == null ? ""
+                    : android.os.Build.MANUFACTURER.toLowerCase(java.util.Locale.US);
+            String[] aggressive = {"xiaomi", "redmi", "poco", "huawei", "honor", "oppo", "vivo",
+                    "realme", "oneplus", "meizu", "asus", "tecno", "infinix", "itel", "samsung"};
+            boolean isAggressive = false;
+            for (String m : aggressive) {
+                if (maker.contains(m)) { isAggressive = true; break; }
+            }
+            if (!isAggressive) return;
+
+            android.content.SharedPreferences prefs =
+                    getSharedPreferences("notif_permission_prefs", MODE_PRIVATE);
+            if (prefs.getBoolean("battery_prompt_shown", false)) return;
+
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            if (!androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) return;
+            if (isFinishing() || isDestroyed()) return;
+
+            prefs.edit().putBoolean("battery_prompt_shown", true).apply();
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Get session & streak reminders")
+                    .setMessage("Your phone's battery saver can block reminders when the app is closed. "
+                            + "Set Lynx to \"Unrestricted\" / \"Don't optimise\" so you never miss a "
+                            + "finished session or a streak.")
+                    .setPositiveButton("Open settings", (d, w) -> {
+                        try {
+                            startActivity(new android.content.Intent(
+                                    android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Exception e) {
+                            Log.w(TAG, "Battery optimisation settings unavailable", e);
+                        }
+                    })
+                    .setNegativeButton("Not now", null)
+                    .show();
+        } catch (Exception e) {
+            Log.w(TAG, "Battery optimisation prompt failed", e);
         }
     }
 
@@ -534,6 +596,7 @@ public class MainActivity extends AppCompatActivity {
             if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 Log.d(TAG, "POST_NOTIFICATIONS permission granted by user");
                 NotificationHelper.getInstance(this); // Pre-warm channels
+                maybePromptBatteryOptimization();
             } else {
                 Log.w(TAG, "POST_NOTIFICATIONS permission denied by user");
             }
@@ -559,6 +622,12 @@ public class MainActivity extends AppCompatActivity {
 
                                 if ("referral_ping".equals(type) && message != null) {
                                     NotificationHelper.getInstance(MainActivity.this).showSquadPingReceived(message);
+                                }
+                                // New unread notification: refresh the Home bell + nav badge.
+                                if (homeFragment instanceof HomeFragment && homeFragment.isAdded()) {
+                                    ((HomeFragment) homeFragment).refreshUnreadBadge();
+                                } else {
+                                    AnnouncementStore.countUnread(MainActivity.this, MainActivity.this::setHomeBadgeCount);
                                 }
                             }
                         }

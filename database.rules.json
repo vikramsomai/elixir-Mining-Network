@@ -1,121 +1,328 @@
 {
   "rules": {
     "users": {
-      ".indexOn": ["totalcoins", "seasonCoins", "seasonLyx", "referralCode", "referredBy", "isSessionActive", "turboHour/expiresAt", "activityLock/lastActivityTime", "lastActiveAt"],
-      ".read": "auth != null",
+      ".indexOn": [
+        "totalcoins",
+        "seasonCoins",
+        "seasonLyx",
+        "referralCode",
+        "referredBy",
+        "isSessionActive",
+        "turboHour/expiresAt",
+        "activityLock/lastActivityTime",
+        "lastActiveAt",
+        "sessionEndAt",
+        "lastStreakClaimAt"
+      ],
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid && (!data.exists() || ((!newData.hasChild('v2Migrated') || data.child('v2Migrated').val() == newData.child('v2Migrated').val() || (data.child('v2Migrated').val() != true && newData.child('v2Migrated').val() == true)) && (!newData.hasChild('isBanned') || newData.child('isBanned').val() == data.child('isBanned').val()) && (!newData.hasChild('multiAccountFlag') || newData.child('multiAccountFlag').val() == data.child('multiAccountFlag').val() || (data.child('multiAccountFlag').val() == false && newData.child('multiAccountFlag').val() == true)) && (!data.hasChild('v2Migrated') || data.child('v2Migrated').val() != true || (!newData.hasChild('legacyCoins') || newData.child('legacyCoins').val() == data.child('legacyCoins').val())) && (!data.hasChild('v2Migrated') || data.child('v2Migrated').val() != true || (!newData.hasChild('legacyCoinsSnapshot') || newData.child('legacyCoinsSnapshot').val() == data.child('legacyCoinsSnapshot').val())) && (!data.hasChild('v2Migrated') || data.child('v2Migrated').val() != true || (!newData.hasChild('isOgFounder') || newData.child('isOgFounder').val() == data.child('isOgFounder').val())) && (!data.hasChild('v2Migrated') || data.child('v2Migrated').val() != true || (!newData.hasChild('ogTier') || newData.child('ogTier').val() == data.child('ogTier').val()))))",
         "totalcoins": {
-          ".validate": "!data.exists() ? (newData.val() >= 0 && newData.val() <= 50) : (newData.val() >= 0 && (newData.val() <= data.val() + 500 || (data.parent().child('v2Migrated').val() != true && newData.parent().child('v2Migrated').val() == true && newData.val() <= 5000)))"
+          ".write": false
         },
-        "referredBy": {
-          ".validate": "!data.exists() && newData.isString()"
+        "totalCoins": {
+          ".write": false
         },
-        "v2ActiveDays": {
-          ".validate": "!data.exists() ? newData.val() <= 1 : (newData.val() >= data.val() && newData.val() <= data.val() + 1)"
+        "seasonCoins": {
+          ".write": false
         },
-        "v2Migrated": {
-          ".validate": "!data.exists() ? (newData.val() == false || newData.val() == true) : (data.val() == true ? newData.val() == true : newData.isBoolean())"
+        "seasonLyx": {
+          ".write": false
         },
-        "legacyCoins": {
-          ".validate": "!data.exists() || data.parent().child('v2Migrated').val() != true || data.val() == newData.val()"
+        "sessionEarnings": {
+          ".write": false
         },
-        "legacyCoinsSnapshot": {
-          ".validate": "!data.exists() || data.parent().child('v2Migrated').val() != true || data.val() == newData.val()"
+        "lastSettledSessionStartTime": {
+          ".write": false
         },
-        "isOgFounder": {
-          ".validate": "!data.exists() || data.parent().child('v2Migrated').val() != true || data.val() == newData.val()"
+        "lastClaimedSessionStart": {
+          ".write": false
         },
-        "ogTier": {
-          ".validate": "newData.isString() && (!data.exists() || data.parent().child('v2Migrated').val() != true || data.val() == newData.val())"
+        "sessionStartAt": {
+          ".write": false
         },
-        "legacySnapshotAt": {
-          ".validate": "newData.isNumber() && (!data.exists() || data.parent().child('v2Migrated').val() != true || data.val() == newData.val())"
+        "sessionEndAt": {
+          ".write": false
         },
-        "ogTicketsClaimedSeason": {
-          ".validate": "newData.isBoolean()"
+        "isSessionActive": {
+          ".write": false
         },
-        "isBanned": {
-          ".validate": "data.val() == newData.val() || (!data.exists() && newData.val() == false)"
+        "sessionEffectiveRate": {
+          ".write": false
         },
-        "multiAccountFlag": {
-          ".validate": "!data.exists() ? newData.val() == false : (data.val() == true ? newData.val() == true : newData.isBoolean())"
+        "sessionAd2x": {
+          ".write": false
         },
-        "ogWelcomeShown": {
-          ".validate": "!data.exists() ? (newData.val() == false || newData.val() == true) : (data.val() == true ? newData.val() == true : newData.isBoolean())"
+        "sessionBoostSegments": {
+          ".write": false
         },
-        "starterMilestoneClaimed": {
-          ".validate": "!data.exists() ? (newData.val() == false || newData.val() == true) : (data.val() == true ? newData.val() == true : newData.isBoolean())"
-        },
-        "rigLevel": {
-          ".validate": "newData.isNumber() && (!data.exists() ? (newData.val() >= 1 && newData.val() <= 3) : (newData.val() == data.val() + 1 && newData.val() <= 3))"
-        },
-        "last_passive_claim_at": {
-          ".validate": "newData.isNumber() && (!data.exists() || newData.val() >= data.val()) && newData.val() <= now + 120000"
-        },
-        "streakCount": {
-          ".validate": "newData.isNumber() && newData.val() >= 0"
-        },
-        "lastStreakReward": {
-          ".validate": "newData.isNumber() && newData.val() >= 0"
-        },
-        "lastStreakClaimAt": {
-          ".validate": "newData.isNumber() && newData.val() <= now + 120000"
-        },
-        "streakAdBonusClaimed": {
-          ".validate": "newData.isBoolean()"
-        },
-        "claimedStreakMilestones": {
-          "$milestone": {
-            ".validate": "!data.exists()"
-          }
-        },
-        "spinState": {
-          "dayKey": {
-            ".validate": "newData.isString()"
-          },
-          "spinsUsedToday": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
-          },
-          "lastSpinTimestamp": {
-            ".validate": "newData.isNumber() && newData.val() <= now + 120000"
-          }
-        },
-        "flipsUsedToday": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4"
-        },
-        "lastFlipDayUtc": {
-          ".validate": "newData.isString()"
+        "session": {
+          ".write": false
         },
         "boostExpiresAt": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 604800000"
+          ".write": false
+        },
+        "dailyBoostMilestone": {
+          ".write": false
+        },
+        "dailyBoostCount": {
+          ".write": false
+        },
+        "streakCount": {
+          ".write": false
+        },
+        "lastStreakReward": {
+          ".write": false
+        },
+        "lastStreakClaimAt": {
+          ".write": false
+        },
+        "streakAdBonusClaimed": {
+          ".write": false
+        },
+        "claimedStreakMilestones": {
+          ".write": false
+        },
+        "claimed_milestones": {
+          ".write": false
+        },
+        "spinState": {
+          ".write": false
+        },
+        "totalSpins": {
+          ".write": false
+        },
+        "flipsUsedToday": {
+          ".write": false
+        },
+        "lastFlipDayUtc": {
+          ".write": false
+        },
+        "loginCalendar": {
+          ".write": false
+        },
+        "achievements": {
+          ".write": false
+        },
+        "weeklyChallenge": {
+          ".write": false
+        },
+        "claimedDailyBoostMilestones": {
+          ".write": false
+        },
+        "claimedInviterRewards": {
+          ".write": false
+        },
+        "referralVerifiedRewardPaid": {
+          ".write": false
+        },
+        "referralVerified": {
+          ".write": false
+        },
+        "referralCount": {
+          ".write": false
+        },
+        "verifiedReferrals": {
+          ".write": false
+        },
+        "referredBy": {
+          ".write": false
+        },
+        "referredByCode": {
+          ".write": false
+        },
+        "referralStatus": {
+          ".write": false
+        },
+        "inviteBonusClaimed": {
+          ".write": false
+        },
+        "inviteBonusGivenFor": {
+          ".write": false
+        },
+        "welcomeGrantClaimed": {
+          ".write": false
+        },
+        "commissionFor": {
+          ".write": false
+        },
+        "commissions": {
+          ".write": false,
+          ".indexOn": [
+            "timestamp"
+          ]
+        },
+        "ledger": {
+          ".write": false,
+          ".indexOn": [
+            "ts"
+          ]
+        },
+        "missions": {
+          ".write": false
+        },
+        "mysteryBox": {
+          ".write": false
+        },
+        "sessionsCompleted": {
+          ".write": false
+        },
+        "streakFreezes": {
+          ".write": false
+        },
+        "league": {
+          ".write": false
+        },
+        "leagueTier": {
+          ".write": false
+        },
+        "lastLeagueResult": {
+          ".write": false
+        },
+        "weekEarn": {
+          ".write": false
+        },
+        "squadActiveToday": {
+          ".write": false
+        },
+        "transactions": {
+          ".write": false
+        },
+        "v2ActiveDays": {
+          ".write": false
+        },
+        "daily_active_days": {
+          ".write": false
+        },
+        "v2Migrated": {
+          ".write": false
+        },
+        "legacyCoins": {
+          ".write": false
+        },
+        "legacyCoinsSnapshot": {
+          ".write": false
+        },
+        "legacySnapshotAt": {
+          ".write": false
+        },
+        "legacyTotalCoins": {
+          ".write": false
+        },
+        "season1SnapshotTaken": {
+          ".write": false
+        },
+        "activeSeason": {
+          ".write": false
+        },
+        "season_history": {
+          ".write": false
+        },
+        "isOgFounder": {
+          ".write": false
+        },
+        "ogTier": {
+          ".write": false
+        },
+        "isOgLegend": {
+          ".write": false
+        },
+        "isAmbassador": {
+          ".write": false
+        },
+        "isBanned": {
+          ".write": false
+        },
+        "rigLevel": {
+          ".write": false
+        },
+        "cosmetics": {
+          ".write": false
+        },
+        "squadWarEnteredAt": {
+          ".write": false
+        },
+        "emailVerified": {
+          ".write": false
+        },
+        "emailVerifiedAt": {
+          ".write": false
+        },
+        "trustCircle": {
+          ".write": false
+        },
+        "createdAt": {
+          ".write": "auth != null && auth.uid == $uid && (!data.exists() || data.val() == newData.val())",
+          ".validate": "newData.isNumber() && newData.val() <= now + 120000"
+        },
+        "referralCode": {
+          ".write": "auth != null && auth.uid == $uid && (!data.exists() || data.val() == newData.val() || data.val() == 'XXXXXX')",
+          ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 16"
+        },
+        "multiAccountFlag": {
+          ".write": "auth != null && auth.uid == $uid && newData.val() == true"
         },
         "recentReferralJoins": {
           "$pushId": {
-            ".validate": "data.exists()",
             "seen": {
+              ".write": "auth != null && auth.uid == $uid && data.parent().exists()",
               ".validate": "newData.isBoolean()"
             }
           }
         },
         "pingCooldowns": {
           "$memberUid": {
-            ".validate": "newData.isNumber() && newData.val() <= now + 120000 && (!data.exists() || newData.val() - data.val() >= 86400000)"
+            ".write": "auth != null && auth.uid == $uid",
+            ".validate": "data.val() == newData.val() || newData.isNumber() && newData.val() <= now + 120000 && (!data.exists() || newData.val() - data.val() >= 86400000)"
           }
+        },
+        "last_passive_claim_at": {
+          ".write": false
+        },
+        "$other": {
+          ".write": "auth != null && auth.uid == $uid"
+        },
+        "comebackBoostAt": {
+          ".write": false
+        },
+        "country": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2}$/)"
+        },
+        "sessionBaseRate": {
+          ".write": false
+        },
+        "sessionBonusCap": {
+          ".write": false
+        },
+        "activeReferrals": {
+          ".write": false
+        },
+        "lastSessionBase": {
+          ".write": false
+        },
+        "lastSessionBonus": {
+          ".write": false
+        }
+      }
+    },
+    "publicProfiles": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "seasonCoins",
+        "totalcoins",
+        "seasonLyx",
+        "lastActive"
+      ],
+      "$uid": {
+        "lastActive": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isNumber() && newData.val() > 0"
         }
       }
     },
     "user_referrals": {
       "$inviterUid": {
-        ".read": "auth != null && auth.uid == $inviterUid",
-        "$inviteeUid": {
-          ".write": "auth != null && (auth.uid == $inviterUid || auth.uid == $inviteeUid)",
-          ".validate": "!newData.hasChild('status') || newData.child('status').val() == 'pending' || (newData.child('status').val() == 'verified' && auth.token.admin == true)",
-          "inviteBonusClaimed": {
-            ".validate": "!data.exists() ? (newData.val() == false || newData.val() == true) : (data.val() == true ? newData.val() == true : newData.isBoolean())"
-          }
-        }
+        ".read": "auth != null && auth.uid == $inviterUid"
       }
     },
     "ping_requests": {
@@ -153,20 +360,31 @@
     },
     "user_activity": {
       "$uid": {
-        ".read": "auth != null",
+        ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid"
       }
     },
     "devices": {
       "$deviceId": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.val() == auth.uid)"
+        ".write": "auth != null && newData.val() == auth.uid && (!data.exists() || data.val() == auth.uid)"
+      }
+    },
+    "notificationAnalytics": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$eventId": {
+          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.exists()",
+          ".validate": "newData.child('engagedAt').isNumber() && newData.child('engagedAt').val() <= now + 120000"
+        }
       }
     },
     "redemptions": {
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
-        ".indexOn": ["timestamp"],
+        ".indexOn": [
+          "timestamp"
+        ],
         "$redemptionId": {
           ".write": "auth != null && auth.uid == $uid && (!data.exists() ? newData.child('status').val() == 'Pending' : (data.child('status').val() == 'Pending' && newData.child('status').val() == 'Pending'))"
         }
@@ -181,7 +399,9 @@
     "public_payouts": {
       ".read": "auth != null",
       ".write": "auth != null && (auth.token.admin == true )",
-      ".indexOn": ["timestamp"]
+      ".indexOn": [
+        "timestamp"
+      ]
     },
     "config": {
       ".read": true,
@@ -227,24 +447,80 @@
         ".read": true,
         "entries": {
           ".read": true,
-          ".indexOn": ["seasonPoints"],
+          ".indexOn": [
+            "seasonPoints"
+          ],
           "$uid": {
-            ".write": "auth != null && auth.uid == $uid",
-            "seasonPoints": {
-              ".validate": "!data.exists() ? newData.val() <= 500 : (newData.val() >= data.val() && newData.val() <= data.val() + 500)"
-            },
-            "seasonTickets": {
-              ".validate": "!data.exists() ? newData.val() <= 10 : (newData.val() >= data.val() && newData.val() <= data.val() + 10)"
-            },
-            "isOgLegend": {
-              ".validate": "newData.isBoolean()"
-            }
+            ".write": "auth != null && auth.token.admin == true"
           }
         }
       }
     },
+    "stats": {
+      ".read": "auth != null",
+      ".write": false
+    },
+    "feed": {
+      ".read": "auth != null",
+      ".write": false,
+      ".indexOn": [
+        "at"
+      ]
+    },
+    "leagueGroups": {
+      ".read": false,
+      ".write": false
+    },
+    "leagueMeta": {
+      ".read": false,
+      ".write": false
+    },
+    "leagueResults": {
+      ".read": false,
+      ".write": false
+    },
+    "referralContest": {
+      ".read": false,
+      ".write": false,
+      "$month": {
+        ".indexOn": [
+          "count"
+        ]
+      }
+    },
+    "referralContestResults": {
+      ".read": false,
+      ".write": false
+    },
+    "activeSessions": {
+      ".read": false,
+      ".write": false
+    },
     "leaderboards": {
       ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin == true"
+    },
+    "announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin == true",
+      "feed": {
+        ".indexOn": ["publishedAt"]
+      }
+    },
+    "leaderboard": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin == true",
+      "weekly": {
+        ".indexOn": ["publishedAt"]
+      },
+      "monthly": {
+        ".indexOn": ["publishedAt"]
+      }
+    },
+    "appConfig": {
+      "latestVersion": {
+        ".read": "auth != null"
+      },
       ".write": "auth != null && auth.token.admin == true"
     }
   }

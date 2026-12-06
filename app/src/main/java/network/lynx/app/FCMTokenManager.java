@@ -45,6 +45,7 @@ public class FCMTokenManager {
     public static final String TOPIC_TURBO_HOUR = "turbo_hour";
     public static final String TOPIC_APP_UPDATES = "app_updates";
     public static final String TOPIC_PROMOTIONS = "promotions";
+    public static final String TOPIC_ANNOUNCEMENTS = "lynx_announcements";
 
     private static volatile FCMTokenManager instance;
     private final Context context;
@@ -185,6 +186,20 @@ public class FCMTokenManager {
                         Log.d(TAG, "Subscribed to: " + TOPIC_APP_UPDATES);
                     }
                 });
+
+        subscribeToAnnouncementsTopic();
+    }
+
+    /**
+     * Subscribes this device to the broadcast announcements & weekly/monthly reward topic.
+     */
+    public void subscribeToAnnouncementsTopic() {
+        FirebaseMessaging.getInstance().subscribeToTopic(TOPIC_ANNOUNCEMENTS)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        Log.d(TAG, "Subscribed to: " + TOPIC_ANNOUNCEMENTS);
+                    }
+                });
     }
 
     /**
@@ -197,12 +212,35 @@ public class FCMTokenManager {
         messaging.unsubscribeFromTopic(TOPIC_TURBO_HOUR);
         messaging.unsubscribeFromTopic(TOPIC_APP_UPDATES);
         messaging.unsubscribeFromTopic(TOPIC_PROMOTIONS);
+        messaging.unsubscribeFromTopic(TOPIC_ANNOUNCEMENTS);
 
         // Clear cached token
         cachedToken = null;
         prefs.edit().remove("fcm_token").apply();
 
         Log.d(TAG, "Unsubscribed from all FCM topics");
+    }
+
+    /**
+     * Detach this device's token from the signed-in user's server records (call on logout,
+     * while still authenticated). The FCM token itself is per-device and is NOT rotated, so
+     * without this the previous account's targeted pushes kept arriving on this device after
+     * someone else logged in.
+     */
+    public void clearServerTokenForCurrentUser() {
+        String userId = getCurrentUserId();
+        if (userId == null) return;
+        try {
+            FirebaseFirestore.getInstance().collection("fcmTokens").document(userId).delete();
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to remove Firestore token", e);
+        }
+        try {
+            FirebaseDatabase.getInstance().getReference("users")
+                    .child(userId).child("fcmToken").removeValue();
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to remove RTDB token", e);
+        }
     }
 
     /**

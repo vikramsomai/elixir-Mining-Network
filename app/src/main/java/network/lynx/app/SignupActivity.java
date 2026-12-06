@@ -10,7 +10,6 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.method.HideReturnsTransformationMethod;
 import android.text.method.PasswordTransformationMethod;
-import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.widget.CheckBox;
@@ -59,12 +58,29 @@ public class SignupActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signup);
+        try {
+            androidx.activity.EdgeToEdge.enable(this);
+        } catch (Throwable ignored) {}
+        // Keep the form below the status bar and above the nav bar (it scrolled under the
+        // clock before, unlike the Login screen which already did this).
+        View root = findViewById(R.id.signupRoot);
+        if (root != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+                androidx.core.graphics.Insets bars = insets.getInsets(
+                        androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                v.setPadding(v.getPaddingLeft(), bars.top, v.getPaddingRight(), bars.bottom);
+                return insets;
+            });
+        }
 
         email = findViewById(R.id.email);
         password = findViewById(R.id.password);
         username = findViewById(R.id.username);
         referral= findViewById(R.id.referral);
         termsCheckbox = findViewById(R.id.termsCheckBox);
+        // "Terms" / "Privacy Policy" open the website pages people agree to.
+        ExternalLinkHelper.linkLegalText(findViewById(R.id.termsTextView));
+        ExternalLinkHelper.linkLegalText(findViewById(R.id.googleLegalNote));
         TextView login = findViewById(R.id.loginid);
 
         mAuth = FirebaseAuth.getInstance();
@@ -74,7 +90,14 @@ public class SignupActivity extends AppCompatActivity {
 
         findViewById(R.id.signupBtn).setOnClickListener(view -> registerUser());
         findViewById(R.id.googleSignUpBtn).setOnClickListener(view -> signInWithGoogle());
-        login.setOnClickListener(view -> startActivity(new Intent(SignupActivity.this, LoginActivity.class)));
+        // Back to the Login screen underneath instead of stacking Login -> Signup -> Login ...
+        login.setOnClickListener(view -> {
+            if (isTaskRoot()) {
+                startActivity(new Intent(SignupActivity.this, LoginActivity.class)
+                        .putExtra("force_show_login", true));
+            }
+            finish();
+        });
 
         // Password visibility toggle
         ImageView passwordToggle = findViewById(R.id.passwordToggle);
@@ -117,21 +140,35 @@ public class SignupActivity extends AppCompatActivity {
     }
 
     private void signInWithGoogle() {
-        Intent signInIntent = mGoogleSignInClient.getSignInIntent();
-        startActivityForResult(signInIntent, RC_SIGN_IN);
+        // Always show the account picker (see LoginActivity.signInWithGoogle).
+        View btn = findViewById(R.id.googleSignUpBtn);
+        if (btn != null) btn.setEnabled(false);
+        mGoogleSignInClient.signOut().addOnCompleteListener(this, t -> {
+            if (btn != null) btn.setEnabled(true);
+            startActivityForResult(mGoogleSignInClient.getSignInIntent(), RC_SIGN_IN);
+        });
     }
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == RC_SIGN_IN) {
+            if (data == null) return; // account picker dismissed
             Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
             try {
                 GoogleSignInAccount account = task.getResult(ApiException.class);
+                if (account == null || account.getIdToken() == null) {
+                    // getCredential(null, null) throws IllegalArgumentException -> crash.
+                    ToastUtils.showInfo(this, "Google Sign-In Failed");
+                    return;
+                }
                 firebaseAuthWithGoogle(account.getIdToken());
             } catch (ApiException e) {
                 Log.w("GoogleSignIn", "Google sign in failed", e);
-                ToastUtils.showInfo(this, "Google Sign-In Failed");
+                if (e.getStatusCode() == 12501) return; // user closed the picker
+                ToastUtils.showInfo(this, e.getStatusCode() == 7
+                        ? "No connection. Check your internet and try again."
+                        : "Google sign-in failed (code " + e.getStatusCode() + "). Please try again.");
             }
         }
     }
@@ -144,31 +181,25 @@ public class SignupActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
-                            saveUserToDatabase(user, user.getDisplayName());
+                            // An existing Google account tapping "Sign up with Google" must NOT go
+                            // through saveUserToDatabase(): its setValue() replaced the whole
+                            // users/{uid} node, wiping the user's balance, referrals and history.
+                            FirebaseDatabase.getInstance().getReference("users").child(user.getUid())
+                                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                                        @Override
+                                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                                            if (isFinishing() || isDestroyed()) return;
+                                            completeGoogleSignIn(user, snapshot.exists());
+                                        }
 
-                            // FIX: Clear old user data before saving new user
-                            SharedPreferences prefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
-                            String oldUserId = prefs.getString("userid", null);
-                            if (oldUserId != null && !oldUserId.equals(user.getUid())) {
-                                clearOldUserPreferences(oldUserId);
-                            }
-
-                            // Save user ID and username in SharedPreferences for ReferralActivity
-                            SharedPreferences.Editor editor = prefs.edit();
-                            editor.clear(); // Clear all old data
-                            editor.putString("userid", user.getUid());
-                            editor.putString("username", user.getDisplayName());
-                            editor.putString("profilePicUrl", user.getPhotoUrl()!=null?user.getPhotoUrl().toString():"");
-                            editor.putBoolean("isNewUser", true);
-                            editor.apply();
-
-                            ToastUtils.showInfo(this, "Google Sign-In Successful");
-
-                            // Navigate to ReferralActivity
-                            Intent intent = new Intent(SignupActivity.this, ReferralActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish(); // Close SignupActivity
+                                        @Override
+                                        public void onCancelled(@NonNull DatabaseError error) {
+                                            Log.w("GoogleSignIn", "Profile lookup failed", error.toException());
+                                            mAuth.signOut();
+                                            if (isFinishing() || isDestroyed()) return;
+                                            ToastUtils.showError(SignupActivity.this, "Sign-in failed. Please try again.");
+                                        }
+                                    });
                         }
                     } else {
                         Log.w("GoogleSignIn", "Sign in with credential failed", task.getException());
@@ -178,6 +209,42 @@ public class SignupActivity extends AppCompatActivity {
     }
 
 
+
+    private void completeGoogleSignIn(FirebaseUser user, boolean existingUser) {
+        if (!existingUser) {
+            saveUserToDatabase(user, user.getDisplayName());
+        }
+
+        // FIX: Clear old user data before saving new user
+        SharedPreferences prefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
+        String oldUserId = prefs.getString("userid", null);
+        if (oldUserId != null && !oldUserId.equals(user.getUid())) {
+            clearOldUserPreferences(oldUserId);
+        }
+
+        // Save user ID and username in SharedPreferences for ReferralActivity
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.clear(); // Clear all old data
+        editor.putString("userid", user.getUid());
+        editor.putString("username", user.getDisplayName());
+        editor.putString("profilePicUrl", user.getPhotoUrl()!=null?user.getPhotoUrl().toString():"");
+        editor.putBoolean("isNewUser", !existingUser);
+        editor.apply();
+
+        // Mark the session as logged in (only LoginActivity did this before, so signed-up users
+        // were routed Splash -> Login on every cold start and FCM init at startup was skipped).
+        SessionManager.getInstance(this).createSession(user.getUid(), user.getEmail(),
+                user.getDisplayName(), generateReferralCode(user.getUid()));
+
+        ToastUtils.showInfo(this, "Google Sign-In Successful");
+
+        // Existing users go straight to the app; new users pick a referral first.
+        Intent intent = new Intent(SignupActivity.this,
+                existingUser ? MainActivity.class : ReferralActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish(); // Close SignupActivity
+    }
 
     private void registerUser() {
         String edit_email = email.getText().toString().trim();
@@ -189,13 +256,35 @@ public class SignupActivity extends AppCompatActivity {
             ToastUtils.showInfo(this, "Please fill in all fields");
             return;
         }
+        String nameProblem = AuthErrors.usernameProblem(edit_username);
+        if (nameProblem != null) {
+            username.setError(nameProblem);
+            username.requestFocus();
+            return;
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(edit_email).matches()) {
+            email.setError("Enter a valid email address");
+            email.requestFocus();
+            return;
+        }
+        if (edit_password.length() < 6) {
+            password.setError("At least 6 characters");
+            password.requestFocus();
+            return;
+        }
         if (!termsCheckbox.isChecked()) {
             ToastUtils.showInfo(this, "Please accept the terms and conditions");
             return;
         }
 
+        // Block double taps: a second createUser call raced the first and surfaced a bogus
+        // "email already registered" error on top of the successful signup.
+        View signupBtn = findViewById(R.id.signupBtn);
+        if (signupBtn != null) signupBtn.setEnabled(false);
+
         mAuth.createUserWithEmailAndPassword(edit_email, edit_password)
                 .addOnCompleteListener(this, task -> {
+                    if (!task.isSuccessful() && signupBtn != null) signupBtn.setEnabled(true);
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
@@ -214,14 +303,16 @@ public class SignupActivity extends AppCompatActivity {
                             editor.putString("username", edit_username);
                             editor.putString("email", edit_email);
                             editor.apply();
+                            SessionManager.getInstance(this).createSession(user.getUid(), edit_email,
+                                    edit_username, generateReferralCode(user.getUid()));
 
                             // 3. Send real verification email with graceful fallback
                             user.sendEmailVerification().addOnCompleteListener(verificationTask -> {
                                 if (verificationTask.isSuccessful()) {
-                                    ToastUtils.showSuccess(this, "Verification email sent! Please check your inbox.");
+                                    ToastUtils.showSuccess(this, "Verification email sent. Please check your inbox.");
                                 } else {
                                     Log.w(TAG, "Email verification send deferred: " + verificationTask.getException());
-                                    ToastUtils.showInfo(this, "Account created! You can verify your email anytime in your profile.");
+                                    ToastUtils.showInfo(this, "Account created. You can verify your email anytime in your profile.");
                                 }
 
                                 // 4. Navigate forward
@@ -235,24 +326,7 @@ public class SignupActivity extends AppCompatActivity {
                         }
                     } else {
                         Log.w(TAG, "Signup failed", task.getException());
-                        String errorMessage = "Signup failed. ";
-                        if (task.getException() != null) {
-                            String exceptionMessage = task.getException().getMessage();
-                            if (exceptionMessage != null) {
-                                if (exceptionMessage.contains("email address is already in use")) {
-                                    errorMessage = "This email is already registered. Please login instead.";
-                                } else if (exceptionMessage.contains("password is invalid") || exceptionMessage.contains("at least 6 characters")) {
-                                    errorMessage = "Password must be at least 6 characters.";
-                                } else if (exceptionMessage.contains("email address is badly formatted")) {
-                                    errorMessage = "Please enter a valid email address.";
-                                } else if (exceptionMessage.contains("network error")) {
-                                    errorMessage = "Network error. Please check your internet connection.";
-                                } else {
-                                    errorMessage += exceptionMessage;
-                                }
-                            }
-                        }
-                        ToastUtils.showError(this, errorMessage);
+                        ToastUtils.showError(this, AuthErrors.forSignup(task.getException()));
                     }
                 });
     }
@@ -298,7 +372,7 @@ public class SignupActivity extends AppCompatActivity {
             // Apply to EditText if found (preserve case)
             if (incomingCode != null && !incomingCode.trim().isEmpty() && referral != null) {
                 referral.setText(incomingCode.trim());
-                ToastUtils.showInfo(this, "Referral code applied from invite link!");
+                ToastUtils.showInfo(this, "Referral code applied from invite link");
             }
         } catch (Exception e) {
             Log.e(TAG, "Error checking incoming referral code", e);
@@ -313,7 +387,7 @@ public class SignupActivity extends AppCompatActivity {
                     public void onSuccess(String message) {
                         getSharedPreferences("referral_data", Context.MODE_PRIVATE)
                                 .edit().remove("pending_referral_code").apply();
-                        ToastUtils.showSuccess(SignupActivity.this, "Referral linked! Complete 3 active days to unlock bonus.");
+                        ToastUtils.showSuccess(SignupActivity.this, "Referral linked. Complete 3 active days to unlock bonus.");
                         startActivity(new Intent(SignupActivity.this, MainActivity.class));
                         finish();
                     }
@@ -335,19 +409,20 @@ public class SignupActivity extends AppCompatActivity {
         String referralCode = generateReferralCode(user.getUid());
 
         // Ensure every account has a valid username
+        boolean isAutoAssigned = TextUtils.isEmpty(username);
         String effectiveUsername = username;
-        if (TextUtils.isEmpty(effectiveUsername)) {
+        if (isAutoAssigned) {
             effectiveUsername = UserRepository.generateFallbackUsername(user.getEmail(), user.getUid());
         }
 
         // Create a complete user object with all required fields
         Map<String, Object> userData = new HashMap<>();
         userData.put("username", effectiveUsername);
+        userData.put("usernameEditCount", 0);
+        userData.put("autoAssignedUsername", isAutoAssigned);
         userData.put("email", user.getEmail());
-        userData.put("emailVerified", user.isEmailVerified());
         userData.put("verificationLevel", user.isEmailVerified() ? 2 : 1);
         userData.put("referralCode", referralCode);
-        userData.put("totalcoins", 0.0);
         userData.put("dailyStreak", 0);
         userData.put("level", 1);
         userData.put("createdAt", ServerValue.TIMESTAMP);
@@ -363,8 +438,9 @@ public class SignupActivity extends AppCompatActivity {
         ReferralUtils.saveProfileToPrefs(this, user.getUid(), username, user.getEmail(), referralCode);
         Log.d(TAG, "Saved user profile to local prefs: userId=" + user.getUid() + ", email=" + user.getEmail() + ", referralCode=" + referralCode);
 
-        // Use setValue for initial creation, then updateChildren won't have issues
-        databaseReference.setValue(userData)
+        // Field-by-field write: the rules only let the app write its own non-economy fields
+        // (balances etc. are created by the server), so a whole-node setValue is refused.
+        databaseReference.updateChildren(userData)
                 .addOnSuccessListener(aVoid -> {
                     Log.d(TAG, "User saved successfully to Firebase");
                 })
@@ -376,22 +452,9 @@ public class SignupActivity extends AppCompatActivity {
     }
 
     public static String generateReferralCode(String userId) {
-        try {
-            // Use Base64 encoding and clean it up
-            String encoded = Base64.encodeToString(userId.getBytes(), Base64.NO_WRAP);
-            // Remove non-alphanumeric characters and convert to uppercase
-            String cleaned = encoded.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
-            // Take first 6 characters
-            if (cleaned.length() >= 6) {
-                return cleaned.substring(0, 6);
-            } else {
-                // Pad with hash code if too short
-                return cleaned + String.valueOf(Math.abs(userId.hashCode()) % 10000);
-            }
-        } catch (Exception e) {
-            // Fallback: use hash code
-            return "LYX" + String.valueOf(Math.abs(userId.hashCode()) % 100000);
-        }
+        // Single locale-safe implementation (a default-locale toUpperCase() turned "i" into
+        // a dotted "İ" on Turkish phones, giving codes nobody could type).
+        return ReferralUtils.generateReferralCode(userId);
     }
 
     /**
@@ -421,7 +484,6 @@ public class SignupActivity extends AppCompatActivity {
             MiningSyncManager.resetInstance();
             MiningStreakManager.resetInstance();
             AchievementManager.resetInstance();
-            HourlyBonusManager.resetInstance();
         } catch (Exception e) {
             Log.e(TAG, "Error clearing old user preferences", e);
         }

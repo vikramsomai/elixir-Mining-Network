@@ -26,8 +26,11 @@ public class DeepLinkHandler {
 
     public static final String EXTRA_DEEP_LINK = "deepLink";
     public static final String EXTRA_NOTIF_TYPE = "notifType";
+    public static final String EXTRA_TARGET = "target";
 
     // Deep link destinations
+    public static final String LINK_ANNOUNCEMENTS = "announcements";
+    public static final String LINK_SQUAD_LEADERBOARD = "squad_leaderboard";
     public static final String LINK_MINING_CLAIM = "mining_claim";
     public static final String LINK_BOOST_EXTEND = "boost_extend";
     public static final String LINK_HOME = "home";
@@ -48,15 +51,38 @@ public class DeepLinkHandler {
         if (intent == null) return false;
 
         String deepLink = intent.getStringExtra(EXTRA_DEEP_LINK);
+        String target = intent.getStringExtra(EXTRA_TARGET);
         String notifType = intent.getStringExtra(EXTRA_NOTIF_TYPE);
+
+        if (target != null && !target.trim().isEmpty()) {
+            String cleanTarget = target.trim();
+            intent.removeExtra(EXTRA_TARGET);
+            if ("announcements".equalsIgnoreCase(cleanTarget) || "news".equalsIgnoreCase(cleanTarget)) {
+                if (notifType != null) trackNotificationEngagement(activity, notifType);
+                activity.startActivity(new Intent(activity, AnnouncementsActivity.class));
+                return true;
+            } else if ("squad_leaderboard".equalsIgnoreCase(cleanTarget)
+                    || "squad_winners".equalsIgnoreCase(cleanTarget)) {
+                if (notifType != null) trackNotificationEngagement(activity, notifType);
+                activity.startActivity(new Intent(activity, SquadLeaderboardActivity.class));
+                return true;
+            }
+            if (deepLink == null) {
+                deepLink = cleanTarget;
+            }
+        }
 
         // Check for URI data (e.g. lynxnetwork://join?ref=CODE or lynxnetwork://referral?code=CODE)
         if (intent.getData() != null) {
             android.net.Uri data = intent.getData();
             String host = data.getHost();
-            String refCode = data.getQueryParameter("ref");
-            if (refCode == null || refCode.isEmpty()) {
-                refCode = data.getQueryParameter("code");
+            String refCode = null;
+            // getQueryParameter throws on opaque URIs (e.g. mailto:) sent to the exported activity.
+            if (data.isHierarchical()) {
+                refCode = data.getQueryParameter("ref");
+                if (refCode == null || refCode.isEmpty()) {
+                    refCode = data.getQueryParameter("code");
+                }
             }
 
             if (refCode != null && !refCode.trim().isEmpty()) {
@@ -143,6 +169,16 @@ public class DeepLinkHandler {
             case LINK_PROFILE:
                 activity.loadFragment(new ProfileFragment());
                 setNavItem(activity, R.id.navProfile);
+                return true;
+
+            case LINK_ANNOUNCEMENTS:
+            case "news":
+                activity.startActivity(new Intent(activity, AnnouncementsActivity.class));
+                return true;
+
+            case LINK_SQUAD_LEADERBOARD:
+            case "squad_winners":
+                activity.startActivity(new Intent(activity, SquadLeaderboardActivity.class));
                 return true;
 
             case LINK_PLAY_STORE:

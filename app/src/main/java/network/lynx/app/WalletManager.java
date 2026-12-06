@@ -63,10 +63,7 @@ public class WalletManager {
         if (firebaseAuth.getCurrentUser() != null) {
             String uid = firebaseAuth.getCurrentUser().getUid();
             if (currentUserId == null || !currentUserId.equals(uid)) {
-                if (walletListener != null && currentUserId != null) {
-                    dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
-                    walletListener = null;
-                }
+                detachWalletListener();
                 currentUserId = uid;
                 Log.d(TAG, "Auth state changed - user signed in: " + uid);
                 loadWallet();
@@ -74,10 +71,7 @@ public class WalletManager {
         } else {
             // user signed out
             Log.d(TAG, "Auth state changed - user signed out");
-            if (walletListener != null && currentUserId != null) {
-                dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
-                walletListener = null;
-            }
+            detachWalletListener();
             currentUserId = null;
             // reset balances
             totalBalance = 0;
@@ -165,11 +159,19 @@ public class WalletManager {
      * Force refresh balance from Firebase and notify all listeners
      * Call this after updating tokens from other parts of the app
      */
+    private long lastBalanceRefreshAt = 0L;
+    private UserRepository.UserDataListener repoUserListener;
+
     public void refreshBalance() {
         if (currentUserId == null) {
             Log.w(TAG, "Cannot refresh balance - user not logged in");
             return;
         }
+        long now = System.currentTimeMillis();
+        if (now - lastBalanceRefreshAt < 15_000L) {
+            return;
+        }
+        lastBalanceRefreshAt = now;
 
         dbRef.child("users").child(currentUserId).child("totalcoins")
             .addListenerForSingleValueEvent(new ValueEventListener() {
@@ -195,72 +197,30 @@ public class WalletManager {
 
     private void loadWallet() {
         if (currentUserId == null) return;
+        detachWalletListener();
 
-        if (walletListener != null) {
+        // Reuse UserRepository's single /users/{uid} listener instead of attaching a duplicate
+        // full-node ValueEventListener on /users/{uid}.
+        repoUserListener = user -> {
+            if (user == null || currentUserId == null || !currentUserId.equals(user.uid)) return;
+            totalBalance = user.balance;
+            totalMined = user.balance;
+            totalReferralEarnings = user.referralEarnings;
+            cacheBalance();
+            notifyListener();
+        };
+        UserRepository.getInstance().addUserDataListener(repoUserListener);
+    }
+
+    private void detachWalletListener() {
+        if (walletListener != null && currentUserId != null) {
             dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
             walletListener = null;
         }
-
-        walletListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    // FIXED: Use 'totalcoins' (lowercase) to match rest of app
-                    if (snapshot.child("totalcoins").exists() && snapshot.child("totalcoins").getValue() != null) {
-                        totalBalance = toDouble(snapshot.child("totalcoins").getValue());
-                    }
-                    if (snapshot.child("pendingCoins").exists() && snapshot.child("pendingCoins").getValue() != null) {
-                        pendingBalance = toDouble(snapshot.child("pendingCoins").getValue());
-                    }
-                    if (snapshot.child("totalMined").exists() && snapshot.child("totalMined").getValue() != null) {
-                        totalMined = toDouble(snapshot.child("totalMined").getValue());
-                    }
-                    if (snapshot.child("referralEarnings").exists() && snapshot.child("referralEarnings").getValue() != null) {
-                        totalReferralEarnings = toDouble(snapshot.child("referralEarnings").getValue());
-                    }
-                    if (snapshot.child("bonusEarnings").exists() && snapshot.child("bonusEarnings").getValue() != null) {
-                        totalBonusEarnings = toDouble(snapshot.child("bonusEarnings").getValue());
-                    }
-                    cacheBalance();
-                    notifyListener();
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Error loading wallet", error.toException());
-                loadCachedBalance();
-            }
-        };
-
-        dbRef.child("users").child(currentUserId).addValueEventListener(walletListener);
-        loadTodayEarnings();
-    }
-
-    private void loadTodayEarnings() {
-        if (currentUserId == null) return;
-
-        String today = String.valueOf(System.currentTimeMillis() / (24 * 60 * 60 * 1000));
-
-        // Use single value event to avoid open websocket listeners on dynamic daily keys
-        dbRef.child("earnings").child(currentUserId).child("daily").child(today)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        if (snapshot.exists() && snapshot.getValue() != null) {
-                            todayEarnings = toDouble(snapshot.getValue());
-                            notifyListener();
-                        } else {
-                            todayEarnings = 0;
-                            notifyListener();
-                        }
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.d(TAG, "Today earnings fetch skipped/cancelled: " + error.getMessage());
-                    }
-                });
+        if (repoUserListener != null) {
+            UserRepository.getInstance().removeUserDataListener(repoUserListener);
+            repoUserListener = null;
+        }
     }
 
     private void cacheBalance() {
@@ -301,185 +261,6 @@ public class WalletManager {
         }
     }
 
-    /**
-     * NEW: Add a balance change listener
-     * Listener is immediately notified with current balance
-     */
-    public void addBalanceChangeListener(BalanceChangeListener listener) {
-        if (listener != null && !balanceListeners.contains(listener)) {
-            balanceListeners.add(listener);
-            // Immediately notify with current balance
-            try {
-                listener.onBalanceChanged(totalBalance);
-            } catch (Exception e) {
-                Log.e(TAG, "Error notifying new balance listener", e);
-            }
-        }
-    }
-
-    /**
-     * NEW: Remove a balance change listener
-     * Call this in onDestroyView/onDestroy to prevent memory leaks
-     */
-    public void removeBalanceChangeListener(BalanceChangeListener listener) {
-        balanceListeners.remove(listener);
-    }
-
-    public WalletInfo getWalletInfo() {
-        WalletInfo info = new WalletInfo();
-        info.totalBalance = totalBalance;
-        info.availableBalance = totalBalance - pendingBalance;
-        info.pendingBalance = pendingBalance;
-        info.todayEarnings = todayEarnings;
-        info.weeklyEarnings = weeklyEarnings;
-        info.monthlyEarnings = monthlyEarnings;
-        info.totalMined = totalMined;
-        info.referralEarnings = totalReferralEarnings;
-        info.bonusEarnings = totalBonusEarnings;
-        info.formattedBalance = formatBalance(totalBalance);
-        return info;
-    }
-
-    /**
-     * Add tokens atomically using Firebase runTransaction to avoid races.
-     * FIXED: Immediately updates local balance and notifies listeners
-     */
-    public void addTokens(double amount, String type, String description) {
-        if (currentUserId == null || amount <= 0) return;
-
-        // FIXED: Immediately update local balance and notify listeners
-        // This ensures UI updates right away, even before Firebase transaction completes
-        totalBalance += amount;
-        cacheBalance();
-        notifyListener();
-        Log.d(TAG, "Local balance immediately updated: +" + amount + " = " + totalBalance);
-
-        // FIXED: Use 'totalcoins' (lowercase) to match rest of app
-        DatabaseReference totalRef = dbRef.child("users").child(currentUserId).child("totalcoins");
-        totalRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                double current = 0;
-                Object val = currentData.getValue();
-                if (val != null) {
-                    current = toDouble(val);
-                }
-                currentData.setValue(current + amount);
-                return com.google.firebase.database.Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(DatabaseError error, boolean committed, DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Failed to increment totalcoins", error.toException());
-                    // Rollback local change on error
-                    totalBalance -= amount;
-                    cacheBalance();
-                    notifyListener();
-                } else {
-                    Log.d(TAG, "totalcoins incremented by " + amount + " in Firebase");
-                }
-            }
-        });
-
-        // Also credit seasonCoins atomically so active-season balance stays in sync
-        DatabaseReference seasonRef = dbRef.child("users").child(currentUserId).child("seasonCoins");
-        seasonRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                double current = 0;
-                Object val = currentData.getValue();
-                if (val != null) {
-                    current = toDouble(val);
-                }
-                currentData.setValue(current + amount);
-                return com.google.firebase.database.Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(DatabaseError error, boolean committed, DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Failed to increment seasonCoins", error.toException());
-                } else {
-                    Log.d(TAG, "seasonCoins incremented by " + amount + " in Firebase");
-                }
-            }
-        });
-
-        // Update category (e.g., spinEarnings) atomically
-        String categoryKey = type + "Earnings";
-        DatabaseReference catRef = dbRef.child("users").child(currentUserId).child(categoryKey);
-        catRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                double current = 0;
-                Object val = currentData.getValue();
-                if (val != null) {
-                    current = toDouble(val);
-                }
-                currentData.setValue(current + amount);
-                return com.google.firebase.database.Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(DatabaseError error, boolean committed, DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Failed to increment category " + categoryKey, error.toException());
-                }
-            }
-        });
-
-        // Update daily earnings atomically
-        String today = String.valueOf(System.currentTimeMillis() / (24 * 60 * 60 * 1000));
-        DatabaseReference dayRef = dbRef.child("earnings").child(currentUserId).child("daily").child(today);
-        dayRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                double current = 0;
-                Object val = currentData.getValue();
-                if (val != null) {
-                    current = toDouble(val);
-                }
-                currentData.setValue(current + amount);
-                return com.google.firebase.database.Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(DatabaseError error, boolean committed, DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Failed to increment daily earnings", error.toException());
-                }
-            }
-        });
-
-        // Add transaction record after kicking off the increments (transaction id generation is independent)
-        addTransaction(new WalletTransaction(type, amount, description));
-    }
-
-    public void addTransaction(WalletTransaction transaction) {
-        if (currentUserId == null) return;
-
-        DatabaseReference pushRef = dbRef.child("transactions").child(currentUserId).push();
-        String key = pushRef.getKey();
-        if (key == null) {
-            Log.e(TAG, "Failed to create transaction key");
-            return;
-        }
-        transaction.id = key;
-
-        pushRef.setValue(transaction)
-                .addOnSuccessListener(aVoid -> {
-                    if (listener != null) {
-                        listener.onTransactionAdded(transaction);
-                    }
-                })
-                .addOnFailureListener(e -> Log.e(TAG, "Failed to write transaction", e));
-    }
-
     private double toDouble(Object value) {
         // A genuinely-missing field (value == null) legitimately defaults to 0 - that's not
         // an error. A present-but-unparseable value defaulting to 0 silently destroys real
@@ -497,6 +278,21 @@ public class WalletManager {
         return result;
     }
 
+    public WalletInfo getWalletInfo() {
+        WalletInfo info = new WalletInfo();
+        info.totalBalance = totalBalance;
+        info.availableBalance = totalBalance - pendingBalance;
+        info.pendingBalance = pendingBalance;
+        info.todayEarnings = todayEarnings;
+        info.weeklyEarnings = weeklyEarnings;
+        info.monthlyEarnings = monthlyEarnings;
+        info.totalMined = totalMined;
+        info.referralEarnings = totalReferralEarnings;
+        info.bonusEarnings = totalBonusEarnings;
+        info.formattedBalance = formatBalance(totalBalance);
+        return info;
+    }
+
     public String formatBalance(double balance) {
         if (balance >= 1000000) {
             return String.format(java.util.Locale.US, "%.2fM", balance / 1000000);
@@ -507,35 +303,6 @@ public class WalletManager {
         }
     }
 
-    public double getTotalBalance() {
-        return totalBalance;
-    }
-
-    public double getTodayEarnings() {
-        return todayEarnings;
-    }
-
-    public double getTotalMined() {
-        return totalMined;
-    }
-
-    public double getReferralEarnings() {
-        return totalReferralEarnings;
-    }
-
-    public double getCachedBalance() {
-        return prefs.getFloat("totalBalance", 0f);
-    }
-
-    // --- Helpers for first-spin-free feature ---
-    public boolean isFirstSpinFree() {
-        return prefs.getBoolean(PREF_FIRST_SPIN_FREE, true);
-    }
-
-    public void consumeFirstSpinFree() {
-        prefs.edit().putBoolean(PREF_FIRST_SPIN_FREE, false).apply();
-    }
-
     // Optional: force reload wallet (useful after testing or manual refresh)
     public void refresh() {
         if (currentUserId != null) {
@@ -544,10 +311,7 @@ public class WalletManager {
     }
 
     public void cleanup() {
-        if (walletListener != null && currentUserId != null) {
-            dbRef.child("users").child(currentUserId).removeEventListener(walletListener);
-            walletListener = null;
-        }
+        detachWalletListener();
         balanceListeners.clear();
         listener = null;
     }

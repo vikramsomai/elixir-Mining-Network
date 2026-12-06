@@ -117,15 +117,15 @@ public class AdConsentManager {
         switch (gameType) {
             case "prediction":
                 title = "Daily Prediction";
-                message = "Watch a short ad to play the daily prediction game and win up to 25 LYX!";
+                message = "Watch a short ad to play the daily prediction game and win up to 25 LYX";
                 break;
             case "coinflip":
                 title = "Coin Flip";
-                message = "Watch a short ad to play the coin flip game and double your bet!";
+                message = "Watch a short ad to play the coin flip game and double your bet";
                 break;
             default:
                 title = "Play Game";
-                message = "Watch a short ad to unlock this game and win rewards!";
+                message = "Watch a short ad to unlock this game and win rewards";
                 break;
         }
 

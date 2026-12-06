@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingTop="36dp"
+        android:paddingTop="12dp"
         android:paddingBottom="12dp"
         android:paddingHorizontal="20dp">
 
@@ -24,7 +24,7 @@
             android:src="@drawable/ic_back"
             app:tint="@color/textPrimary"
             android:background="@drawable/chip_swiss_inactive"
-            android:padding="10dp"
+            android:padding="8dp"
             android:contentDescription="Back"
             android:clickable="true"
             android:focusable="true"/>
@@ -34,7 +34,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="16dp"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
@@ -44,7 +44,6 @@
                 android:text="Notifications"
                 android:textColor="@color/textPrimary"
                 android:textSize="20sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
@@ -53,13 +52,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="0 New"
-                android:textColor="@color/colorPrimary"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
                 android:background="@drawable/bg_pill_coral_soft"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:visibility="gone"/>
+                android:visibility="gone"
+                android:fontFeatureSettings="tnum"/>
         </LinearLayout>
 
         <!-- Mark All Read Action -->
@@ -68,13 +70,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Mark all read"
-            android:textColor="@color/colorPrimary"
+            android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
             android:background="?android:attr/selectableItemBackground"
             android:paddingHorizontal="8dp"
-            android:paddingVertical="6dp"/>
+            android:paddingVertical="8dp"/>
     </LinearLayout>
 
     <!-- Horizontal Category Filter Bar -->
@@ -84,7 +85,7 @@
         android:scrollbars="none"
         android:overScrollMode="never"
         android:paddingHorizontal="20dp"
-        android:paddingVertical="6dp">
+        android:paddingVertical="8dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -94,13 +95,13 @@
             <TextView
                 android:id="@+id/chipFilterAll"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="32dp"
                 android:text="All"
                 android:textColor="@color/white"
                 android:textSize="12sp"
-                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:background="@drawable/chip_swiss_active"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -108,13 +109,13 @@
             <TextView
                 android:id="@+id/chipFilterSquad"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="8dp"
-                android:text="Squad Pings"
+                android:text="Squad pings"
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:background="@drawable/chip_swiss_inactive"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -122,13 +123,13 @@
             <TextView
                 android:id="@+id/chipFilterMining"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:text="Sessions"
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:background="@drawable/chip_swiss_inactive"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -136,13 +137,13 @@
             <TextView
                 android:id="@+id/chipFilterRewards"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="8dp"
-                android:text="Rewards &amp; Bonus"
+                android:text="Rewards &amp; bonus"
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:background="@drawable/chip_swiss_inactive"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -150,13 +151,13 @@
             <TextView
                 android:id="@+id/chipFilterSystem"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:text="System"
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:background="@drawable/chip_swiss_inactive"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -182,7 +183,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="6dp"
+                android:paddingTop="8dp"
                 android:paddingBottom="24dp"
                 android:clipToPadding="false"
                 android:overScrollMode="never"/>
@@ -218,20 +219,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="All Caught Up!"
+                android:text="No notifications"
                 android:textColor="@color/textPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold"
+                android:textSize="20sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
                 android:id="@+id/emptyMessage"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:text="No notifications in this category. You'll receive alerts when your miner completes or teammates ping you."
                 android:textColor="@color/textSecondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"/>
         </LinearLayout>

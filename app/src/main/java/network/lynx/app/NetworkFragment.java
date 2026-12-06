@@ -93,7 +93,7 @@ public class NetworkFragment extends Fragment {
         loadNetworkStats();
         loadNativeAdNetwork();
         loadNewsAndSocials();
-        loadTopPioneers();
+        // Season 2 leaderboard preview removed from this tab (leaderboard now lives on Home).
     }
 
     @Override
@@ -250,7 +250,7 @@ public class NetworkFragment extends Fragment {
             if (statBaseRate != null) {
                 double milestoneMult = DailyBoostMilestoneManager.getInstance(requireContext())
                         .getMultiplier(requireContext(), AntiCheatValidator.getInstance(requireContext()).getServerTime());
-                double effectiveRate = config.baseRate * milestoneMult;
+                double effectiveRate = EarningFormula.resolveBaseRate(config) * milestoneMult;
                 statBaseRate.setLabel("Base Rate");
                 statBaseRate.setValue(String.format(Locale.US, "%.2f LYX/hr", effectiveRate));
                 statBaseRate.setSubtitle(milestoneMult > 1.0
@@ -261,7 +261,7 @@ public class NetworkFragment extends Fragment {
             // Total Pioneers — from /config/network/currentUsersCount, default 1 if unset
             if (statTotalPioneers != null) {
                 statTotalPioneers.setLabel("Total Pioneers");
-                statTotalPioneers.setValue(formatCompactNumber(config.currentUsersCount));
+                statTotalPioneers.setValue(String.format(Locale.US, "%,d", config.currentUsersCount));
                 statTotalPioneers.setSubtitle("Users on the network");
             }
 
@@ -269,8 +269,8 @@ public class NetworkFragment extends Fragment {
             if (statNextHalving != null) {
                 statNextHalving.setLabel("Next Halving");
                 long remainingToHalving = Math.max(0L, config.nextHalvingAt - config.currentUsersCount);
-                statNextHalving.setValue(formatCompactNumber(config.nextHalvingAt) + " users");
-                statNextHalving.setSubtitle(formatCompactNumber(remainingToHalving) + " left to halving");
+                statNextHalving.setValue(String.format(Locale.US, "%,d users", config.nextHalvingAt));
+                statNextHalving.setSubtitle(String.format(Locale.US, "%,d left to halving", remainingToHalving));
             }
 
             // Halving Scarcity Bar — live progress toward the next rate halving.
@@ -283,8 +283,9 @@ public class NetworkFragment extends Fragment {
                 }
                 if (halvingScarcitySubtitle != null) {
                     halvingScarcitySubtitle.setText(String.format(Locale.US,
-                            "Base rate halves from %.1f to %.1f LYX/hr at %,d",
-                            config.baseRate, config.baseRate / 2.0, config.nextHalvingAt));
+                            "Base rate halves from %.2f to %.2f LYX/hr at %,d users",
+                            EarningFormula.resolveBaseRate(config), EarningFormula.resolveBaseRate(config) / 2.0,
+                            config.nextHalvingAt));
                 }
             }
 
@@ -470,28 +471,16 @@ public class NetworkFragment extends Fragment {
         startActivity(intent);
     }
 
-    /**
-     * Formats a large number into compact form: 1k, 10k, 100k, 1M.
-     * < 1000 → raw number; >= 1000 → Xk; >= 1,000,000 → X.XM
-     */
-    private String formatCompactNumber(long number) {
-        if (number < 1000) {
-            return String.valueOf(number);
-        }
-        if (number < 1_000_000) {
-            long k = number / 1000;
-            return k + "k";
-        }
-        double m = number / 1_000_000.0;
-        if (m >= 100.0) {
-            return String.format(Locale.US, "%.0fM", m);
-        }
-        return String.format(Locale.US, "%.1fM", m);
-    }
+    // ── Season 2 Top Pioneers leaderboard preview (Top 3 on tab, 10-min TTL cache) ──
+    private long lastTopPioneersLoadedAt = 0L;
 
-    // ── Season 2 Top Pioneers leaderboard preview (Top 3 on tab, Top 50 in dedicated activity) ──
     private void loadTopPioneers() {
         if (leaderboardTop3Container == null) return;
+        if (lastTopPioneersLoadedAt > 0L
+                && (System.currentTimeMillis() - lastTopPioneersLoadedAt) < 10 * 60 * 1000L
+                && leaderboardTop3Container.getChildCount() > 0) {
+            return;
+        }
         leaderboardTop3Container.removeAllViews();
         if (leaderboardLoading != null) leaderboardLoading.setVisibility(View.VISIBLE);
         if (myRankRow != null) myRankRow.setVisibility(View.GONE);
@@ -501,13 +490,14 @@ public class NetworkFragment extends Fragment {
         UserRepository.UserProfile me = UserRepository.getInstance().getCurrentUser();
         final double myCoins = me != null ? me.seasonCoins : 0.0;
 
-        FirebaseDatabase.getInstance().getReference("users")
+        FirebaseDatabase.getInstance().getReference("publicProfiles")
                 .orderByChild("seasonCoins")
-                .limitToLast(50)
+                .limitToLast(20)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
                         if (!isAdded() || leaderboardTop3Container == null) return;
+                        lastTopPioneersLoadedAt = System.currentTimeMillis();
                         if (leaderboardLoading != null) leaderboardLoading.setVisibility(View.GONE);
 
                         List<DataSnapshot> rows = new ArrayList<>();
@@ -533,7 +523,7 @@ public class NetworkFragment extends Fragment {
                                 myRankRow.setText("You: #" + myRank + "  •  "
                                         + String.format(Locale.US, "%.2f LYX", myCoins));
                             } else if (myCoins > 0) {
-                                myRankRow.setText("You: #50+  •  "
+                                myRankRow.setText("You: #20+  •  "
                                         + String.format(Locale.US, "%.2f LYX", myCoins));
                             } else {
                                 myRankRow.setText("You: —  •  Start mining to appear");
@@ -561,8 +551,9 @@ public class NetworkFragment extends Fragment {
         if (username == null || username.isEmpty()) username = "pioneer";
         Boolean verified = u.child("emailVerified").getValue(Boolean.class);
         double coins = 0.0;
-        Object sc = u.child("seasonLyx").getValue();
-        if (sc == null) sc = u.child("seasonCoins").getValue();
+        // Show the same field the query is ordered by (seasonCoins), else rows can look mis-ranked.
+        Object sc = u.child("seasonCoins").getValue();
+        if (sc == null) sc = u.child("seasonLyx").getValue();
         if (sc instanceof Number) coins = ((Number) sc).doubleValue();
 
         android.widget.LinearLayout row = new android.widget.LinearLayout(getContext());

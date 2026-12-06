@@ -30,7 +30,7 @@
                 android:src="@drawable/ic_back"
                 app:tint="@color/textPrimary"
                 android:background="@drawable/chip_swiss_inactive"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:contentDescription="Back"/>
 
             <TextView
@@ -38,20 +38,22 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
-                android:text="Season &amp; Badges"
+                android:layout_marginEnd="8dp"
+                android:text="Season &amp; badges"
                 android:textColor="@color/textPrimary"
                 android:textSize="20sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"/>
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:ellipsize="end"/>
 
             <ImageView
                 android:id="@+id/btnSeasonHubShare"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:src="@drawable/ic_share"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:background="@drawable/chip_swiss_inactive"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:contentDescription="Share milestone card"/>
 
             <ImageView
@@ -60,9 +62,9 @@
                 android:layout_height="40dp"
                 android:layout_marginStart="8dp"
                 android:src="@drawable/ic_more"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:background="@drawable/chip_swiss_inactive"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:contentDescription="View LYX ledger"/>
         </LinearLayout>
 
@@ -70,7 +72,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="vertical"
             android:padding="16dp">
@@ -86,19 +88,21 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Season 2 • Active"
+                    android:layout_marginEnd="8dp"
+                    android:text="Season 2 • Genesis"
                     android:textColor="@color/textPrimary"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"/>
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ACTIVE"
+                    android:text="Active"
                     android:textColor="@color/white"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
                     android:background="@drawable/chip_swiss_active"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"/>
@@ -126,7 +130,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -147,7 +151,7 @@
                         android:text="0.00 LYX"
                         android:textColor="@color/textPrimary"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
@@ -169,7 +173,7 @@
                         android:text="0.00 LYX"
                         android:textColor="@color/textPrimary"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
             </LinearLayout>
@@ -187,17 +191,16 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Account Eligibility"
+                android:text="Account eligibility"
                 android:textColor="@color/textPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
                 android:id="@+id/hubEligibilityStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:text=""
                 android:textColor="@color/textSecondary"
                 android:textSize="12sp"/>
@@ -206,7 +209,7 @@
                 android:id="@+id/hubEligibilityRequirements"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:orientation="vertical"/>
 
             <TextView
@@ -217,7 +220,7 @@
                 android:text="0.00 LYX"
                 android:textColor="@color/colorPrimary"
                 android:textSize="14sp"
-                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"/>
         </LinearLayout>
 
@@ -233,20 +236,19 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Recent Activity"
+                android:text="Recent activity"
                 android:textColor="@color/textPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
                 android:id="@+id/hubRecentActivity"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:text=""
                 android:textColor="@color/textSecondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:lineSpacingExtra="2dp"/>
         </LinearLayout>
 
@@ -264,8 +266,7 @@
                 android:layout_height="wrap_content"
                 android:text="Badges"
                 android:textColor="@color/textPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <LinearLayout
@@ -288,10 +289,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Season Timeline"
+                android:text="Season timeline"
                 android:textColor="@color/textPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <LinearLayout

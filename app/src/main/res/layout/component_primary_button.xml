@@ -26,9 +26,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Button"
-            android:textColor="@color/colorPrimary"
+            android:textColor="@color/textPrimary"
             android:textSize="@dimen/text_body"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"/>
     </LinearLayout>
 

@@ -24,7 +24,7 @@
             android:id="@+id/backButton"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
             app:strokeColor="@color/borderColor"
@@ -45,10 +45,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="16dp"
-            android:text="Help Center"
+            android:text="Help center"
             android:textColor="@color/textPrimary"
             android:textSize="20sp"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"/>
 
         <!-- Search Icon -->
@@ -56,7 +55,7 @@
             android:id="@+id/searchButton"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
             app:strokeColor="@color/borderColor"
@@ -79,15 +78,17 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="16dp"
-        app:cardCornerRadius="16dp"
+        app:cardCornerRadius="0dp"
         app:cardElevation="0dp"
-        app:cardBackgroundColor="@color/primary_container">
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/borderColor"
+        app:cardBackgroundColor="@color/cardBackground">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -100,7 +101,7 @@
                     android:layout_height="32dp"
                     android:src="@drawable/ic_help_circle"
                     android:importantForAccessibility="no"
-                    app:tint="@color/colorPrimary"/>
+                    app:tint="@color/textSecondary"/>
 
                 <TextView
                     android:id="@+id/tvTitle"
@@ -110,7 +111,6 @@
                     android:text="How can we help?"
                     android:textColor="@color/textPrimary"
                     android:textSize="20sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
 
@@ -132,10 +132,10 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="24dp"
-        android:text="Popular Topics"
+        android:text="Popular topics"
         android:textColor="@color/textPrimary"
         android:textSize="16sp"
-        android:textStyle="bold"/>
+        android:fontFamily="sans-serif-medium"/>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewFaqs"

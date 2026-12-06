@@ -17,6 +17,8 @@ import java.util.List;
 
 public class FaqAdapter extends RecyclerView.Adapter<FaqAdapter.FaqViewHolder> {
 
+    private static final Object PAYLOAD_TOGGLE = new Object();
+
     private List<FaqItem> faqItems;
     private Context context;
 
@@ -56,8 +58,20 @@ public class FaqAdapter extends RecyclerView.Adapter<FaqAdapter.FaqViewHolder> {
                 collapseItem(holder);
             }
 
-            notifyItemChanged(position);
+            // Payload => partial rebind on the same ViewHolder (see overload below), so the
+            // expand/collapse animation started above isn't cancelled by a full rebind
+            // (a payload-less notifyItemChanged reset visibility and cross-faded the row).
+            int pos = holder.getBindingAdapterPosition();
+            if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos, PAYLOAD_TOGGLE);
         });
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull FaqViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.contains(PAYLOAD_TOGGLE)) {
+            return; // views already updated + animating in expandItem/collapseItem
+        }
+        super.onBindViewHolder(holder, position, payloads);
     }
 
     private void expandItem(FaqViewHolder holder) {

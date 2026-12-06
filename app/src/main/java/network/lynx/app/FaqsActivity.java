@@ -70,7 +70,7 @@ public class FaqsActivity extends AppCompatActivity {
 
             faqItems.add(new FaqItem(
                     "What are the Fair Play rules and what is LYX?",
-                    "LYX is a closed-loop, in-app progression point — it has no monetary value and cannot be withdrawn or cashed out. Every reward path (sessions, streaks, daily spin) is protected by server-side anti-cheat checks: one account per person, no automation/multi-accounting, and all balances are credited through server-validated transactions so rewards can't be duplicated or faked. Keep your account secure and avoid sharing login credentials."
+                    "LYX is the in-app progression point you earn in Lynx Network. Every reward path (sessions, streaks, daily spin) is protected by server-side anti-cheat checks: one account per person, no automation/multi-accounting, and all balances are credited through server-validated transactions so rewards can't be duplicated or faked. Keep your account secure and avoid sharing login credentials."
             ));
 
             // General Questions
@@ -80,11 +80,11 @@ public class FaqsActivity extends AppCompatActivity {
             ));
 
             faqItems.add(new FaqItem("How do I get started?",
-                    "Just download the app, create your account, and explore! You can immediately begin earning rewards through referrals, check-ins, and engagement tasks."));
+                    "Just download the app, create your account, and explore. You can immediately begin earning rewards through referrals, check-ins, and engagement tasks."));
 
             // Rewards
             faqItems.add(new FaqItem("How can I earn rewards?",
-                    "Earn through daily activity, referring friends, completing social media tasks, participating in events, and using boost features. Stay active to maximize your rewards!"));
+                    "Earn through daily activity, referring friends, completing social media tasks, participating in events, and using boost features. Stay active to maximize your rewards"));
 
             faqItems.add(new FaqItem("What are boost features?",
                     "Boosts increase your earning rate. You can get them by referring users, completing social media tasks, and participating in daily challenges or promotional events."));
@@ -124,7 +124,7 @@ public class FaqsActivity extends AppCompatActivity {
                     "DePIN connects real-world activity to rewards. In the future, your location, movement, and real-life engagement may help you earn bonuses and unlock features."));
 
             faqItems.add(new FaqItem("Why stay connected with Lynx?",
-                    "Early users will benefit from new features, token launches, and community growth. Stay active, share the app, and grow with us!"));
+                    "Early users will benefit from new features, token launches, and community growth. Stay active, share the app, and grow with us"));
 
             // Community & Policies
             faqItems.add(new FaqItem("How can I connect with the community?",
@@ -137,11 +137,11 @@ public class FaqsActivity extends AppCompatActivity {
                     "Respect others, avoid spam/fraud, follow laws, and use the platform responsibly. Violations may lead to account bans."));
 
             faqItems.add(new FaqItem("How often is the app updated?",
-                    "We update regularly to add features, fix bugs, improve security, and ensure performance. Keep auto-updates enabled for the best experience!"));
+                    "We update regularly to add features, fix bugs, improve security, and ensure performance. Keep auto-updates enabled for the best experience"));
 
             // Network & Roadmap
             faqItems.add(new FaqItem("What is Lynx Network?",
-                    "Lynx Network is a cloud-simulated engagement app where users earn LYX by completing a daily 24-hour session. LYX has no real-world value and is an in-app reward only."));
+                    "Lynx Network is a cloud-simulated engagement app where users earn LYX by completing a daily 24-hour session."));
 
             faqItems.add(new FaqItem("How does the base rate work?",
                     "The base rate is the amount of LYX earned per hour during your 24-hour session. It is set by the network and can increase with squad boosts, OG status, or ad multipliers."));

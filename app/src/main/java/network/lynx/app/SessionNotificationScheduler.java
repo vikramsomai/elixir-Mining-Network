@@ -47,6 +47,7 @@ public class SessionNotificationScheduler {
         @Override
         public Result doWork() {
             Log.d(TAG, "SessionEndWorker executing — re-verifying live session state before notifying");
+            try { LynxWidgetProvider.updateAll(getApplicationContext()); } catch (Exception ignored) {}
             try {
                 // This delay was armed once, 24h ago, at session start - cancelSessionEnd() is
                 // supposed to cancel it if the session is claimed/reset early, but if that ever
@@ -72,6 +73,21 @@ public class SessionNotificationScheduler {
                 double estimatedEarned = Math.max(0.0, Math.min(sessionEffectiveRate * 24.0, 500.0));
                 NotificationHelper helper = NotificationHelper.getInstance(getApplicationContext());
                 helper.showSessionComplete(estimatedEarned);
+
+                // Credit the finished session now, even if the app is closed. Idempotent:
+                // guarded by the lastSettledSessionStartTime transaction, so the app's own
+                // settlement on next open becomes a no-op.
+                // Wait (bounded) for the credit to land: returning immediately lets the OS kill
+                // this background process between the settle transaction committing and the
+                // wallet credit being queued, which would mark the session paid with no coins.
+                try {
+                    final java.util.concurrent.CountDownLatch settled = new java.util.concurrent.CountDownLatch(1);
+                    UserRepository.getInstance().settleExpiredSessionIfDue(getApplicationContext(),
+                            (start, credited) -> settled.countDown());
+                    settled.await(20, TimeUnit.SECONDS);
+                } catch (Exception settleError) {
+                    Log.w(TAG, "Background session settlement failed; will settle on next app open", settleError);
+                }
             } catch (Exception e) {
                 // Typically a Tasks.await timeout because the device had no network the moment
                 // the delay elapsed. Swallowing it meant the session-complete notification was

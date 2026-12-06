@@ -45,9 +45,6 @@ public class MiningFragment extends Fragment {
     private TextView txtMiningRatePerHour;
     private TextView txtMiningAccrued;
     private TextView txtMiningTimeLeft;
-    private TextView txtActiveMinersCount;
-    private TextView txtTotalMinedSummary;
-    private MiningPulseChartView miningPulseChart;
     private MiningBlobView miningBlobView;
     private TextView txtHashrateValue;
     private TextView txtHashrateSub;
@@ -70,7 +67,6 @@ public class MiningFragment extends Fragment {
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
     private Runnable timerRunnable;
     private UserRepository.UserDataListener userDataListener;
-    private NetworkStatsManager.NetworkStatsListener networkStatsListener;
 
     private boolean isMiningSessionActive = false;
     private double currentEffectiveRatePerHour = EarningFormula.DEFAULT_BASE_RATE;
@@ -88,7 +84,6 @@ public class MiningFragment extends Fragment {
         bindViews(view);
         setupListeners();
         setupUserDataListener();
-        setupNetworkStatsListener();
 
         // Initial sync
         refreshMiningUI();
@@ -103,9 +98,6 @@ public class MiningFragment extends Fragment {
         txtMiningRatePerHour = view.findViewById(R.id.txtMiningRatePerHour);
         txtMiningAccrued = view.findViewById(R.id.txtMiningAccrued);
         txtMiningTimeLeft = view.findViewById(R.id.txtMiningTimeLeft);
-        txtActiveMinersCount = view.findViewById(R.id.txtActiveMinersCount);
-        txtTotalMinedSummary = view.findViewById(R.id.txtTotalMinedSummary);
-        miningPulseChart = view.findViewById(R.id.miningPulseChart);
         miningBlobView = view.findViewById(R.id.miningBlobView);
         txtHashrateValue = view.findViewById(R.id.txtHashrateValue);
         txtHashrateSub = view.findViewById(R.id.txtHashrateSub);
@@ -181,18 +173,20 @@ public class MiningFragment extends Fragment {
                     @Override public void onAdShowed() {}
                     @Override public void onRewardEarned(AdManager.RewardedPlacementType placement, double rewardAmount) {
                         rewardEarned[0] = true;
-                        // Single server-time-correct write path for boostExpiresAt, shared
-                        // with HomeFragment's boost button - see UserRepository.activateAd2xBoost().
-                        // Previously this tap never wrote boostExpiresAt at all, so
-                        // txtMiningRatePerHour (the only live LYX/hr number in the app)
-                        // legitimately never changed after watching the ad.
+                        // The server (recordBoostAd) writes boostExpiresAt and the milestone.
                         double rateBeforeBoost = currentEffectiveRatePerHour;
-                        UserRepository.getInstance().activateAd2xBoost(requireContext());
-                        mgr.onBoostCompleted(requireContext());
+                        // The reward can land after the user left this screen: requireContext()
+                        // would then throw, so fall back to the application context.
+                        android.content.Context ctx = getContext() != null
+                                ? getContext() : LynxApplication.getAppContext();
+                        if (ctx == null) return;
+                        mgr.onBoostCompleted(ctx, () -> {
+                            if (!isAdded()) return;
+                            refreshMiningUI();
+                            RateChangeAnimator.pulse(txtMiningRatePerHour, rateBeforeBoost, currentEffectiveRatePerHour, "%.2f/h");
+                        });
                         if (!isAdded()) return;
-                        refreshMiningUI();
-                        RateChangeAnimator.pulse(txtMiningRatePerHour, rateBeforeBoost, currentEffectiveRatePerHour, "%.2f/h");
-                        ToastUtils.showSuccess(requireContext(), "2x Speed Active for 2 Hours!");
+                        ToastUtils.showSuccess(requireContext(), "2x Speed Active for 2 Hours");
                     }
                     @Override public void onAdDismissed() {
                         if (!isAdded()) return;
@@ -232,7 +226,7 @@ public class MiningFragment extends Fragment {
 
         if (btnMiningBoost != null) {
             if (complete) {
-                btnMiningBoost.setText("Boost Unlocked ✓");
+                btnMiningBoost.setText("Boost unlocked");
                 btnMiningBoost.setEnabled(false);
                 btnMiningBoost.setAlpha(0.6f);
             } else {
@@ -335,28 +329,17 @@ public class MiningFragment extends Fragment {
                 });
     }
 
+    // Same single source of truth as HomeFragment (stored server sessionEndAt vs server time).
+    // The old max() over DailyMiningActivationManager / MiningSyncManager / user timers could
+    // keep showing "1h 2m left" after the real session had already ended.
     private boolean isSessionActive() {
         if (getContext() == null) return false;
-        boolean dailyActive = DailyMiningActivationManager.getInstance(requireContext()).isSessionActive();
-        boolean syncActive = MiningSyncManager.getInstance(requireContext()).isMiningActive();
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        // sessionEndAt is a server timestamp — compare against server time, not the device's
-        // raw clock, or clock drift makes the UI flip to "expired" early/late independently
-        // of the actual session state in RTDB.
-        long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
-        boolean userActive = user != null && user.isSessionActive && (user.sessionEndAt > serverNow);
-        return dailyActive || syncActive || userActive;
+        return UserRepository.getInstance().isSessionCurrentlyActive(requireContext());
     }
 
     private long getSessionRemainingMs() {
         if (getContext() == null) return 0;
-        long dailyRemaining = DailyMiningActivationManager.getInstance(requireContext()).getSessionRemainingMs();
-        long syncRemaining = MiningSyncManager.getInstance(requireContext()).getRemainingTime();
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
-        long userRemaining = (user != null && user.isSessionActive && user.sessionEndAt > serverNow)
-                ? (user.sessionEndAt - serverNow) : 0;
-        return Math.max(syncRemaining, Math.max(dailyRemaining, userRemaining));
+        return UserRepository.getInstance().getSessionRemainingMs(requireContext());
     }
 
     /** "23h 59m left" / "42m left" — hides seconds once under a minute is meaningless noise. */
@@ -396,6 +379,7 @@ public class MiningFragment extends Fragment {
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() -> {
                             if (!isAdded()) return;
+                            SessionStartGuide.maybeShow(requireActivity());
                             if (settledLyx > 0) {
                                 ToastUtils.showSuccess(requireContext(), "+"
                                         + String.format(java.util.Locale.US, "%.2f", settledLyx)
@@ -440,35 +424,6 @@ public class MiningFragment extends Fragment {
         UserRepository.getInstance().addUserDataListener(userDataListener);
     }
 
-    private void setupNetworkStatsListener() {
-        networkStatsListener = new NetworkStatsManager.NetworkStatsListener() {
-            @Override
-            public void onNetworkStatsUpdated(int activeMiners, long totalMined) {
-                if (!isAdded()) return;
-                requireActivity().runOnUiThread(() -> {
-                    if (txtActiveMinersCount != null) {
-                        txtActiveMinersCount.setText(String.format(Locale.US, "%,d miners active now", activeMiners));
-                    }
-                    if (txtTotalMinedSummary != null) {
-                        double millions = totalMined / 1_000_000.0;
-                        if (millions >= 1.0) {
-                            txtTotalMinedSummary.setText(String.format(Locale.US, "%.1fM LYX mined", millions));
-                        } else {
-                            txtTotalMinedSummary.setText(String.format(Locale.US, "%,d LYX mined", totalMined));
-                        }
-                    }
-                });
-            }
-
-            @Override
-            public void onUserTeamStatsUpdated(int referralCount, int activeReferrals, double bonus) {}
-
-            @Override
-            public void onHalvingInfoUpdated(long halvingTimestamp, int phase) {}
-        };
-        NetworkStatsManager.getInstance(requireContext()).addListener(networkStatsListener);
-    }
-
     private void refreshMiningUI() {
         if (!isAdded() || getContext() == null) return;
 
@@ -498,7 +453,10 @@ public class MiningFragment extends Fragment {
                 baseRate, ogLegend, trustBoost, squadBoost, ad2xActive) * milestoneMult;
 
         if (txtMiningRatePerHour != null) {
-            txtMiningRatePerHour.setText(String.format(Locale.US, "%.2f/h", currentEffectiveRatePerHour));
+            // While mining, show what THIS session earns (locked rate + mid-session boosts).
+            double sessionRate = UserRepository.getInstance().getCurrentSessionRate(requireContext());
+            txtMiningRatePerHour.setText(String.format(Locale.US, "%.2f/h",
+                    sessionRate > 0 ? sessionRate : currentEffectiveRatePerHour));
         }
 
         // 3. Status Pill
@@ -517,8 +475,17 @@ public class MiningFragment extends Fragment {
         // 4. Centerpiece Orb
         if (miningBlobView != null) {
             miningBlobView.setMining(isMiningSessionActive);
-            double ratePerSec = currentEffectiveRatePerHour / 3600.0;
-            miningBlobView.setEarningRate(ratePerSec);
+            // What THIS session earns per second: base only once the bonus cap is reached,
+            // 0 once nothing more can be earned.
+            UserRepository repo = UserRepository.getInstance();
+            boolean capped = repo.isSessionMaxReached(requireContext());
+            double sessionRate = repo.isSessionBonusCapped(requireContext())
+                    ? repo.getSessionBaseRate() : repo.getCurrentSessionRate(requireContext());
+            miningBlobView.setEarningRate(isMiningSessionActive && !capped
+                    ? (sessionRate > 0 ? sessionRate : currentEffectiveRatePerHour) / 3600.0 : 0.0);
+            miningBlobView.setSessionEarnings(UserRepository.getInstance().getLiveSessionAccrued(requireContext()));
+            miningBlobView.setSessionProgress(isMiningSessionActive
+                    ? Math.min(1f, Math.max(0f, (SESSION_MS - remaining) / (float) SESSION_MS)) : 0f);
             if (user != null) {
                 miningBlobView.setSecurityCircleCount(user.trustCircleCount);
             }
@@ -530,7 +497,7 @@ public class MiningFragment extends Fragment {
                 long elapsed = Math.min(SESSION_MS, Math.max(0, SESSION_MS - remaining));
                 float progressPercent = (elapsed * 100f) / SESSION_MS;
                 txtHashrateValue.setText(String.format(Locale.US, "%.1f%%", progressPercent));
-                txtHashrateSub.setText(String.format(Locale.US, "%.1f%% Complete", progressPercent));
+                txtHashrateSub.setText(formatElapsed(elapsed) + " / 24h");
             } else {
                 txtHashrateValue.setText("0.0%");
                 txtHashrateSub.setText("Session Paused");
@@ -547,14 +514,15 @@ public class MiningFragment extends Fragment {
             txtMiningStreakValue.setText(streakCount + (streakCount == 1 ? " day" : " days"));
         }
         if (txtMiningStreakBonus != null) {
-            double streakBonus = Math.min(30.0, streakCount * 2.0);
-            txtMiningStreakBonus.setText(String.format(Locale.US, "+%.0f%%", streakBonus));
+            // The streak pays a daily claim on Home (5 -> 10 -> 20 ... LYX); it is not a rate
+            // bonus, so don't show a "+X%" the server never applies.
+            txtMiningStreakBonus.setText(streakCount > 0 ? "Claim daily on Home" : "Start today on Home");
         }
 
         // 7. Bottom Button Text & State
         if (btnMiningAction != null) {
             if (isMiningSessionActive) {
-                btnMiningAction.setText("Mining Active ✓");
+                btnMiningAction.setText("Mining active");
                 btnMiningAction.setEnabled(true); // Still clickable to show "Mining already started"
                 btnMiningAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                         ContextCompat.getColor(requireContext(), R.color.cardBackground)));
@@ -594,14 +562,23 @@ public class MiningFragment extends Fragment {
                     // not currentEffectiveRatePerHour's live-recomputed rate. Otherwise this ticking
                     // number drifts from (and can exceed or undershoot) the eventual credited
                     // amount whenever a boost activates/expires mid-session.
-                    UserRepository.UserProfile accruedUser = UserRepository.getInstance().getCurrentUser();
-                    double accrualRate = (accruedUser != null && accruedUser.sessionEffectiveRate > 0)
-                            ? accruedUser.sessionEffectiveRate
-                            : currentEffectiveRatePerHour;
-                    double sessionAccrued = Math.max(0.0, Math.min(
-                            accrualRate * (elapsed / (3600.0 * 1000.0)), SessionEarningsCalculator.MAX_SESSION_EARNING));
+                    double sessionAccrued = UserRepository.getInstance().getLiveSessionAccrued(requireContext());
                     if (txtMiningAccrued != null) {
-                        txtMiningAccrued.setText(String.format(Locale.US, "+%.4f LYX", sessionAccrued));
+                        txtMiningAccrued.setText(UserRepository.getInstance().isSessionMaxReached(requireContext())
+                                ? String.format(Locale.US, "+%.0f LYX · session max reached", sessionAccrued)
+                                : String.format(Locale.US, "+%.4f LYX", sessionAccrued));
+                    }
+                    TextView breakdown = getView().findViewById(R.id.txtMiningBreakdown);
+                    if (breakdown != null) {
+                        double[] split = UserRepository.getInstance().getLiveSessionSplit(requireContext());
+                        boolean newModel = UserRepository.getInstance().getSessionBaseRate() > 0;
+                        breakdown.setVisibility(newModel ? View.VISIBLE : View.GONE);
+                        if (newModel) {
+                            breakdown.setText(String.format(Locale.US, "%.2f / 500 base + %.2f bonus%s",
+                                    split[0], split[1],
+                                    UserRepository.getInstance().isSessionBonusCapped(requireContext())
+                                            ? " (bonus max)" : ""));
+                        }
                     }
 
                     // Update hashrate completion percentage
@@ -610,7 +587,10 @@ public class MiningFragment extends Fragment {
                         txtHashrateValue.setText(String.format(Locale.US, "%.1f%%", progressPercent));
                     }
                     if (txtHashrateSub != null) {
-                        txtHashrateSub.setText(String.format(Locale.US, "%.1f%% Complete", progressPercent));
+                        txtHashrateSub.setText(formatElapsed(elapsed) + " / 24h");
+                    }
+                    if (miningBlobView != null) {
+                        miningBlobView.setSessionProgress(elapsed / (float) SESSION_MS);
                     }
                     if (txtMiningTimeLeft != null) {
                         txtMiningTimeLeft.setText(formatTimeLeft(remaining));
@@ -622,6 +602,13 @@ public class MiningFragment extends Fragment {
                     if (txtMiningTimeLeft != null) {
                         txtMiningTimeLeft.setText("No active session");
                     }
+                    // Auto-credit the finished session (cheap no-op unless ended & unsettled).
+                    UserRepository.getInstance().settleExpiredSessionIfDue(requireContext(), (start, credited) -> {
+                        if (!isAdded() || getContext() == null) return;
+                        ToastUtils.showSuccess(requireContext(), "+"
+                                + String.format(Locale.US, "%.2f", credited) + " LYX auto-credited");
+                        refreshMiningUI();
+                    });
                     if (isMiningSessionActive) {
                         // Transitioned from active to expired
                         refreshMiningUI();
@@ -632,6 +619,12 @@ public class MiningFragment extends Fragment {
             }
         };
         timerHandler.post(timerRunnable);
+    }
+
+    private static String formatElapsed(long ms) {
+        long h = ms / 3_600_000L;
+        long m = (ms % 3_600_000L) / 60_000L;
+        return h + "h " + m + "m";
     }
 
     private void stopMiningTimer() {
@@ -681,10 +674,6 @@ public class MiningFragment extends Fragment {
         if (userDataListener != null) {
             UserRepository.getInstance().removeUserDataListener(userDataListener);
             userDataListener = null;
-        }
-        if (networkStatsListener != null && getContext() != null) {
-            NetworkStatsManager.getInstance(requireContext()).removeListener(networkStatsListener);
-            networkStatsListener = null;
         }
         nativeAdMiningLoaded = false;
         nativeAdMiningContainer = null;

@@ -35,11 +35,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_sm"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.12"
-            android:text="TAP TO FLIP"
+            android:text="Tap to flip"
             android:textColor="@color/white"
-            android:textSize="@dimen/text_overline"
-            android:textStyle="bold" />
+            android:textSize="@dimen/text_overline" />
     </LinearLayout>
 
     <!-- Face-up side (revealed by the 3D flip) -->
@@ -61,11 +59,9 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/spacing_xs"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.12"
-            android:text="YOU WON"
-            android:textColor="@color/colorPrimary"
-            android:textSize="@dimen/text_overline"
-            android:textStyle="bold" />
+            android:text="You won"
+            android:textColor="@color/textSecondary"
+            android:textSize="@dimen/text_overline" />
 
         <TextView
             android:id="@+id/txtFlipPrize"
@@ -78,7 +74,6 @@
             android:text="+20"
             android:textColor="@color/textPrimary"
             android:textSize="@dimen/text_headline"
-            android:textStyle="bold"
             app:autoSizeTextType="uniform"
             app:autoSizeMinTextSize="16sp"
             app:autoSizeMaxTextSize="28sp"
@@ -90,10 +85,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"
             android:text="LYX"
             android:textColor="@color/textSecondary"
-            android:textSize="@dimen/text_caption"
-            android:textStyle="bold" />
+            android:textSize="@dimen/text_caption" />
     </LinearLayout>
 </FrameLayout>

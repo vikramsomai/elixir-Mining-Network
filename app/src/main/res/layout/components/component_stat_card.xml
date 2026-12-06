@@ -7,10 +7,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="@color/textSecondary"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif"
-        android:letterSpacing="0.1"/>
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"/>
 
     <TextView
         android:id="@+id/component_stat_value"
@@ -19,8 +17,7 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/textPrimary"
         android:textSize="16sp"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif"
+        android:fontFamily="sans-serif-medium"
         android:singleLine="true"/>
 
     <TextView
@@ -29,7 +26,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:textColor="@color/textTertiary"
-        android:textSize="10sp"
+        android:textSize="12sp"
         android:fontFamily="sans-serif"
         android:singleLine="true"/>
 

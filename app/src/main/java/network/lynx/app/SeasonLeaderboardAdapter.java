@@ -4,7 +4,6 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -76,8 +75,9 @@ public class SeasonLeaderboardAdapter extends RecyclerView.Adapter<SeasonLeaderb
         String initial = displayName.substring(0, 1).toUpperCase(Locale.US);
         holder.txtInitial.setText(initial);
 
-        // Verified badge
-        holder.imgVerified.setVisibility(item.isVerified ? View.VISIBLE : View.GONE);
+        // Verified badge (compound drawable so it stays visible when the name ellipsizes)
+        holder.txtUsername.setCompoundDrawablesRelative(null, null,
+                item.isVerified ? verifiedIcon() : null, null);
 
         // Season LYX tabular display
         holder.txtCoins.setText(String.format(Locale.US, "%.2f", item.seasonLyx));
@@ -93,6 +93,23 @@ public class SeasonLeaderboardAdapter extends RecyclerView.Adapter<SeasonLeaderb
         }
     }
 
+    private android.graphics.drawable.Drawable verifiedIcon;
+
+    private android.graphics.drawable.Drawable verifiedIcon() {
+        if (verifiedIcon == null) {
+            android.graphics.drawable.Drawable d = ContextCompat.getDrawable(context, R.drawable.ic_verified);
+            if (d != null) {
+                d = androidx.core.graphics.drawable.DrawableCompat.wrap(d.mutate());
+                androidx.core.graphics.drawable.DrawableCompat.setTint(d,
+                        ContextCompat.getColor(context, R.color.textSecondary));
+                int size = (int) (16 * context.getResources().getDisplayMetrics().density);
+                d.setBounds(0, 0, size, size);
+            }
+            verifiedIcon = d;
+        }
+        return verifiedIcon;
+    }
+
     @Override
     public int getItemCount() {
         return items != null ? items.size() : 0;
@@ -103,7 +120,6 @@ public class SeasonLeaderboardAdapter extends RecyclerView.Adapter<SeasonLeaderb
         final TextView txtRank;
         final TextView txtInitial;
         final TextView txtUsername;
-        final ImageView imgVerified;
         final TextView txtCoins;
 
         PioneerViewHolder(@NonNull View itemView) {
@@ -112,7 +128,6 @@ public class SeasonLeaderboardAdapter extends RecyclerView.Adapter<SeasonLeaderb
             txtRank = itemView.findViewById(R.id.txtPioneerRank);
             txtInitial = itemView.findViewById(R.id.txtPioneerInitial);
             txtUsername = itemView.findViewById(R.id.txtPioneerUsername);
-            imgVerified = itemView.findViewById(R.id.imgPioneerVerified);
             txtCoins = itemView.findViewById(R.id.txtPioneerCoins);
         }
     }

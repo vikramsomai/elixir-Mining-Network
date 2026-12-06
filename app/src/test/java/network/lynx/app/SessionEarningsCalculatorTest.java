@@ -278,4 +278,45 @@ public class SessionEarningsCalculatorTest {
         assertEquals(0.0, liveAccruedAfterReset, 0.001);
         assertEquals(displayedBalance, displayedBalanceAfterSettle, 0.001);
     }
+
+    // ---- Season 2 base/bonus split (mirrors economy.js settleInto) ----
+    private static final double BASE_RATE = 500.0 / 24.0;
+
+    @Test
+    public void split_noBonus_fullDayPaysExactly500Base() {
+        double[] s = SessionEarningsCalculator.splitBaseBonus(500.0, 24.0, BASE_RATE, 250.0);
+        assertEquals(500.0, s[0], 1e-6);
+        assertEquals(0.0, s[1], 1e-6);
+    }
+
+    @Test
+    public void split_twoActiveFriends_add10PercentAsBonus() {
+        double earned = 24.0 * BASE_RATE * 1.10; // 550
+        double[] s = SessionEarningsCalculator.splitBaseBonus(earned, 24.0, BASE_RATE, 250.0);
+        assertEquals(500.0, s[0], 1e-6);
+        assertEquals(50.0, s[1], 1e-6);
+    }
+
+    @Test
+    public void split_bonusIsCappedAt250() {
+        double earned = 24.0 * BASE_RATE * 2.0; // 1000 with a full-day 2x boost
+        double[] s = SessionEarningsCalculator.splitBaseBonus(earned, 24.0, BASE_RATE, 250.0);
+        assertEquals(500.0, s[0], 1e-6);
+        assertEquals(250.0, s[1], 1e-6);
+    }
+
+    @Test
+    public void split_midSession_baseTracksElapsedTime() {
+        double earned = 12.0 * BASE_RATE * 1.2; // 300 after 12h at +20%
+        double[] s = SessionEarningsCalculator.splitBaseBonus(earned, 12.0, BASE_RATE, 250.0);
+        assertEquals(250.0, s[0], 1e-6);
+        assertEquals(50.0, s[1], 1e-6);
+    }
+
+    @Test
+    public void split_legacySessionWithoutBaseRate_keeps500Cap() {
+        double[] s = SessionEarningsCalculator.splitBaseBonus(600.0, 24.0, 0.0, 0.0);
+        assertEquals(500.0, s[0], 1e-6);
+        assertEquals(0.0, s[1], 1e-6);
+    }
 }

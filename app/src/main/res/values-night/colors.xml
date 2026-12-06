@@ -1,201 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ============================================ -->
-    <!-- LYNX MINING APP - DARK THEME -->
-    <!-- Modern Pitch-Dark & Elevated Surfaces -->
+    <!-- SWISS LEDGER - DARK THEME                    -->
+    <!-- Same roles as values/colors.xml: one neutral -->
+    <!-- ramp + coral accent. Aliases (accentGreen,   -->
+    <!-- gold, success...) inherit from base values.  -->
     <!-- ============================================ -->
 
-    <!-- Primary Brand Colors -->
+    <!-- Accent -->
     <color name="colorPrimary">#F2542D</color>
     <color name="colorPrimaryDark">#D9431D</color>
-    <color name="colorPrimaryLight">#FF704B</color>
-    <color name="colorAccent">@color/colorPrimary</color>
-    <color name="accent">@color/colorPrimary</color>
-    <color name="primary">@color/colorPrimary</color>
-    <color name="primary_dark">@color/colorPrimaryDark</color>
 
-    <!-- Background Colors - Dark Mode -->
-    <color name="backgroundColor">#0D0F12</color>
-    <color name="backgroundSecondary">#12151B</color>
-    <color name="cardBackground">#16191F</color>
-    <color name="cardBackgroundElevated">#1E232B</color>
-    <color name="surfaceColor">#0D0F12</color>
-    <color name="surfaceVariant">#1E232B</color>
-    <color name="surface">@color/backgroundColor</color>
-    <color name="surface_variant">@color/surfaceVariant</color>
-    <color name="surface_container">@color/surfaceVariant</color>
-    <color name="card_background">@color/cardBackground</color>
+    <!-- Neutral ramp: surfaces -->
+    <color name="backgroundColor">#0E0E0E</color>
+    <color name="backgroundSecondary">#141414</color>
+    <color name="cardBackground">#161616</color>
+    <color name="cardBackgroundElevated">#1E1E1E</color>
+    <color name="surfaceVariant">#1E1E1E</color>
 
-    <!-- Text Colors - Dark Mode -->
-    <color name="textPrimary">#F8FAFC</color>
-    <color name="textSecondary">#94A3B8</color>
-    <color name="textTertiary">#64748B</color>
-    <color name="primaryText">@color/textPrimary</color>
-    <color name="secondaryText">@color/textSecondary</color>
-    <color name="text_primary">@color/textPrimary</color>
-    <color name="text_secondary">@color/textSecondary</color>
-    <color name="on_surface">@color/textPrimary</color>
-    <color name="on_surface_variant">@color/textSecondary</color>
-    <color name="on_primary">#FFFFFF</color>
+    <!-- Neutral ramp: text roles -->
+    <color name="textPrimary">#F2F2F2</color>
+    <color name="textSecondary">#A3A3A3</color>
+    <color name="textTertiary">#737373</color>
 
-    <!-- Accent Colors -->
-    <color name="accentGreen">#10B981</color>
-    <color name="accentBlue">#3B82F6</color>
-    <color name="accentPurple">#A855F7</color>
-    <color name="accentOrange">#F97316</color>
-    <color name="accentCyan">#06B6D4</color>
-    <color name="accentPink">#EC4899</color>
-    <color name="accentYellow">#EAB308</color>
-    <color name="accentMint">#14B8A6</color>
-    <color name="accentIndigo">#6366F1</color>
+    <!-- Neutral ramp: hairlines -->
+    <color name="borderColor">#262626</color>
+    <color name="outline_variant">#3A3A3A</color>
 
-    <!-- Token Tier Milestone Colors -->
-    <color name="tierBronze">#E69A58</color>
-    <color name="tierBronzeBg">#26CD7F32</color>
-    <color name="tierSilver">#CBD5E1</color>
-    <color name="tierSilverBg">#2694A3B8</color>
-    <color name="tierGold">#FBBF24</color>
-    <color name="tierGoldBg">#26F59E0B</color>
-    <color name="tierPlatinum">#38BDF8</color>
-    <color name="tierPlatinumBg">#260284C7</color>
-    <color name="tierDiamond">#C084FC</color>
-    <color name="tierDiamondBg">#269333EA</color>
-    <color name="tierLegend">#FF704B</color>
-    <color name="tierLegendBg">#26F2542D</color>
+    <!-- Semantic (toned down for dark surfaces) -->
+    <color name="success_color">#5BB38A</color>
+    <color name="error_color">#E06A5E</color>
 
-    <!-- Gold/Premium -->
-    <color name="gold">#F59E0B</color>
-    <color name="goldDark">#D97706</color>
-    <color name="goldLight">#FCD34D</color>
-    <color name="accentGold">@color/gold</color>
-    <color name="gold_gradient_start">#F59E0B</color>
-    <color name="gold_gradient_end">#D97706</color>
+    <!-- Token tiers -->
+    <color name="tierBronze">#C98F5E</color>
+    <color name="tierBronzeBg">#1FC98F5E</color>
+    <color name="tierSilver">#A9B2BC</color>
+    <color name="tierSilverBg">#1FA9B2BC</color>
+    <color name="tierGold">#D1A04A</color>
+    <color name="tierGoldBg">#1FD1A04A</color>
+    <color name="tierPlatinum">#7FA7C2</color>
+    <color name="tierPlatinumBg">#1F7FA7C2</color>
+    <color name="tierDiamond">#A796C7</color>
+    <color name="tierDiamondBg">#1FA796C7</color>
+    <color name="tierLegendBg">#1FF2542D</color>
 
-    <!-- Mining Status Colors -->
-    <color name="miningActive">#FF5B22</color>
-    <color name="miningIdle">#64748B</color>
-    <color name="miningBoost">#F59E0B</color>
-
-    <!-- Status Colors -->
-    <color name="success">#10B981</color>
-    <color name="success_color">@color/success</color>
-    <color name="error">#EF4444</color>
-    <color name="error_color">@color/error</color>
-    <color name="warning">#F59E0B</color>
-    <color name="warning_color">@color/warning</color>
-    <color name="info">#3B82F6</color>
-    <color name="profitGreen">#10B981</color>
-    <color name="lossRed">#EF4444</color>
-    <color name="neutralGray">#64748B</color>
-
-    <!-- Borders & Dividers - Dark Mode -->
-    <color name="borderColor">#262A33</color>
-    <color name="border_color">@color/borderColor</color>
-    <color name="dividerColor">@color/borderColor</color>
-    <color name="divider">@color/borderColor</color>
-    <color name="cardStrokeColor">@color/borderColor</color>
-    <color name="outline">@color/borderColor</color>
-    <color name="outline_variant">#33333E</color>
-    <color name="stroke_color">@color/borderColor</color>
-
-    <!-- Welcome dialog (scoped - exact hexes per spec, distinct from the global borderColor/
-         cardBackground above so this one dialog's redesign can't drift the rest of the app) -->
-    <color name="welcomeDialogBorder">#1F242D</color>
-    <color name="welcomeEmblemBg">#14181F</color>
-
-    <!-- Button Colors -->
-    <color name="buttonPrimary">@color/colorPrimary</color>
-    <color name="buttonPrimaryDark">@color/colorPrimaryDark</color>
-    <color name="buttonSecondary">#22222A</color>
-    <color name="buttonText">#FFFFFF</color>
-    <color name="buttonTextLight">#FFFFFF</color>
+    <!-- Buttons / ripple -->
     <color name="rippleLight">#26FFFFFF</color>
-    <color name="rippleGold">#26F59E0B</color>
-    <color name="rippleGreen">#2610B981</color>
-
-    <!-- Icon Colors -->
-    <color name="iconPrimary">#F8FAFC</color>
-    <color name="iconSecondary">#94A3B8</color>
-    <color name="iconBackground">#22222A</color>
-
-    <!-- Navigation - Dark Mode -->
-    <color name="navIconActive">@color/colorPrimary</color>
-    <color name="navIconInactive">#64748B</color>
-    <color name="navTextActive">@color/colorPrimary</color>
-    <color name="navTextInactive">#64748B</color>
-    <color name="navBackground">#101014</color>
-
-    <!-- Glass Effect Colors -->
-    <color name="glassBackground">#18181C</color>
-    <color name="glassBackgroundLight">#222228</color>
-    <color name="glassBorder">#26262E</color>
-    <color name="glassOverlay">#14FFFFFF</color>
-
-    <!-- Gradient Colors -->
-    <color name="gradientBlueStart">#3B82F6</color>
-    <color name="gradientBlueEnd">#6366F1</color>
-    <color name="gradientOrangeStart">#F97316</color>
-    <color name="gradientOrangeEnd">#EF4444</color>
-    <color name="gradientPurpleStart">#A855F7</color>
-    <color name="gradientPurpleEnd">#6366F1</color>
-    <color name="gradientGreenStart">#10B981</color>
-    <color name="gradientGreenEnd">#059669</color>
-    <color name="gradientGoldStart">#F59E0B</color>
-    <color name="gradientGoldEnd">#D97706</color>
-    <color name="gradientCyanStart">#06B6D4</color>
-    <color name="gradientCyanEnd">#0891B2</color>
-
-    <!-- Card Colors -->
-    <color name="card1">@color/colorPrimary</color>
-    <color name="card2">#3B82F6</color>
-    <color name="card3">#F97316</color>
-    <color name="card4">#A855F7</color>
-    <color name="progress_bg">#26262E</color>
-
-    <!-- Badge Colors -->
-    <color name="badgeRed">#EF4444</color>
-    <color name="badgeGreen">#10B981</color>
-    <color name="badgeBlue">#3B82F6</color>
-    <color name="badgeGold">@color/gold</color>
-
-    <!-- Shimmer Colors -->
-    <color name="shimmerBase">#18181C</color>
-    <color name="shimmerHighlight">#282832</color>
-
-    <!-- Basic Colors -->
-    <color name="white">#FFFFFF</color>
-    <color name="black">#000000</color>
-    <color name="white60">#99FFFFFF</color>
-    <color name="white20">#33FFFFFF</color>
-    <color name="green">@color/colorPrimary</color>
-
-    <!-- Legacy Support Colors -->
-    <color name="contentBodyColor">#101014</color>
-    <color name="contentTextColor">#F8FAFC</color>
-    <color name="imageBorderColor">@color/colorPrimary</color>
-    <color name="miniTitle">#94A3B8</color>
-    <color name="forgroundColor">#18181C</color>
-    <color name="highlight_color">#22222A</color>
-    <color name="darkBackground">#0D0D0F</color>
-    <color name="cardDark">#18181C</color>
-    <color name="darkPrimary">#18181C</color>
-    <color name="lightBackground">#101014</color>
-
-    <!-- Material Design 3 -->
-    <color name="primary_container">#3D1E12</color>
-    <color name="on_primary_container">#FFDBCF</color>
-    <color name="success_container">#0F382A</color>
-    <color name="on_success_container">#A7F3D0</color>
-    <color name="warning_container">#3E2706</color>
-    <color name="surface_dark">#0D0D0F</color>
-    <color name="on_surface_dark">#F8FAFC</color>
-    <color name="surface_container_dark">#18181C</color>
-
-    <!-- Legacy/Other Colors -->
-    <color name="primary_color">@color/colorPrimary</color>
-    <color name="primary_color_dark">@color/colorPrimaryDark</color>
-    <color name="primary_color_disabled">#66FF5B22</color>
-    <color name="secondary_color">#22222A</color>
-    <color name="secondary_color_pressed">#2C2C36</color>
-    <color name="background_color">@color/backgroundColor</color>
 </resources>

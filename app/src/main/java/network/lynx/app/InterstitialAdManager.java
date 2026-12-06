@@ -38,8 +38,8 @@ public class InterstitialAdManager {
     private static InterstitialAdManager instance;
 
     // Interstitial Ad Units
-    public static final String INTERSTITIAL_TRANSITION = "ca-app-pub-1396109779371789/2345678901"; // Replace with your ad unit
-    public static final String INTERSTITIAL_LEVEL_COMPLETE = "ca-app-pub-1396109779371789/2345678902"; // Replace with your ad unit
+    public static final String INTERSTITIAL_TRANSITION = AdManager.AD_UNIT_INTERSTITIAL; // was a placeholder id that can never fill
+    public static final String INTERSTITIAL_LEVEL_COMPLETE = AdManager.AD_UNIT_INTERSTITIAL; // was a placeholder id that can never fill
 
     // Cache for interstitial ads
     private final Map<String, InterstitialAd> adCache = new ConcurrentHashMap<>();

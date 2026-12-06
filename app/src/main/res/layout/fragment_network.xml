@@ -37,10 +37,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Network Stats"
+                android:text="Network stats"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_title"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <View
@@ -98,17 +97,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_md"
                 android:orientation="vertical"
-                android:padding="14dp"
+                android:padding="16dp"
                 android:background="@drawable/bg_swiss_card">
 
                 <TextView
                     android:id="@+id/halvingScarcityLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Pioneer Tier: 0 / 10,000"
+                    android:text="Pioneer tier: 0 / 10,000"
                     android:textColor="@color/textPrimary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
 
@@ -116,7 +114,7 @@
                     android:id="@+id/halvingScarcityBar"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
-                    android:layout_height="6dp"
+                    android:layout_height="8dp"
                     android:layout_marginTop="8dp"
                     android:max="100"
                     android:progress="0"
@@ -127,10 +125,10 @@
                     android:id="@+id/halvingScarcitySubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="Base rate halves from 25.0 to 12.5 LYX/hr at 10,000"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
 
@@ -163,7 +161,6 @@
                 android:text="Roadmap"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_title"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <View
@@ -217,17 +214,16 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LYX Lock-Up Boost"
+                android:text="2x rate boost"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_title"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_xs"
-                android:text="Lock LYX to activate a 2x session rate boost."
+                android:text="Spend LYX for a 2x mining rate. Applies to sessions you mine during the boost."
                 android:textColor="@color/textSecondary"
                 android:textSize="@dimen/text_caption"
                 android:fontFamily="sans-serif-medium" />
@@ -239,14 +235,19 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                     android:id="@+id/lockup14"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="60dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:text="14d · 400"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold"
+                    android:text="14 days&#10;400 LYX"
+                    android:textSize="13sp"
+                    android:paddingHorizontal="2dp"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="2"
+                    android:textColor="@color/white"
+                    android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -255,15 +256,20 @@
                     app:elevation="0dp" />
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                     android:id="@+id/lockup30"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="60dp"
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
                     android:layout_marginEnd="4dp"
-                    android:text="30d · 750"
+                    android:text="30 days&#10;750 LYX"
+                    android:textSize="13sp"
+                    android:paddingHorizontal="2dp"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="2"
                     android:textColor="@color/colorPrimary"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -274,14 +280,19 @@
                     app:elevation="0dp" />
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                     android:id="@+id/lockup90"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="60dp"
                     android:layout_weight="1"
                     android:layout_marginStart="4dp"
-                    android:text="90d · 1800"
+                    android:text="90 days&#10;1800 LYX"
+                    android:textSize="13sp"
+                    android:paddingHorizontal="2dp"
+                    android:lineSpacingExtra="0dp"
+                    android:maxLines="2"
                     android:textColor="@color/colorPrimary"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
@@ -311,16 +322,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Network Updates"
+                    android:text="Network updates"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_title"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
             </LinearLayout>
 
@@ -355,10 +366,9 @@
                         android:id="@+id/newsTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Lynx Ecosystem News"
+                        android:text="Lynx ecosystem news"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="2"
                         android:ellipsize="end"/>
@@ -397,7 +407,6 @@
                     android:text="Community"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_title"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <View
@@ -432,7 +441,6 @@
                         android:text="Join Telegram"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <ImageView
@@ -469,7 +477,6 @@
                         android:text="Follow on X"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <ImageView
@@ -488,6 +495,7 @@
         <!-- ============================================================ -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardSeasonLeaderboardPreview"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
@@ -513,19 +521,18 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Season 2 Leaderboard"
+                        android:text="Season 2 leaderboard"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Top Pioneers"
-                        android:textColor="@color/colorPrimary"
+                        android:text="Top pioneers"
+                        android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_caption"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         android:background="@drawable/bg_tag_swiss"
                         android:paddingHorizontal="8dp"
@@ -560,7 +567,7 @@
                     android:text="You: —"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     android:background="@drawable/chip_swiss_inactive"
                     android:paddingHorizontal="12dp"
@@ -569,14 +576,15 @@
 
                 <!-- View Full Leaderboard Button -->
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
                     android:id="@+id/btnViewFullLeaderboard"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
                     android:layout_marginTop="@dimen/spacing_md"
-                    android:text="View Full Leaderboard"
+                    android:text="View full leaderboard"
                     android:textColor="@color/white"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     app:cornerRadius="0dp"
                     app:strokeWidth="0dp"

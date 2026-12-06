@@ -266,7 +266,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             if (count >= 3) {
                 taskManager.completePermanentInviteBoost();
                 ToastUtils.showInfo(holder.itemView.getContext(),
-                        "Lifetime boost activated! +50% forever!");
+                        "Lifetime boost activated · +50% forever");
                 refreshTaskLists(holder.itemView.getContext());
             } else {
                 ToastUtils.showInfo(holder.itemView.getContext(),
@@ -281,7 +281,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Follow on Twitter",
-                "You will be redirected to Twitter to follow @lynxnetwork_. After following, you'll receive a +20% boost for 24 hours!",
+                "You will be redirected to Twitter to follow @lynxnetwork_. After following, you'll receive a +20% boost for 24 hours",
                 "https://twitter.com/lynxnetwork_",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -290,7 +290,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeTwitterFollow();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Twitter follow completed! +20% boost for 24 hours!");
+                                    "Twitter follow completed · +20% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -302,7 +302,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeDailyCheckin();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "Daily check-in completed! +10% boost for 24 hours!");
+                    "Daily check-in completed · +10% boost for 24 hours");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
@@ -311,7 +311,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Join Telegram",
-                "You will be redirected to Telegram to join our community. After joining, you'll receive a +15% boost for 24 hours!",
+                "You will be redirected to Telegram to join our community. After joining, you'll receive a +15% boost for 24 hours",
                 "https://t.me/lynx_network_annoucement",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -320,7 +320,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeTelegramJoin();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Telegram joined! +15% boost for 24 hours!");
+                                    "Telegram joined · +15% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -332,7 +332,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Subscribe on YouTube",
-                "You will be redirected to YouTube to subscribe to our channel. After subscribing, you'll receive a +15% boost for 24 hours!",
+                "You will be redirected to YouTube to subscribe to our channel. After subscribing, you'll receive a +15% boost for 24 hours",
                 "https://youtube.com/@lynxnetwork",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -341,7 +341,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeYouTubeSubscribe();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "YouTube subscribed! +15% boost for 24 hours!");
+                                    "YouTube subscribed · +15% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -353,7 +353,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Like on Facebook",
-                "You will be redirected to Facebook to like our page. After liking, you'll receive a +10% boost for 24 hours!",
+                "You will be redirected to Facebook to like our page. After liking, you'll receive a +10% boost for 24 hours",
                 "https://facebook.com/lynxnetwork",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -362,7 +362,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeFacebookLike();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Facebook liked! +10% boost for 24 hours!");
+                                    "Facebook liked · +10% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -374,7 +374,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Follow on Instagram",
-                "You will be redirected to Instagram to follow our account. After following, you'll receive a +10% boost for 24 hours!",
+                "You will be redirected to Instagram to follow our account. After following, you'll receive a +10% boost for 24 hours",
                 "https://instagram.com/lynxnetwork",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -383,7 +383,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeInstagramFollow();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Instagram followed! +10% boost for 24 hours!");
+                                    "Instagram followed · +10% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -395,7 +395,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Join Discord",
-                "You will be redirected to Discord to join our server. After joining, you'll receive a +15% boost for 24 hours!",
+                "You will be redirected to Discord to join our server. After joining, you'll receive a +15% boost for 24 hours",
                 "https://discord.gg/veQgvUD8",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -404,7 +404,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeDiscordJoin();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Discord joined! +15% boost for 24 hours!");
+                                    "Discord joined · +15% boost for 24 hours");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -416,7 +416,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeMiniGame();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "Mini game completed! +5% boost for 24 hours!");
+                    "Mini game completed · +5% boost for 24 hours");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
@@ -485,7 +485,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         showConfirmationDialog(
                 holder.itemView.getContext(),
                 "Rate Our App",
-                "You will be redirected to Google Play Store to rate our app. After rating, you'll receive a +20% lifetime boost!",
+                "You will be redirected to Google Play Store to rate our app. After rating, you'll receive a +20% lifetime boost",
                 "https://play.google.com/store/apps/details?id=network.lynx.app",
                 () -> {
                     holder.claimTaskBoostBtn.setEnabled(false);
@@ -494,7 +494,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                         if (taskManager != null) {
                             taskManager.completeAppRating();
                             ToastUtils.showInfo(holder.itemView.getContext(),
-                                    "Thank you for rating! +20% lifetime boost!");
+                                    "Thank you for rating · +20% lifetime boost");
                             refreshTaskLists(holder.itemView.getContext());
                         }
                     });
@@ -507,7 +507,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         if (taskManager != null) {
             taskManager.completeAppShare();
             ToastUtils.showInfo(holder.itemView.getContext(),
-                    "App shared! +10% boost for 24 hours!");
+                    "App shared · +10% boost for 24 hours");
             refreshTaskLists(holder.itemView.getContext());
         }
     }
@@ -540,7 +540,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
 
     private void showCountdownAndComplete(TaskViewHolder holder, int seconds, Runnable onComplete) {
         if (seconds <= 0) {
-            holder.claimTaskBoostBtn.setText("Completed!");
+            holder.claimTaskBoostBtn.setText("Completed");
             holder.claimTaskBoostBtn.setEnabled(false);
             handler.postDelayed(() -> {
                 if (onComplete != null) {
@@ -566,9 +566,9 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             String referralCode = snapshot.getValue(String.class);
             if (referralCode != null) {
                 String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + referralCode;
-                String message = "Join Lynx Network and earn rewards! Use my referral code: " + referralCode +
+                String message = "Join Lynx Network and earn rewards. Use my referral code: " + referralCode +
                         "\nDownload here: " + inviteLink +
-                        "\n\nWe both get speed boosts and you earn 20% of my rewards!";
+                        "\n\nWe both get speed boosts and you earn 20% of my rewards";
                 Intent sendIntent = new Intent();
                 sendIntent.setAction(Intent.ACTION_SEND);
                 sendIntent.putExtra(Intent.EXTRA_TEXT, message);

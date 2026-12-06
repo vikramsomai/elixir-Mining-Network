@@ -190,7 +190,7 @@ public class TaskManager {
                     return hasPLayedMiniGameToday() ? "Completed today" : "Tap to play";
 
                 case RATE_APP:
-                    return hasRatedApp(snapshot) ? "Thank you!" : "Tap to rate";
+                    return hasRatedApp(snapshot) ? "Thank you" : "Tap to rate";
 
                 case SHARE_APP:
                     return hasSharedAppToday() ? "Shared today" : "Tap to share";

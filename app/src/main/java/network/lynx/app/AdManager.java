@@ -83,6 +83,9 @@ public class AdManager {
      */
     public static String getEffectiveAdUnitId(String productionId) {
         if (BuildConfig.DEBUG) {
+            // Already a Google test unit (e.g. the retry path re-passes the mapped id):
+            // keep it, otherwise it would fall through to the NATIVE test unit below.
+            if (productionId != null && productionId.startsWith("ca-app-pub-3940256099942544/")) return productionId;
             if (AD_UNIT_APP_OPEN.equals(productionId)) return TEST_AD_UNIT_APP_OPEN;
             if (AD_UNIT_BOOST.equals(productionId) || AD_UNIT_MINING.equals(productionId)
                     || AD_UNIT_CHECK_IN.equals(productionId) || AD_UNIT_SPIN.equals(productionId)) {
@@ -306,7 +309,11 @@ public class AdManager {
         final String effectiveAdUnitId = getEffectiveAdUnitId(adUnitId);
         final Context appContext = context.getApplicationContext();
 
-        if (!AdMobPolicyGuardian.canRequestOrShowAd(appContext)) {
+        // Consent + environment check only. Do NOT use AdMobPolicyGuardian.canRequestOrShowAd()
+        // here: it also consumes the shared 2s tap debounce, so a load that finished in <2s made
+        // the follow-up show (same tap) fail with "Please wait a moment".
+        if (!UmpConsentManager.canRequestAds(appContext)
+                || (!BuildConfig.DEBUG && AdMobPolicyGuardian.isRunningOnSuspiciousEnvironment())) {
             Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: Policy guardian or UMP consent check failed for unit: " + effectiveAdUnitId);
             if (callback != null) callback.onAdLoadFailed("Policy or consent check failed");
             return;
@@ -329,6 +336,12 @@ public class AdManager {
 
         // State Machine Check: must be IDLE to request
         AdState state = getAdState(effectiveAdUnitId);
+        if (state == AdState.READY) {
+            // Cache check above already failed, so READY is stale (ad expired/evicted, or shown
+            // via a path that never resets state). Without this the unit could never load again.
+            setAdState(effectiveAdUnitId, AdState.IDLE);
+            state = AdState.IDLE;
+        }
         if (state != AdState.IDLE) {
             Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: Unit [" + effectiveAdUnitId + "] State is " + state + " (Must be IDLE to fire request)");
             if (state == AdState.READY && callback != null) {
@@ -417,10 +430,15 @@ public class AdManager {
         // State Machine check: allow SESSION_START and DAILY_STREAK_CLAIM anytime, apply brief cooldown for other placements
         if (placement != RewardedPlacementType.SESSION_START
                 && placement != RewardedPlacementType.DAILY_STREAK_CLAIM
-                && getAdState(effectiveAdUnitId) == AdState.COOLDOWN) {
+                && (getAdState(effectiveAdUnitId) == AdState.COOLDOWN
+                    || System.currentTimeMillis() < cooldownUntilMs.getOrDefault(effectiveAdUnitId, 0L))) {
             if (callback != null) callback.onAdNotAvailable("Please wait a few seconds before watching another ad.");
             return;
         }
+
+        // No per-placement daily cap here: the features behind these ads (spin, flip, streak)
+        // already enforce their own daily quotas server-side, counted only on a successful
+        // claim. A second, ad-side cap only blocked ads (and revenue) without protecting anything.
 
         long cooldown = getPlacementCooldownRemaining(activity, placement);
         if (cooldown > 0) {
@@ -432,6 +450,15 @@ public class AdManager {
         RewardedAd cached = rewardedCache.get(effectiveAdUnitId);
 
         if (cached == null || isAdExpired(effectiveAdUnitId)) {
+            if (isFormatLoading(AdFormat.REWARDED)) {
+                // A (pre)load is already in flight (e.g. MainActivity's startup preload).
+                // loadRewardedAd would reject this tap with "already loading" and the user saw
+                // "Ad is not ready"; instead wait for the in-flight load and re-check.
+                if (callback != null) callback.onAdLoading();
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        () -> showRewardedAd(activity, placement, callback), 500L);
+                return;
+            }
             rewardedCache.remove(effectiveAdUnitId);
             rewardedLoadTimes.remove(effectiveAdUnitId);
             setAdState(effectiveAdUnitId, AdState.IDLE);
@@ -493,32 +520,31 @@ public class AdManager {
                 Log.d(TAG_AUDIT, "AD_DISMISSED: Format=[REWARDED], Placement=[" + placement.name() + "]");
                 if (callback != null) callback.onAdDismissed();
 
-                // Preload the next rewarded ad so it's ready for the next eligible boost
-                smartPreloadRewardedAd(activity, placement);
-
                 // Enforce 30-second cooldown between rewarded impressions
                 cooldownUntilMs.put(effectiveAdUnitId, System.currentTimeMillis() + 30000L);
-                setAdState(effectiveAdUnitId, AdState.COOLDOWN);
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    if (getAdState(effectiveAdUnitId) == AdState.COOLDOWN) {
-                        setAdState(effectiveAdUnitId, AdState.IDLE);
-                    }
-                }, 30000L);
+                // Leave SHOWING to IDLE first: loadRewardedAd requires IDLE, so preloading while
+                // still SHOWING was always blocked and the next ad never got preloaded.
+                // The 30s show cooldown is enforced from cooldownUntilMs in showRewardedAd, so the
+                // unit's load state can go straight to IDLE -> LOADING -> READY here.
+                setAdState(effectiveAdUnitId, AdState.IDLE);
+                smartPreloadRewardedAd(activity, placement);
             }
         });
 
         cached.show(activity, rewardItem -> {
             sessionAdCompletions++;
-            // Only QUICK_BOOST awards direct token balance here (50 LYX).
-            // Streak, mining boost, and lucky spin award their own dedicated game perks.
-            double rewardLyx = (placement == RewardedPlacementType.QUICK_BOOST)
-                    ? RemoteAdConfigManager.getInstance().getAdRewardLyx()
-                    : 0.0;
-            recordRewardedAdRewardInFirestore(activity, placement, rewardLyx, () -> {
-                if (callback != null) {
-                    callback.onRewardEarned(placement, rewardLyx);
-                }
-            });
+            // Ads never credit LYX from the device: each placement's perk is granted by its
+            // own server call (recordBoostAd, claimSpin, claimFlip, streak ad bonus).
+            double rewardLyx = 0.0;
+            // Grant immediately (we're on the main thread). Previously the grant waited for the
+            // Firestore adStats write to be acknowledged by the server, so onAdDismissed could
+            // ran first and every caller treated the ad as skipped ("Watch the full ad...",
+            // flip/spin rejected) before the late reward arrived - or never arrived if the
+            // write stayed pending. The stats write stays fire-and-forget.
+            recordRewardedAdRewardInFirestore(activity, placement, rewardLyx, null);
+            if (callback != null) {
+                callback.onRewardEarned(placement, rewardLyx);
+            }
         });
     }
 
@@ -783,11 +809,6 @@ public class AdManager {
                 }
             });
 
-            // Also increment RTDB totalcoins atomically
-            if (lyxReward > 0) {
-                FirebaseDatabase.getInstance().getReference("users").child(uid).child("totalcoins")
-                        .setValue(ServerValue.increment(lyxReward));
-            }
         } catch (Exception e) {
             Log.e(TAG, "Error performing single-write adStats update: " + e.getMessage(), e);
             if (onComplete != null) onComplete.run();
@@ -800,8 +821,11 @@ public class AdManager {
         else if (AD_UNIT_MINING.equals(effectiveAdUnitId)) placement = RewardedPlacementType.MINING_BOOST;
         else if (AD_UNIT_SPIN.equals(effectiveAdUnitId)) placement = RewardedPlacementType.LUCKY_SPIN;
 
-        double reward = rewardItem != null ? rewardItem.getAmount() : RemoteAdConfigManager.getInstance().getAdRewardLyx();
-        recordRewardedAdRewardInFirestore(context, placement, reward, null);
+        // Stats only, no direct LYX: the only caller (LoginCalendarActivity check-in) grants its
+        // own reward in performClaim(). Crediting rewardItem.getAmount() here too paid an extra,
+        // AdMob-console-defined amount on top of every check-in - and matches the main
+        // showRewardedAd path, where only QUICK_BOOST pays balance directly.
+        recordRewardedAdRewardInFirestore(context, placement, 0.0, null);
     }
 
     // =========================================================================
@@ -833,7 +857,10 @@ public class AdManager {
         long cooldownDuration = placement.defaultCooldownMs;
         RemoteAdConfigManager cfg = RemoteAdConfigManager.getInstance();
         if (placement == RewardedPlacementType.LUCKY_SPIN) {
-            cooldownDuration = cfg.getSpinCooldownSec() * 1000L;
+            // DailySpinManager enforces the real spin cooldown from the last spin that actually
+            // committed. Counting it here from the ad instead locked users out after a watched
+            // ad whose spin claim failed.
+            return 0L;
         } else if (placement == RewardedPlacementType.QUICK_BOOST) {
             cooldownDuration = cfg.getRewardedCooldownSec() * 1000L;
         }

@@ -19,12 +19,10 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="IMPORTANT NOTE"
+        android:text="Important note"
         android:textColor="@color/textSecondary"
         android:textSize="@dimen/text_overline"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.1" />
+        android:fontFamily="sans-serif-medium" />
 
     <TextView
         android:layout_width="match_parent"
@@ -49,7 +47,6 @@
         android:text="Close"
         android:textColor="@color/textPrimary"
         android:textSize="@dimen/text_body_small"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:paddingVertical="@dimen/card_padding_sm"

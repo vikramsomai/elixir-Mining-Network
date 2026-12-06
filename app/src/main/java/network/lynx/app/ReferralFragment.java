@@ -10,7 +10,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.TextUtils;
-import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -58,6 +57,7 @@ public class ReferralFragment extends Fragment {
     private ImageView copyButton;
     private MaterialButton inviteButton;
     private MaterialButton shareRateCardButton;
+    private View btnSquadWinners;
     // Grouped lists
     private TextView activeCountBadge, inactiveCountBadge, pendingCountBadge, pendingSubtitle;
     private RecyclerView recyclerActive, recyclerInactive, recyclerPending;
@@ -132,6 +132,7 @@ public class ReferralFragment extends Fragment {
         copyButton = view.findViewById(R.id.copyButton);
         inviteButton = view.findViewById(R.id.inviteButton);
         shareRateCardButton = view.findViewById(R.id.shareRateCardButton);
+        btnSquadWinners = view.findViewById(R.id.btnSquadLeaderboardWinners);
 
         activeCountBadge = view.findViewById(R.id.activeCountBadge);
         inactiveCountBadge = view.findViewById(R.id.inactiveCountBadge);
@@ -198,7 +199,6 @@ public class ReferralFragment extends Fragment {
         sharedPool.setMaxRecycledViews(0, 25);
 
         if (recyclerActive != null) {
-            recyclerActive.setHasFixedSize(true);
             recyclerActive.setItemViewCacheSize(20);
             recyclerActive.setRecycledViewPool(sharedPool);
             recyclerActive.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -206,7 +206,6 @@ public class ReferralFragment extends Fragment {
             recyclerActive.setAdapter(new SquadAdapter(activeList, false, userId));
         }
         if (recyclerInactive != null) {
-            recyclerInactive.setHasFixedSize(true);
             recyclerInactive.setItemViewCacheSize(20);
             recyclerInactive.setRecycledViewPool(sharedPool);
             recyclerInactive.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -214,7 +213,6 @@ public class ReferralFragment extends Fragment {
             recyclerInactive.setAdapter(new SquadAdapter(inactiveList, true, userId));
         }
         if (recyclerPending != null) {
-            recyclerPending.setHasFixedSize(true);
             recyclerPending.setItemViewCacheSize(20);
             recyclerPending.setRecycledViewPool(sharedPool);
             recyclerPending.setLayoutManager(new LinearLayoutManager(getContext()));
@@ -229,6 +227,12 @@ public class ReferralFragment extends Fragment {
         }
         if (inviteButton != null) {
             inviteButton.setOnClickListener(v -> shareReferralSheet());
+        }
+        if (btnSquadWinners != null) {
+            btnSquadWinners.setOnClickListener(v -> {
+                if (!isAdded()) return;
+                startActivity(new android.content.Intent(requireContext(), SquadLeaderboardActivity.class));
+            });
         }
         if (shareRateCardButton != null) {
             shareRateCardButton.setOnClickListener(v -> {
@@ -277,156 +281,47 @@ public class ReferralFragment extends Fragment {
             return;
         }
 
-        final Map<String, ReferralInfo> squadMap = new LinkedHashMap<>();
-        final DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-        final AtomicInteger pendingQueries = new AtomicInteger(3);
-
-        Runnable onAllQueriesDone = () -> {
-            if (pendingQueries.decrementAndGet() <= 0) {
+        // The server returns only this user's own referrals with display-safe fields
+        // (economy.js getMyReferrals) - the app can no longer read other users' records.
+        EconomyApi.call("getMyReferrals", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull Map<String, Object> r) {
                 activeList.clear();
                 inactiveList.clear();
                 pendingList.clear();
-
-                for (ReferralInfo info : squadMap.values()) {
-                    String status = info.getStatus();
-                    int v2ActiveDays = info.getV2ActiveDays();
-
-                    if ("verified".equalsIgnoreCase(status) || v2ActiveDays >= 3) {
-                        info.setStatus("verified");
-                        if (info.isActive()) {
-                            activeList.add(info);
+                Object raw = r.get("referrals");
+                if (raw instanceof List) {
+                    for (Object o : (List<?>) raw) {
+                        if (!(o instanceof Map)) continue;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> m = (Map<String, Object>) o;
+                        ReferralInfo info = new ReferralInfo();
+                        info.setUserId(EconomyApi.s(m, "userId"));
+                        String uname = EconomyApi.s(m, "username");
+                        info.setUsername(uname != null ? uname : "Lynx Pioneer");
+                        long join = EconomyApi.l(m, "joinDate");
+                        if (join > 0) info.setJoinDate(join);
+                        info.setV2ActiveDays((int) EconomyApi.l(m, "v2ActiveDays"));
+                        info.setStatus("verified".equals(EconomyApi.s(m, "status")) ? "verified" : "pending");
+                        info.setActive(EconomyApi.b(m, "isActive"));
+                        if ("verified".equals(info.getStatus())) {
+                            if (info.isActive()) activeList.add(info); else inactiveList.add(info);
                         } else {
-                            inactiveList.add(info);
+                            pendingList.add(info);
                         }
-                    } else {
-                        pendingList.add(info);
                     }
                 }
-
-                // Update UserRepository so Mining & Home reflect verified referrals immediately
                 UserRepository.UserProfile currentUser = UserRepository.getInstance().getCurrentUser();
-                int verifiedCount = activeList.size() + inactiveList.size();
-                int totalCount = squadMap.size();
-                if (currentUser != null && currentUser.verifiedReferrals != verifiedCount) {
-                    currentUser.verifiedReferrals = verifiedCount;
-                    rootRef.child("users").child(userId).child("verifiedReferrals").setValue(verifiedCount);
-                    rootRef.child("users").child(userId).child("referralCount").setValue(totalCount);
-                }
-
+                if (currentUser != null) currentUser.verifiedReferrals = (int) EconomyApi.l(r, "verified");
                 runOnUiThreadSafe(ReferralFragment.this::refreshUI);
             }
-        };
 
-        // Source 1: Query users where referredBy == userId (guaranteed read permission via users node)
-        rootRef.child("users").orderByChild("referredBy").equalTo(userId).limitToFirst(100)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snap) {
-                        if (snap.exists() && snap.hasChildren()) {
-                            for (DataSnapshot child : snap.getChildren()) {
-                                String inviteeUid = child.getKey();
-                                if (inviteeUid == null || inviteeUid.equals(userId)) continue;
-
-                                ReferralInfo info = new ReferralInfo();
-                                info.setUserId(inviteeUid);
-
-                                String uname = child.child("username").getValue(String.class);
-                                if (uname == null || uname.trim().isEmpty()) {
-                                    uname = child.child("displayName").getValue(String.class);
-                                }
-                                if (uname == null || uname.trim().isEmpty()) {
-                                    uname = "Lynx Pioneer";
-                                }
-                                info.setUsername(uname);
-
-                                Long joinTs = child.child("createdAt").getValue(Long.class);
-                                if (joinTs == null) joinTs = child.child("joinedAt").getValue(Long.class);
-                                if (joinTs != null) info.setJoinDate(joinTs);
-
-                                Integer activeDays = child.child("v2ActiveDays").getValue(Integer.class);
-                                if (activeDays != null) info.setV2ActiveDays(activeDays);
-
-                                String refStatus = child.child("referralStatus").getValue(String.class);
-                                Boolean refVerified = child.child("referralVerified").getValue(Boolean.class);
-                                if (Boolean.TRUE.equals(refVerified) || "verified".equalsIgnoreCase(refStatus) || (activeDays != null && activeDays >= 3)) {
-                                    info.setStatus("verified");
-                                } else {
-                                    info.setStatus("pending");
-                                }
-
-                                Boolean isSessionActive = child.child("isSessionActive").getValue(Boolean.class);
-                                Long lastActiveAt = child.child("lastActiveAt").getValue(Long.class);
-                                boolean active = Boolean.TRUE.equals(isSessionActive) ||
-                                        (lastActiveAt != null && (System.currentTimeMillis() - lastActiveAt < 24 * 3600 * 1000L));
-                                info.setActive(active);
-
-                                squadMap.put(inviteeUid, info);
-                            }
-                        }
-                        onAllQueriesDone.run();
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.w(TAG, "users.referredBy query note: " + error.getMessage());
-                        onAllQueriesDone.run();
-                    }
-                });
-
-        // Source 2: Legacy users/{userId}/referrals
-        rootRef.child("users").child(userId).child("referrals").limitToFirst(100)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snap) {
-                        if (snap.exists() && snap.hasChildren()) {
-                            for (DataSnapshot child : snap.getChildren()) {
-                                String key = child.getKey();
-                                if (key == null || squadMap.containsKey(key)) continue;
-                                ReferralInfo info = child.getValue(ReferralInfo.class);
-                                if (info != null) {
-                                    if (info.getUserId() == null || info.getUserId().isEmpty()) {
-                                        info.setUserId(key);
-                                    }
-                                    squadMap.put(key, info);
-                                }
-                            }
-                        }
-                        onAllQueriesDone.run();
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        onAllQueriesDone.run();
-                    }
-                });
-
-        // Source 3: user_referrals/{userId} (handled gracefully if cloud rules disallow it)
-        rootRef.child("user_referrals").child(userId).limitToFirst(100)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snap) {
-                        if (snap.exists() && snap.hasChildren()) {
-                            for (DataSnapshot child : snap.getChildren()) {
-                                String key = child.getKey();
-                                if (key == null || squadMap.containsKey(key)) continue;
-                                ReferralInfo info = child.getValue(ReferralInfo.class);
-                                if (info != null) {
-                                    if (info.getUserId() == null || info.getUserId().isEmpty()) {
-                                        info.setUserId(key);
-                                    }
-                                    squadMap.put(key, info);
-                                }
-                            }
-                        }
-                        onAllQueriesDone.run();
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.d(TAG, "user_referrals fallback handled: " + error.getMessage());
-                        onAllQueriesDone.run();
-                    }
-                });
+            @Override
+            public void onError(@NonNull String message) {
+                Log.w(TAG, "getMyReferrals failed: " + message);
+                runOnUiThreadSafe(ReferralFragment.this::refreshUI);
+            }
+        });
     }
 
     private void refreshUI() {
@@ -483,14 +378,14 @@ public class ReferralFragment extends Fragment {
         if (weeklySprintSubtitle != null) {
             weeklySprintSubtitle.setText(sprintActive + " / " + sprintGoal
                     + " active teammates this week"
-                    + (sprintPct >= 100 ? " • Goal reached!" : ""));
+                    + (sprintPct >= 100 ? " • Goal reached" : ""));
         }
 
         if (activeCountBadge != null) activeCountBadge.setText(String.valueOf(active));
         if (inactiveCountBadge != null) inactiveCountBadge.setText(String.valueOf(inactiveList.size()));
         if (pendingCountBadge != null) pendingCountBadge.setText(String.valueOf(pendingList.size()));
         if (pendingSubtitle != null) {
-                        pendingSubtitle.setText("Teammates must complete 3 active days (v2ActiveDays >= 3) on a unique device to verify. Self-referral farming is blocked.");
+                        pendingSubtitle.setText("Friends are verified after 3 active days on their own device. Duplicate accounts don't count.");
         }
 
         // Creator Stats (ambassador only)
@@ -541,13 +436,13 @@ public class ReferralFragment extends Fragment {
                         }
 
                         // Empty state vs list
-                        if (standingsList.isEmpty()) {
-                            standingsRecycler.setVisibility(android.view.View.GONE);
-                            if (standingsEmptyText != null) standingsEmptyText.setVisibility(android.view.View.VISIBLE);
-                        } else {
-                            standingsRecycler.setVisibility(android.view.View.VISIBLE);
-                            if (standingsEmptyText != null) standingsEmptyText.setVisibility(android.view.View.GONE);
-                        }
+                        // The text sits inside the standingsEmpty container (gone by default):
+                        // toggling only the text left the empty state invisible.
+                        android.view.View emptyBox = getView() != null ? getView().findViewById(R.id.standingsEmpty) : null;
+                        boolean empty = standingsList.isEmpty();
+                        standingsRecycler.setVisibility(empty ? android.view.View.GONE : android.view.View.VISIBLE);
+                        if (emptyBox != null) emptyBox.setVisibility(empty ? android.view.View.VISIBLE : android.view.View.GONE);
+                        if (standingsEmptyText != null) standingsEmptyText.setVisibility(empty ? android.view.View.VISIBLE : android.view.View.GONE);
 
                         if (standingsAdapter != null) standingsAdapter.notifyDataSetChanged();
                     }
@@ -639,21 +534,9 @@ public class ReferralFragment extends Fragment {
     }
 
     private String generateReferralCode(String uid) {
-        if (uid == null || uid.isEmpty()) {
-            return "LYNX" + (System.currentTimeMillis() % 10000);
-        }
-        try {
-            String encoded = Base64.encodeToString(uid.getBytes(), Base64.NO_WRAP);
-            String code = encoded.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.US);
-            if (code.length() >= 6) return code.substring(0, 6);
-            StringBuilder padded = new StringBuilder(code);
-            while (padded.length() < 6) {
-                padded.append((char) ('0' + (padded.length() % 10)));
-            }
-            return padded.toString();
-        } catch (Exception e) {
-            return "LYNX" + (System.currentTimeMillis() % 10000);
-        }
+        // Single locale-safe implementation (a default-locale toUpperCase() turned "i" into
+        // a dotted "İ" on Turkish phones, giving codes nobody could type).
+        return ReferralUtils.generateReferralCode(uid);
     }
 
     /**
@@ -698,14 +581,18 @@ public class ReferralFragment extends Fragment {
 
         private void bindPingButton(MaterialButton btn, String inviterUid, String targetUid) {
             btn.setOnClickListener(null);
+            // Tag the (recyclable) button with the member this bind is for; the async lookup
+            // below must not paint its result onto a row that now shows a different member.
+            btn.setTag(targetUid);
             FirebaseDatabase.getInstance().getReference("users").child(inviterUid)
                     .child("pingCooldowns").child(targetUid)
                     .addListenerForSingleValueEvent(new ValueEventListener() {
                         @Override
                         public void onDataChange(@NonNull DataSnapshot snapshot) {
-                            Long lastPingAt = snapshot.getValue(Long.class);
+                            if (!targetUid.equals(btn.getTag())) return; // row recycled
+                            long lastPingAt = UserDataSanitizer.coerceLong(snapshot.getValue(), 0L);
                             long now = System.currentTimeMillis();
-                            long remaining = PingCooldown.remainingMs(lastPingAt != null ? lastPingAt : 0L, now);
+                            long remaining = PingCooldown.remainingMs(lastPingAt, now);
                             if (remaining > 0) {
                                 btn.setEnabled(false);
                                 btn.setText(formatRemaining(remaining));
@@ -718,6 +605,7 @@ public class ReferralFragment extends Fragment {
 
                         @Override
                         public void onCancelled(@NonNull DatabaseError error) {
+                            if (!targetUid.equals(btn.getTag())) return; // row recycled
                             btn.setEnabled(true);
                             btn.setText("Ping");
                             btn.setOnClickListener(v -> sendPing(btn, inviterUid, targetUid));
@@ -739,9 +627,11 @@ public class ReferralFragment extends Fragment {
             updates.put("ping_requests/" + inviterUid + "/" + targetUid, ServerValue.TIMESTAMP);
             rootRef.updateChildren(updates)
                     .addOnSuccessListener(v -> {
+                        if (!targetUid.equals(btn.getTag())) return; // row recycled
                         btn.setText(formatRemaining(PingCooldown.COOLDOWN_MS));
                     })
                     .addOnFailureListener(e -> {
+                        if (!targetUid.equals(btn.getTag())) return; // row recycled
                         btn.setEnabled(true);
                         btn.setText("Ping");
                     });

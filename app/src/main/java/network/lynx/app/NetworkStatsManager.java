@@ -18,7 +18,6 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 
 /**
  * NetworkStatsManager - Network statistics with smart simulation
@@ -37,10 +36,11 @@ public class NetworkStatsManager {
     private final DatabaseReference dbRef;
     private final String currentUserId;
     private final Handler handler;
-    private final Random random;
 
     // Cached stats
     private int activeMinersCount = 0;
+    private long totalPioneers = 0;   // stats/network/totalUsers
+    private long activeWeek = 0;      // stats/network/activeWeek: mined in the last 7 days
     private long totalTokensMined = 0;
     private int userReferralCount = 0;
     private int activeReferralsCount = 0;
@@ -51,7 +51,6 @@ public class NetworkStatsManager {
     // Listeners
     private final List<NetworkStatsListener> listeners = new ArrayList<>();
     private ValueEventListener userReferralsListener;
-    private Runnable statsUpdateRunnable;
     private boolean isRunning = false;
 
     public interface NetworkStatsListener {
@@ -65,7 +64,6 @@ public class NetworkStatsManager {
         this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         this.dbRef = FirebaseDatabase.getInstance().getReference();
         this.handler = new Handler(Looper.getMainLooper());
-        this.random = new Random();
 
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             this.currentUserId = FirebaseAuth.getInstance().getCurrentUser().getUid();
@@ -80,17 +78,38 @@ public class NetworkStatsManager {
     }
 
     public static synchronized NetworkStatsManager getInstance(Context context) {
+        String uid = FirebaseAuth.getInstance().getCurrentUser() != null
+                ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+        if (instance != null && !java.util.Objects.equals(instance.currentUserId, uid)) {
+            // Account changed since the singleton was created: drop the old user's listener and
+            // stats, but keep UI listeners attached so the screen updates with the new account.
+            List<NetworkStatsListener> carried = new ArrayList<>(instance.listeners);
+            instance.cleanup();
+            instance = new NetworkStatsManager(context);
+            for (NetworkStatsListener l : carried) instance.addListener(l);
+        }
         if (instance == null) {
             instance = new NetworkStatsManager(context);
         }
         return instance;
     }
 
+    /** Called on logout: detaches the old user's Firebase listener and forgets their stats. */
+    public static synchronized void resetInstance() {
+        if (instance != null) {
+            instance.cleanup();
+            instance = null;
+        }
+    }
+
     private void loadCachedStats() {
         try {
-            userReferralCount = prefs.getInt("referralCount", 0);
-            activeReferralsCount = prefs.getInt("activeReferrals", 0);
-            referralBonus = prefs.getFloat("referralBonus", 0f);
+            // Cached referral stats belong to one account; ignore them for any other uid.
+            String cachedUid = prefs.getString("cachedUid", null);
+            boolean sameUser = currentUserId != null && currentUserId.equals(cachedUid);
+            userReferralCount = sameUser ? prefs.getInt("referralCount", 0) : 0;
+            activeReferralsCount = sameUser ? prefs.getInt("activeReferrals", 0) : 0;
+            referralBonus = sameUser ? prefs.getFloat("referralBonus", 0f) : 0;
             halvingTimestamp = prefs.getLong("halvingTimestamp", 0);
             currentPhase = prefs.getInt("currentPhase", 1);
         } catch (Exception e) {
@@ -101,6 +120,7 @@ public class NetworkStatsManager {
     private void saveCachedStats() {
         try {
             prefs.edit()
+                .putString("cachedUid", currentUserId)
                 .putInt("referralCount", userReferralCount)
                 .putInt("activeReferrals", activeReferralsCount)
                 .putFloat("referralBonus", (float) referralBonus)
@@ -113,12 +133,12 @@ public class NetworkStatsManager {
     }
 
     private void initializeSimulatedStats() {
-        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        int baseMiners = 8000 + (hour >= 8 && hour <= 22 ? hour * 400 : hour * 100);
-        activeMinersCount = baseMiners + random.nextInt(2000);
-
-        long daysSinceLaunch = 30;
-        totalTokensMined = (long) (daysSinceLaunch * 50000 + random.nextInt(100000));
+        // Last real values seen from /stats/network (written by economy.js updateNetworkStats);
+        // 0 until the first read, never made-up numbers.
+        activeMinersCount = prefs.getInt("netActiveMiners", 0);
+        totalPioneers = prefs.getLong("netTotalPioneers", 0L);
+        activeWeek = prefs.getLong("netActiveWeek", 0L);
+        totalTokensMined = prefs.getLong("netTotalMined", 0L);
 
         if (halvingTimestamp <= System.currentTimeMillis()) {
             halvingTimestamp = System.currentTimeMillis() + (30L * 24 * 60 * 60 * 1000);
@@ -126,34 +146,36 @@ public class NetworkStatsManager {
         }
     }
 
+    private ValueEventListener networkStatsDbListener;
+
+    /** Real network stats, refreshed server-side every 15 minutes. */
     private void startPeriodicUpdates() {
         if (isRunning) return;
         isRunning = true;
-
-        statsUpdateRunnable = new Runnable() {
+        networkStatsDbListener = new ValueEventListener() {
             @Override
-            public void run() {
-                if (!isRunning) return;
-                try {
-                    int prevMiners = activeMinersCount;
-                    long prevMined = totalTokensMined;
-                    updateSimulatedStats();
-                    if (activeMinersCount != prevMiners || totalTokensMined != prevMined) {
-                        notifyNetworkStatsUpdated();
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Error updating simulated stats", e);
-                }
-                handler.postDelayed(this, 60000);
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Object miners = snapshot.child("activeMiners").getValue();
+                Object mined = snapshot.child("totalMined").getValue();
+                if (miners instanceof Number) activeMinersCount = ((Number) miners).intValue();
+                if (mined instanceof Number) totalTokensMined = ((Number) mined).longValue();
+                Object users = snapshot.child("totalUsers").getValue();
+                Object week = snapshot.child("activeWeek").getValue();
+                if (users instanceof Number) totalPioneers = ((Number) users).longValue();
+                if (week instanceof Number) activeWeek = ((Number) week).longValue();
+                prefs.edit().putInt("netActiveMiners", activeMinersCount)
+                        .putLong("netTotalMined", totalTokensMined)
+                        .putLong("netTotalPioneers", totalPioneers)
+                        .putLong("netActiveWeek", activeWeek).apply();
+                notifyNetworkStatsUpdated();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.w(TAG, "Network stats read failed: " + error.getMessage());
             }
         };
-        handler.post(statsUpdateRunnable);
-    }
-
-    private void updateSimulatedStats() {
-        int variance = random.nextInt(100) - 50;
-        activeMinersCount = Math.max(5000, activeMinersCount + variance);
-        totalTokensMined += random.nextInt(50) + 10;
+        dbRef.child("stats").child("network").addValueEventListener(networkStatsDbListener);
     }
 
     private void loadUserReferralsFromFirebase() {
@@ -167,6 +189,7 @@ public class NetworkStatsManager {
                 .addValueEventListener(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (instance != NetworkStatsManager.this) return; // stale (account changed)
                         try {
                             userReferralCount = (int) snapshot.getChildrenCount();
                             activeReferralsCount = 0;
@@ -211,6 +234,8 @@ public class NetworkStatsManager {
     }
 
     public int getActiveMinersCount() { return Math.max(activeMinersCount, 0); }
+    public long getTotalPioneers() { return Math.max(totalPioneers, 0L); }
+    public long getActiveWeek() { return Math.max(activeWeek, 0L); }
     public long getTotalTokensMined() { return totalTokensMined; }
     public int getUserReferralCount() { return userReferralCount; }
     public int getActiveReferralsCount() { return activeReferralsCount; }
@@ -261,7 +286,10 @@ public class NetworkStatsManager {
 
     public void stopUpdates() {
         isRunning = false;
-        if (statsUpdateRunnable != null) handler.removeCallbacks(statsUpdateRunnable);
+        if (networkStatsDbListener != null) {
+            dbRef.child("stats").child("network").removeEventListener(networkStatsDbListener);
+            networkStatsDbListener = null;
+        }
     }
 
     public void cleanup() {

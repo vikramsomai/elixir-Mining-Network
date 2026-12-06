@@ -233,92 +233,33 @@ public final class DailySpinManager {
                 });
     }
 
+    /** The server (economy.js claimSpin) rolls the wheel, enforces limits/cooldown and credits it. */
     private void claim(@NonNull Context context, boolean isFreeSpin, @NonNull SpinCallback callback) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             callback.onError("Not signed in");
             return;
         }
-
-        final int rolledIndex = rollWeightedIndex();
-        final double rolledAmount = REWARD_AMOUNTS[rolledIndex];
-        final boolean isBoostJackpot = rolledIndex == BOOST_JACKPOT_INDEX;
-        final String today = serverUtcDayKey(context);
-        final long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-
-        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
-        DatabaseReference spinRef = userRef.child("spinState");
-        // Why the last doTransaction run aborted, so the user gets an accurate message
-        // instead of always "already used" (cooldown and free/ad mismatch look different).
-        final String[] rejectReason = {null};
-        spinRef.runTransaction(new Transaction.Handler() {
-            @NonNull
+        final Context app = context.getApplicationContext();
+        java.util.Map<String, Object> req = new java.util.HashMap<>();
+        req.put("free", isFreeSpin);
+        EconomyApi.call("claimSpin", req, new EconomyApi.Callback() {
             @Override
-            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                String serverDayKey = currentData.child("dayKey").getValue(String.class);
-                long serverSpinsUsed = UserDataSanitizer.coerceLong(currentData.child("spinsUsedToday").getValue(), 0L);
-                long serverLastSpinAt = UserDataSanitizer.coerceLong(currentData.child("lastSpinTimestamp").getValue(), 0L);
-
-                Decision decision = decide(serverDayKey, today, (int) serverSpinsUsed, serverLastSpinAt,
-                        serverNow, isFreeSpin);
-                if (!decision.allowed || !isValidReward(rolledIndex, rolledAmount)) {
-                    boolean sameDay = today.equals(serverDayKey);
-                    int used = sameDay ? (int) serverSpinsUsed : 0;
-                    if (used >= TOTAL_SPINS_PER_DAY) {
-                        rejectReason[0] = "No spins left today - come back tomorrow.";
-                    } else if (isFreeSpin != (used == 0)) {
-                        rejectReason[0] = "Spin state changed - please try again.";
-                    } else if (used > 0 && sameDay
-                            && (serverNow - serverLastSpinAt) < AD_SPIN_COOLDOWN_MS) {
-                        rejectReason[0] = "Next spin is still on cooldown.";
-                    } else {
-                        rejectReason[0] = "That spin was already used today.";
-                    }
-                    return Transaction.abort();
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                if (!"OK".equals(EconomyApi.s(r, "status"))) {
+                    String msg = EconomyApi.s(r, "message");
+                    callback.onRejected(msg != null ? msg : "That spin was already used today.");
+                    return;
                 }
-                rejectReason[0] = null;
-
-                currentData.child("dayKey").setValue(today);
-                currentData.child("spinsUsedToday").setValue(decision.newSpinsUsedToday);
-                return Transaction.success(currentData);
+                int index = (int) EconomyApi.l(r, "index");
+                double amount = EconomyApi.d(r, "amount");
+                boolean boost = EconomyApi.b(r, "boost");
+                try { WalletManager.getInstance(app).refreshBalance(); } catch (Exception ignored) {}
+                callback.onSpinResult(index, boost ? 0 : amount, boost);
             }
 
             @Override
-            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
-                if (error != null) {
-                    android.util.Log.e("DailySpinManager", "Spin transaction failed", error.toException());
-                    try {
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                                .setCustomKey("operation", "spin_claim");
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                    } catch (Exception ignored) {}
-                    callback.onError("Sync delayed - please try again");
-                    return;
-                }
-                if (!committed) {
-                    // Another device already used this slot, or the cooldown/day-key moved
-                    // under us between the local eligibility check and the transaction landing.
-                    callback.onRejected(rejectReason[0] != null
-                            ? rejectReason[0] : "That spin was already used today.");
-                    return;
-                }
-
-                // Server-resolved timestamp, written outside the transaction so its
-                // own .validate rule (now + 120000) is checked against the real server
-                // clock, not our client estimate.
-                spinRef.child("lastSpinTimestamp").setValue(ServerValue.TIMESTAMP);
-
-                if (isBoostJackpot) {
-                    UserRepository.getInstance().activateAd2xBoost(context);
-                } else if (rolledAmount > 0) {
-                    WalletManager.getInstance(context).addTokens(rolledAmount, "spin", "Daily Spin Reward");
-                }
-
-                try {
-                    WalletManager.getInstance(context).refreshBalance();
-                } catch (Exception ignored) {}
-
-                callback.onSpinResult(rolledIndex, rolledAmount, isBoostJackpot);
+            public void onError(@NonNull String message) {
+                callback.onError(message);
             }
         });
     }

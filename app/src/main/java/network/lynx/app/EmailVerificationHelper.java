@@ -69,19 +69,20 @@ public class EmailVerificationHelper {
     /**
      * Syncs verification status to Realtime Database and unlocks the VERIFIED_EMAIL badge.
      */
+    private static volatile String sSyncedUid;
+
     public static void syncVerifiedToDatabase(Context context, String uid) {
         if (TextUtils.isEmpty(uid)) return;
         try {
-            DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(uid);
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("emailVerified", true);
-            updates.put("verificationLevel", 2);
-            updates.put("emailVerifiedAt", ServerValue.TIMESTAMP);
-            userRef.updateChildren(updates).addOnSuccessListener(aVoid -> {
-                Log.d(TAG, "Email verification synced to RTDB for " + uid);
-            }).addOnFailureListener(e -> {
-                Log.w(TAG, "Could not sync email verification to RTDB: " + e.getMessage());
-            });
+            // emailVerified gates referral rewards, so the server copies it from Firebase Auth
+            // (economy.js syncEmailVerified) - the app cannot set it itself.
+            // Once per app run per account - several screens call this on every resume.
+            if (!uid.equals(sSyncedUid)) {
+                sSyncedUid = uid;
+                EconomyApi.fire("syncEmailVerified");
+                FirebaseDatabase.getInstance().getReference("users").child(uid)
+                        .child("verificationLevel").setValue(2);
+            }
 
             if (context != null) {
                 try {
@@ -152,7 +153,7 @@ public class EmailVerificationHelper {
         if (btnSendLink != null) {
             btnSendLink.setOnClickListener(v -> {
                 if (user.isEmailVerified()) {
-                    ToastUtils.showSuccess(context, "Your email is already verified!");
+                    ToastUtils.showSuccess(context, "Your email is already verified");
                     syncVerifiedToDatabase(context, user.getUid());
                     updateUIState(context, dialog, true, tvStatusPill, tvStatusMessage, btnSendLink, btnCheckVerification, onVerifiedSuccess);
                     return;
@@ -178,7 +179,7 @@ public class EmailVerificationHelper {
                             if (progressBar != null) progressBar.setVisibility(View.GONE);
                             ToastUtils.showSuccess(context, "Verification email sent to " + userEmail + "!");
                             if (tvStatusMessage != null) {
-                                tvStatusMessage.setText("Verification link dispatched! Open your mail app, tap the link, then return here and tap 'I Verified'.");
+                                tvStatusMessage.setText("Verification link dispatched. Open your mail app, tap the link, then return here and tap 'I Verified'.");
                             }
                             startCooldownTimer(btnSendLink);
                         })
@@ -204,7 +205,7 @@ public class EmailVerificationHelper {
                     if (user.isEmailVerified()) {
                         syncVerifiedToDatabase(context, user.getUid());
                         updateUIState(context, dialog, true, tvStatusPill, tvStatusMessage, btnSendLink, btnCheckVerification, onVerifiedSuccess);
-                        ToastUtils.showSuccess(context, "Success! Real email verified. Verified Node badge awarded.");
+                        ToastUtils.showSuccess(context, "Success. Real email verified. Verified Node badge awarded.");
                         if (onVerifiedSuccess != null) onVerifiedSuccess.run();
                     } else {
                         ToastUtils.showInfo(context, "Not yet verified. Please tap the link sent to " + userEmail);
@@ -226,11 +227,11 @@ public class EmailVerificationHelper {
         if (pill == null || context == null) return;
 
         if (isVerified) {
-            pill.setText("VERIFIED NODE");
+            pill.setText("Verified node");
             pill.setTextColor(Color.parseColor("#10B981"));
             pill.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_badge_pill_verified));
             if (message != null) {
-                message.setText("Your email is confirmed! Real node status active. Verified Account badge unlocked.");
+                message.setText("Your email is confirmed. Real node status active. Verified Account badge unlocked.");
             }
             if (sendBtn != null) {
                 sendBtn.setVisibility(View.GONE);
@@ -244,7 +245,7 @@ public class EmailVerificationHelper {
                 });
             }
         } else {
-            pill.setText("UNVERIFIED");
+            pill.setText("Unverified");
             pill.setTextColor(Color.parseColor("#EF4444"));
             pill.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_badge_pill_unverified));
             if (message != null) {

@@ -37,22 +37,21 @@
                 android:layout_marginStart="@dimen/spacing_md"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
-                android:text="Login Calendar"
+                android:text="Login calendar"
                 android:textColor="@color/textPrimary"
-                android:textSize="@dimen/text_title"
-                android:textStyle="bold" />
+                android:textSize="@dimen/text_title" />
 
             <TextView
                 android:id="@+id/weekTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/badge_background_gold"
+                android:background="@drawable/chip_swiss_inactive"
                 android:paddingHorizontal="@dimen/spacing_md"
                 android:paddingVertical="@dimen/spacing_xs"
                 android:text="Week 1"
-                android:textColor="@color/cardBackground"
+                android:textColor="@color/textSecondary"
                 android:textSize="@dimen/text_caption"
-                android:textStyle="bold" />
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
         <!-- Progress Card -->
@@ -73,10 +72,10 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Weekly Progress"
+                    android:text="Weekly progress"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold" />
+                    android:fontFamily="sans-serif-medium" />
 
                 <ProgressBar
                     android:id="@+id/weekProgress"
@@ -94,9 +93,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_sm"
                     android:text=""
-                    android:textColor="@color/gold"
+                    android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:fontFeatureSettings="tnum" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -105,11 +105,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_xl"
-            android:text="7-DAY LOGIN REWARDS"
+            android:text="7-day login rewards"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
-            android:textStyle="bold"
-            android:letterSpacing="0.1" />
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum" />
 
         <LinearLayout
             android:id="@+id/daysContainer"
@@ -124,9 +124,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
-            app:cardBackgroundColor="@color/colorPrimary"
+            app:cardBackgroundColor="@color/cardBackground"
             app:cardCornerRadius="@dimen/corner_radius_lg"
-            app:cardElevation="0dp">
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -135,11 +137,12 @@
                 android:orientation="horizontal"
                 android:padding="@dimen/spacing_lg">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="TROPHY"
-                    android:textSize="32sp" />
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_trophy"
+                    android:importantForAccessibility="no"
+                    app:tint="@color/textSecondary" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -151,16 +154,16 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Weekly Bonus"
-                        android:textColor="@color/white"
+                        android:text="Weekly bonus"
+                        android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Complete all 7 days!"
-                        android:textColor="@color/white60"
+                        android:text="Complete all 7 days"
+                        android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_caption" />
                 </LinearLayout>
 
@@ -172,12 +175,13 @@
                     android:text="+50 LYX"
                     android:textColor="@color/gold"
                     android:textSize="@dimen/text_title"
-                    android:textStyle="bold" />
+                    android:fontFeatureSettings="tnum" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Claim Button -->
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/claimTodayBtn"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height_lg"
@@ -185,11 +189,10 @@
             android:fontFamily="sans-serif-medium"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Claim Today's Reward"
+            android:text="Claim today's reward"
             android:textAllCaps="false"
             android:textSize="@dimen/text_body"
-            android:textStyle="bold"
-            app:backgroundTint="@color/accentGreen"
+            app:backgroundTint="@color/colorPrimary"
             app:cornerRadius="@dimen/corner_radius_lg"
             app:elevation="0dp" />
 

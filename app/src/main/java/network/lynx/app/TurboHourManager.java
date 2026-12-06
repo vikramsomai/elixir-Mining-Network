@@ -111,7 +111,7 @@ public class TurboHourManager {
         // Quick local check (authoritative check is server-side)
         long serverTime = getServerTime();
         if (turboActive && turboExpiresAt > serverTime) {
-            notifyError("Turbo Hour already active!");
+            notifyError("Turbo Hour already active");
             return;
         }
         if (cooldownUntil > serverTime) {

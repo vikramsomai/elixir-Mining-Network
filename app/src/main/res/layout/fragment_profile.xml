@@ -48,9 +48,8 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="L"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="24sp"
                     android:fontFamily="sans-serif-medium"
                     tools:text="L"/>
             </com.google.android.material.card.MaterialCardView>
@@ -59,7 +58,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="16dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -76,7 +75,6 @@
                         android:text=""
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_headline"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="1"
                         android:ellipsize="end"
@@ -87,7 +85,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_star"
-                        app:tint="@color/gold"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="OG Legend"
                         android:visibility="gone"/>
 
@@ -96,7 +94,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_star_filled"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Ambassador"
                         android:visibility="gone"/>
 
@@ -105,7 +103,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_badge_verified_email"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Verified Account"
                         android:visibility="gone"/>
 
@@ -165,11 +163,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NODE ID"
+                    android:text="Node ID"
                     android:textColor="@color/textTertiary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -180,7 +176,6 @@
                     android:text="0x0000...0000"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="monospace"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -190,7 +185,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_copy"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Copy Node ID"/>
         </LinearLayout>
 
@@ -212,17 +207,16 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_star"
-                app:tint="@color/gold"
+                app:tint="@color/textSecondary"
                 android:contentDescription="OG Legend"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/spacing_sm"
-                android:text="OG Legend — Season 1 Founder"
+                android:text="OG legend — Season 1 founder"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
         </LinearLayout>
 
@@ -244,14 +238,14 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
                 <ImageView
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:src="@drawable/ic_verified"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:background="@drawable/bg_notif_icon_swiss"
-                    android:padding="9dp"
+                    android:padding="8dp"
                     android:contentDescription="Season"/>
                 <LinearLayout
                     android:layout_width="0dp"
@@ -262,16 +256,15 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Season 2 &amp; Badges"
+                        android:text="Season 2 &amp; badges"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
                     <TextView
                         android:id="@+id/profileSeasonHubSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Season 2 - Active - 0 badges"
+                        android:text="Season 2 · active · 0 badges"
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp"/>
                 </LinearLayout>
@@ -284,6 +277,268 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- SEASONS BALANCE LIST (Season 1 Completed/Not Completed + Season 2 Active) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/profileSeasonsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Seasons balance"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="@dimen/text_overline"
+                    android:fontFamily="sans-serif-medium"/>
+
+                <!-- Season 1 (always shown: Completed + balance for old users, Not Completed + 0.00 LYX for new users) -->
+                <LinearLayout
+                    android:id="@+id/profileLegacySeasonRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/profileLegacySeasonLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Season 1"
+                                android:textColor="@color/textPrimary"
+                                android:textSize="14sp"
+                                android:fontFamily="sans-serif-medium"/>
+
+                            <TextView
+                                android:id="@+id/profileLegacySeasonPill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/chip_swiss_inactive"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="2dp"
+                                android:text="Not Completed"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="10sp"
+                                android:fontFamily="sans-serif-medium"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Season 1 historical balance"
+                            android:textColor="@color/textTertiary"
+                            android:textSize="12sp"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/profileLegacySeasonCoins"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0.00 LYX"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="12dp"
+                    android:background="@color/borderColor"/>
+
+                <!-- Season 2 Active -->
+                <LinearLayout
+                    android:id="@+id/profileActiveSeasonRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/profileActiveSeasonLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Season 2 • Active"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"/>
+
+                        <TextView
+                            android:id="@+id/profileActiveSeasonRange"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text=""
+                            android:textColor="@color/textSecondary"
+                            android:textSize="12sp"/>
+
+                        <TextView
+                            android:id="@+id/profileActiveSeasonCountdown"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=""
+                            android:textColor="@color/textTertiary"
+                            android:textSize="11sp"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/profileActiveSeasonCoins"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0.00 LYX"
+                        android:textColor="@color/colorPrimary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"/>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ANNOUNCEMENTS NAV -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/profileAnnouncementsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_notification"
+                    app:tint="@color/textSecondary"
+                    android:background="@drawable/bg_notif_icon_swiss"
+                    android:padding="8dp"
+                    android:importantForAccessibility="no"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Announcements"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Season 2 events &amp; community updates"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_arrow_forward"
+                    app:tint="@color/textSecondary"
+                    android:importantForAccessibility="no"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- HOW IT WORKS & FEATURES GUIDE -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/profileHowItWorksCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_help_circle"
+                    app:tint="@color/colorPrimary"
+                    android:background="@drawable/bg_notif_icon_swiss"
+                    android:padding="8dp"
+                    android:importantForAccessibility="no"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="How It Works &amp; Features"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="24h sessions, streaks, squad invites &amp; news"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_arrow_forward"
+                    app:tint="@color/textSecondary"
+                    android:importantForAccessibility="no"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- ============================================================ -->
         <!-- ACCOUNT                                                      -->
         <!-- ============================================================ -->
@@ -292,10 +547,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
             android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="ACCOUNT"
+            android:text="Account"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"/>
 
         <com.google.android.material.card.MaterialCardView
@@ -314,14 +568,14 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
                 <ImageView
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:src="@drawable/ic_lock"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:background="@drawable/bg_notif_icon_swiss"
-                    android:padding="9dp"
+                    android:padding="8dp"
                     android:contentDescription="Account and security"/>
                 <LinearLayout
                     android:layout_width="0dp"
@@ -332,10 +586,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Account &amp; Security"
+                        android:text="Account &amp; security"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
                     <TextView
                         android:layout_width="wrap_content"
@@ -361,10 +614,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
             android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="NOTIFICATIONS"
+            android:text="Notifications"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
             />
 
@@ -389,10 +641,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
-                android:text="Notification Settings"
+                android:text="Notification settings"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <ImageView
@@ -411,17 +662,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
             android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="VERIFICATION"
+            android:text="Verification"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
 
         <LinearLayout
             android:id="@+id/profileVerifyEmailCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -446,10 +696,9 @@
                     android:id="@+id/profileVerifyEmailTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Real Email Verification"
+                    android:text="Real email verification"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -459,7 +708,7 @@
                     android:layout_marginTop="2dp"
                     android:text="Anti-fake account security"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif"/>
             </LinearLayout>
 
@@ -471,12 +720,10 @@
                 android:background="@drawable/bg_badge_pill_unverified"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
-                android:text="UNVERIFIED"
-                android:textColor="#EF4444"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.06"/>
+                android:text="Unverified"
+                android:textColor="@color/error_color"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"/>
         </LinearLayout>
 
         <LinearLayout
@@ -502,10 +749,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_lg"
             android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="COMPLIANCE"
+            android:text="Compliance"
             android:textColor="@color/textTertiary"
             android:textSize="@dimen/text_overline"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
             />
 
@@ -513,7 +759,7 @@
             android:id="@+id/profileWalletCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -535,10 +781,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="LYX Wallet"
+                    android:text="LYX wallet"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -546,7 +791,7 @@
                     android:layout_height="wrap_content"
                     android:text="Balance breakdown &amp; reward history"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif"/>
             </LinearLayout>
 
@@ -562,7 +807,7 @@
             android:id="@+id/profileWhitepaperCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -572,7 +817,7 @@
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:src="@drawable/ic_article"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Whitepaper icon"/>
 
             <LinearLayout
@@ -585,10 +830,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Whitepaper &amp; Roadmap"
+                    android:text="Whitepaper &amp; roadmap"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -596,7 +840,7 @@
                     android:layout_height="wrap_content"
                     android:text="Litepaper, halving &amp; protocol roadmap"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif"/>
             </LinearLayout>
 
@@ -612,7 +856,7 @@
             android:id="@+id/profileImportantNoteCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -630,10 +874,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
-                android:text="Important Note"
+                android:text="Important note"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <ImageView
@@ -648,7 +891,7 @@
             android:id="@+id/profilePrivacyCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -666,10 +909,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
-                android:text="Privacy Policy"
+                android:text="Privacy policy"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <ImageView
@@ -687,7 +929,7 @@
             android:id="@+id/profilePrivacyOptionsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_swiss_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
@@ -706,10 +948,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
-                android:text="Privacy Options"
+                android:text="Privacy options"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <ImageView
@@ -742,10 +983,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_md"
-                android:text="Terms and Conditions"
+                android:text="Terms and conditions"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
 
             <ImageView

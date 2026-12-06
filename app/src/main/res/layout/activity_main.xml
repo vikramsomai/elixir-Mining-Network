@@ -42,7 +42,7 @@
             app:itemIconSize="24dp"
             app:itemIconTint="@drawable/nav_icon_tint"
             app:itemTextColor="@drawable/nav_icon_tint"
-            app:itemRippleColor="#1AFF5B22"
+            app:itemRippleColor="@color/rippleLight"
             app:labelVisibilityMode="unlabeled"
             app:menu="@menu/bottom_nav_menu" />
 

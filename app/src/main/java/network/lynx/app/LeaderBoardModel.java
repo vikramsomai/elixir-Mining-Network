@@ -11,6 +11,10 @@ public class LeaderBoardModel {
     private int seasonTickets;
     private boolean isSeasonMode;
     private double legacyCoinsSnapshot;
+    private String badgeTitle; // non-null only on the Badges tab
+
+    public String getBadgeTitle() { return badgeTitle; }
+    public void setBadgeTitle(String badgeTitle) { this.badgeTitle = badgeTitle; }
 
     public LeaderBoardModel(String uid, String username, String image, double coins) {
         this(uid, username, image, coins, false, 0, false, 0.0);
@@ -107,11 +111,12 @@ public class LeaderBoardModel {
                 Objects.equals(uid, that.uid) &&
                 Objects.equals(username, that.username) &&
                 Objects.equals(image, that.image) &&
-                Objects.equals(coins, that.coins);
+                Objects.equals(coins, that.coins) &&
+                Objects.equals(badgeTitle, that.badgeTitle);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(uid, username, image, coins, isOg, seasonTickets, isSeasonMode, legacyCoinsSnapshot);
+        return Objects.hash(uid, username, image, coins, isOg, seasonTickets, isSeasonMode, legacyCoinsSnapshot, badgeTitle);
     }
 }

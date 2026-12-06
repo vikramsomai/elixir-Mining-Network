@@ -20,7 +20,7 @@
             android:src="@drawable/ic_back"
             app:tint="@color/textPrimary"
             android:background="@drawable/chip_swiss_inactive"
-            android:padding="10dp"
+            android:padding="8dp"
             android:contentDescription="Back" />
 
         <TextView
@@ -28,17 +28,16 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="12dp"
-            android:text="LYX Activity Ledger"
+            android:text="LYX activity ledger"
             android:textColor="@color/textPrimary"
             android:textSize="20sp"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="14dp">
+        android:layout_marginTop="16dp">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -72,14 +71,14 @@
                 android:gravity="center" />
 
             <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                 android:id="@+id/btnLedgerEmptyCta"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
-                android:layout_marginTop="18dp"
-                android:text="View Earn Tasks"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:layout_marginTop="16dp"
+                android:text="View earn tasks"
+                android:textColor="@color/white"
+                android:textSize="14sp"
                 android:textAllCaps="false"
                 android:fontFamily="sans-serif-medium"
                 android:insetTop="0dp"

@@ -159,7 +159,7 @@ public class ReferralUtils {
             if (code == null || code.isEmpty()) return;
 
             String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
-            String message = "Join my Lynx Network Squad!\n\n" +
+            String message = "Join my Lynx Network Squad\n\n" +
                     "Earn LYX tokens directly from your mobile phone. Use my referral code: " + code + " to receive:\n\n" +
                     "50 LYX Instant Welcome Bonus\n" +
                     "+20% Shared Earning Boost\n" +
@@ -170,7 +170,7 @@ public class ReferralUtils {
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("text/plain");
             shareIntent.putExtra(Intent.EXTRA_TEXT, message);
-            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Lynx Network Squad!");
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Lynx Network Squad");
             Intent chooser = Intent.createChooser(shareIntent, "Share Referral Link via");
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(chooser);
@@ -200,7 +200,7 @@ public class ReferralUtils {
                     ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             android.content.ClipData clip = android.content.ClipData.newPlainText("Referral Link", inviteLink);
             clipboard.setPrimaryClip(clip);
-            ToastUtils.showInfo(ctx, "Invite link copied to clipboard!");
+            ToastUtils.showInfo(ctx, "Invite link copied to clipboard");
         } catch (Exception e) {
             Log.e(TAG, "Error copying referral link", e);
         }

@@ -41,7 +41,6 @@
                 android:text="@string/referral_header_title"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_headline"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 android:layout_marginTop="@dimen/spacing_lg"/>
 
@@ -81,8 +80,7 @@
                     android:text="@string/referral_label"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <!-- Input Field Container -->
                 <LinearLayout
@@ -121,7 +119,7 @@
                         android:hint="@string/referral_hint"
                         android:textColor="@color/textPrimary"
                         android:textColorHint="@color/textTertiary"
-                        android:textSize="15sp"
+                        android:textSize="16sp"
                         android:paddingStart="12dp"
                         android:paddingEnd="12dp"
                         android:paddingTop="0dp"
@@ -133,7 +131,7 @@
                     android:id="@+id/referralError"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/error"
+                    android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
                     android:fontFamily="sans-serif"
                     android:visibility="gone"/>
@@ -144,13 +142,13 @@
         <!-- PRIMARY CTA                                                  -->
         <!-- ============================================================ -->
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/continueBtn"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height_lg"
             android:layout_marginTop="@dimen/spacing_xxl"
             android:text="@string/referral_apply"
             android:textSize="@dimen/text_body"
-            android:textStyle="bold"
             android:textAllCaps="false"
             android:fontFamily="sans-serif-medium"
             android:insetTop="0dp"
@@ -176,7 +174,6 @@
                 android:text="@string/referral_skip"
                 android:textColor="@color/textSecondary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"

@@ -6,13 +6,13 @@
     android:background="@color/backgroundColor"
     android:orientation="vertical"
     android:paddingHorizontal="@dimen/spacing_xl"
-    android:paddingTop="10dp"
+    android:paddingTop="8dp"
     android:paddingBottom="@dimen/spacing_xxl">
 
     <!-- Flat drag handle, 0dp corners per Swiss-minimalist style (no pill/rounded shapes) -->
     <View
         android:layout_width="36dp"
-        android:layout_height="3dp"
+        android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:background="@color/borderColor"
         android:importantForAccessibility="no" />
@@ -31,19 +31,18 @@
             android:layout_weight="1"
             android:accessibilityHeading="true"
             android:fontFamily="sans-serif-medium"
-            android:text="Daily Flip"
+            android:text="Daily flip"
             android:textColor="@color/textPrimary"
-            android:textSize="@dimen/text_subtitle"
-            android:textStyle="bold" />
+            android:textSize="@dimen/text_title" />
 
         <ImageView
             android:id="@+id/btnFlipSheetClose"
             android:layout_width="@dimen/button_height_md"
             android:layout_height="@dimen/button_height_md"
-            android:layout_marginEnd="-14dp"
+            android:layout_marginEnd="-16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Close"
-            android:padding="14dp"
+            android:padding="16dp"
             android:src="@drawable/ic_close"
             app:tint="@color/textSecondary" />
     </LinearLayout>
@@ -55,7 +54,7 @@
         android:lineSpacingExtra="1dp"
         android:text="Pick a card, watch a short ad and reveal your prize. 4 flips every day."
         android:textColor="@color/textSecondary"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 
     <!-- 3-card row -->
     <LinearLayout
@@ -98,11 +97,11 @@
         android:accessibilityLiveRegion="polite"
         android:fontFeatureSettings="tnum"
         android:gravity="center"
-        android:minHeight="22dp"
+        android:minHeight="24dp"
         android:text=""
         android:textColor="@color/colorPrimary"
         android:textSize="@dimen/text_body"
-        android:textStyle="bold" />
+        android:fontFamily="sans-serif-medium" />
 
     <!-- Status pills (same pattern as the Daily Spin sheet) -->
     <LinearLayout
@@ -121,10 +120,10 @@
             android:fontFeatureSettings="tnum"
             android:gravity="center"
             android:paddingVertical="@dimen/spacing_sm"
-            android:text="Flips Left: 4/4"
-            android:textColor="@color/textPrimary"
+            android:text="Flips left: 4/4"
+            android:textColor="@color/textSecondary"
             android:textSize="@dimen/text_caption"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium" />
 
         <TextView
             android:id="@+id/txtFlipStatusPill"
@@ -136,10 +135,10 @@
             android:fontFeatureSettings="tnum"
             android:gravity="center"
             android:paddingVertical="@dimen/spacing_sm"
-            android:text="Next Flip: Ready"
-            android:textColor="@color/textPrimary"
+            android:text="Next flip: ready"
+            android:textColor="@color/textSecondary"
             android:textSize="@dimen/text_caption"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <TextView
@@ -155,15 +154,5 @@
         android:paddingVertical="@dimen/spacing_md"
         android:text="Tap a card to watch an ad and reveal your prize"
         android:textColor="@color/textSecondary"
-        android:textSize="13sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_xs"
-        android:gravity="center"
-        android:lineSpacingExtra="1dp"
-        android:text="LYX rewards are non-transferable in-app loyalty points with no cash value."
-        android:textColor="@color/textTertiary"
-        android:textSize="11sp" />
+        android:textSize="14sp" />
 </LinearLayout>

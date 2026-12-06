@@ -57,9 +57,8 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="L"
-                    android:textColor="@color/colorPrimary"
+                    android:textColor="@color/textPrimary"
                     android:textSize="20sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
             </androidx.cardview.widget.CardView>
 
@@ -70,80 +69,99 @@
                 android:layout_marginStart="12dp"
                 android:orientation="vertical">
 
-                <LinearLayout
+                <!-- Full name (wraps to 2 lines instead of "vikramso...") + inline edit icon -->
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:layout_height="wrap_content">
 
                     <TextView
                         android:id="@+id/homeProfileName"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Lynx User"
+                        android:text="Lynx user"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_title"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:ellipsize="end"/>
+                        android:maxLines="2"
+                        android:breakStrategy="simple"
+                        android:ellipsize="end"
+                        app:layout_constrainedWidth="true"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toStartOf="@id/homeEditProfileIcon"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintHorizontal_bias="0"
+                        app:layout_constraintHorizontal_chainStyle="packed"/>
 
                     <ImageView
                         android:id="@+id/homeEditProfileIcon"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="0dp"
-                        android:padding="12dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="4dp"
+                        android:padding="7dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:src="@drawable/ic_edit"
-                        android:contentDescription="Edit profile"/>
+                        android:contentDescription="Edit profile"
+                        app:layout_constraintStart_toEndOf="@id/homeProfileName"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"/>
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- @handle + tier badge on one line, part of the profile block -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/homeProfileHandle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@lynxuser"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:ellipsize="end"/>
+
+                    <LinearLayout
+                        android:id="@+id/homeBadgePill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/chip_swiss_inactive"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp">
+
+                        <ImageView
+                            android:id="@+id/homeBadgeIcon"
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:src="@drawable/ic_badge_tier_bronze"
+                            app:tint="@color/textSecondary"
+                            android:contentDescription="Tier"/>
+
+                        <TextView
+                            android:id="@+id/homeBadgeTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="Seedling"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="11sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"/>
+                    </LinearLayout>
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/homeProfileHandle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@lynxuser"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif-medium"/>
-            </LinearLayout>
-
-            <!-- Current Tier Badge Pill -->
-            <LinearLayout
-                android:id="@+id/homeBadgePill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="@drawable/chip_swiss_inactive"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="5dp"
-                android:layout_marginEnd="6dp">
-
-                <ImageView
-                    android:id="@+id/homeBadgeIcon"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/ic_badge_tier_bronze"
-                    app:tint="@color/colorPrimary"
-                    android:contentDescription="Tier"/>
-
-                <TextView
-                    android:id="@+id/homeBadgeTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="Seedling"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
 
             <FrameLayout
@@ -162,14 +180,21 @@
                     app:tint="@color/iconPrimary"
                     android:contentDescription="Notifications"/>
 
-                <View
+                <TextView
                     android:id="@+id/homeNotificationBadge"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="16dp"
+                    android:minWidth="16dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="2dp"
                     android:background="@drawable/badge_notification_red"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:textColor="@color/white"
+                    android:textSize="10sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:importantForAccessibility="no"
                     android:visibility="gone"/>
             </FrameLayout>
         </LinearLayout>
@@ -181,14 +206,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:clickable="true"
             android:focusable="true"
             android:background="@drawable/bg_swiss_card"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -199,11 +224,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NODE ID"
+                    android:text="Node ID"
                     android:textColor="@color/textTertiary"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -213,8 +236,7 @@
                     android:layout_marginTop="1dp"
                     android:text="0x0000...0000"
                     android:textColor="@color/textPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
+                    android:textSize="14sp"
                     android:fontFamily="monospace"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -224,7 +246,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:src="@drawable/ic_copy"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Copy Node ID"/>
         </LinearLayout>
 
@@ -238,25 +260,25 @@
             android:background="@drawable/bg_badge_pill_unverified"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp"
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:src="@drawable/ic_badge_verified_email"
-                app:tint="#EF4444"
+                app:tint="@color/error_color"
                 android:contentDescription="Verify"/>
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:text="Unverified Account — Tap to verify real email and unlock prize pool withdrawals."
-                android:textColor="#EF4444"
-                android:textSize="11sp"
+                android:layout_marginStart="8dp"
+                android:text="Unverified account — tap to verify your email and unlock referral boosts"
+                android:textColor="@color/error_color"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="1dp"/>
 
@@ -264,11 +286,100 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Verify ›"
-                android:textColor="#EF4444"
+                android:text="Verify"
+                android:textColor="@color/error_color"
                 android:textSize="12sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
+
+        <!-- Live announcement banner: /announcements/banner (hidden when enabled != true) -->
+        <LinearLayout
+            android:id="@+id/cardAnnouncementBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_rounded_12"
+            android:foreground="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/announcementBannerTag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_announcement"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="SEASON 2"
+                        android:textAllCaps="true"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"/>
+
+                    <TextView
+                        android:id="@+id/announcementBannerTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="15sp"
+                        android:textStyle="bold"/>
+
+                    <TextView
+                        android:id="@+id/announcementBannerDot"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_pill_announcement"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp"
+                        android:text="NEW"
+                        android:textAllCaps="true"
+                        android:textColor="@color/white"
+                        android:textSize="9sp"
+                        android:visibility="gone"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/announcementBannerSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="13sp"/>
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="8dp"
+                android:src="@drawable/ic_chevron_right"
+                app:tint="@color/textSecondary"
+                android:importantForAccessibility="no"/>
         </LinearLayout>
 
         <!-- Maintenance Notice Strip — remote-driven (Remote Config: maintenance_notice_active /
@@ -299,9 +410,9 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ============================================================ -->
-        <!-- PRIMARY HERO: Balance + 24h Session, ONE card (the one thing  -->
-        <!-- to do). Bolder 1.5dp coral stroke sets it apart from every   -->
-        <!-- flat neutral-border card below — the single dominant action. -->
+        <!-- PRIMARY HERO: Balance + squad, ONE card. The coral balance     -->
+        <!-- figure is the single accent on Home; the card itself uses the -->
+        <!-- same 1dp hairline as every other card.                        -->
         <!-- ============================================================ -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardPrimaryHero"
@@ -311,8 +422,8 @@
             android:layout_marginTop="16dp"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/colorPrimary"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
             app:cardBackgroundColor="@color/cardBackground">
 
             <LinearLayout
@@ -326,36 +437,33 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="16dp"
                 android:paddingTop="16dp"
-                android:paddingBottom="14dp">
+                android:paddingBottom="16dp">
 
-                <!-- Balance Value (Left: Large, White, Tabular font) -->
+                <!-- Balance value: the one coral figure on Home (tabular digits) -->
                 <TextView
                     android:id="@+id/homeBalanceLifetime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0.00 LYX"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="30sp"
-                    android:textStyle="bold"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="32sp"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"/>
 
-                <!-- Verification Status (Right: Smaller, Flame Orange #F2542D) -->
+                <!-- Verification status: quiet tag, not an accent pill -->
                 <TextView
                     android:id="@+id/txtStatusVerified"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="VERIFIED"
-                    android:textColor="@color/white"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
+                    android:text="Verified"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
                     android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.08"
-                    android:background="@drawable/chip_swiss_active"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="5dp"
+                    android:background="@drawable/chip_swiss_inactive"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@+id/homeBalanceLifetime"
                     app:layout_constraintBottom_toBottomOf="@+id/homeBalanceLifetime"/>
@@ -365,34 +473,34 @@
                     android:id="@+id/txtBalanceSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Total LYX Value"
+                    android:layout_marginTop="4dp"
+                    android:text="Total LYX value"
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.08"
+                    android:textAllCaps="false"
                     android:fontFamily="sans-serif"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/homeBalanceLifetime"/>
+                    app:layout_constraintTop_toBottomOf="@+id/homeBalanceLifetime"
+                    android:fontFeatureSettings="tnum"/>
 
                 <!-- Hidden compatibility hooks for existing controllers -->
                 <TextView
-                    android:id="@+id/homeBalanceSeason"
+                    android:id="@+id/homeBalanceSeason" tools:ignore="MissingConstraints"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:visibility="gone"/>
                 <TextView
-                    android:id="@+id/homeMilestoneLabel"
+                    android:id="@+id/homeMilestoneLabel" tools:ignore="MissingConstraints"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:visibility="gone"/>
                 <ProgressBar
-                    android:id="@+id/homeMilestoneBar"
+                    android:id="@+id/homeMilestoneBar" tools:ignore="MissingConstraints"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:visibility="gone"/>
                 <TextView
-                    android:id="@+id/homeRateSummary"
+                    android:id="@+id/homeRateSummary" tools:ignore="MissingConstraints"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:visibility="gone"/>
@@ -423,9 +531,13 @@
                 <TextView android:id="@+id/sessionTimer" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
                 <TextView android:id="@+id/boostButtonSubtitle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
                 <TextView android:id="@+id/sessionCardDescription" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-                <LinearLayout android:id="@+id/boostStateContainer" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnStartSession" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnBoostState" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+                <LinearLayout android:id="@+id/boostStateContainer" android:orientation="horizontal" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+                <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false" android:id="@+id/btnStartSession" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+                <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false" android:id="@+id/btnBoostState" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
                 <TextView android:id="@+id/txtBoostInlineNote" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
 
                 <!-- Squad Boost Daily Progress (real stat shown here, not session) -->
@@ -444,19 +556,18 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                    android:text="Active Squad"
+                    android:text="Active squad"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textAllCaps="true"
-                    android:letterSpacing="0.06"
-                    android:textStyle="bold"
+                    android:textAllCaps="false"
                             android:fontFamily="sans-serif-medium"/>
 
                         <View
                             android:layout_width="0dp"
-                            android:layout_height="1dp"
+                            android:layout_height="@dimen/divider_height"
                             android:layout_weight="1"
-                            android:layout_marginHorizontal="8dp"/>
+                            android:layout_marginHorizontal="@dimen/spacing_sm"
+                            android:background="@color/borderColor"/>
 
                         <TextView
                             android:id="@+id/squadBoostProgressText"
@@ -465,7 +576,7 @@
                             android:text="0/10"
                             android:textColor="@color/textPrimary"
                             android:textSize="@dimen/text_caption"
-                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"/>
                     </LinearLayout>
 
@@ -477,7 +588,7 @@
                         android:text="+0% boost"
                         android:textColor="@color/textTertiary"
                         android:textSize="@dimen/text_caption"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
 
                     <ProgressBar
@@ -503,8 +614,80 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone" />
+
+        <!-- Rewards hub entry: missions, mystery box, league, contest (RewardsHubActivity). -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRewardsHub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_trophy"
+                    app:tint="@color/colorPrimary"
+                    android:contentDescription="Rewards" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/txtRewardsHubTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Rewards &amp; leagues"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="15sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/txtRewardsHubSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Daily missions, mystery box, weekly league"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtRewardsHubBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/chip_swiss_inactive"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="Claim"
+                    android:textColor="@color/colorPrimary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- NATIVE AD (AdMob) #1 — top placement, between the Balance hero card and the Streak card. -->
         <include
@@ -522,7 +705,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
@@ -533,7 +716,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <!-- Streak Header Row -->
                 <LinearLayout
@@ -549,17 +732,17 @@
                         android:text="--"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text=" Day Streak"
+                        android:text=" day streak"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"/>
 
                     <TextView
                         android:id="@+id/txtStreakClaimedStatus"
@@ -567,8 +750,8 @@
                         android:layout_height="wrap_content"
                         android:text=""
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         android:visibility="gone"/>
 
@@ -579,11 +762,11 @@
                     android:id="@+id/txtStreakClaimAmount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:text="+5 LYX"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="26sp"
-                    android:textStyle="bold"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="24sp"
+                    android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
 
                 <!-- Tomorrow's preview -->
@@ -594,28 +777,28 @@
                     android:layout_marginTop="2dp"
                     android:text="Tomorrow: +10 LYX"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:fontFeatureSettings="tnum"/>
 
                 <TextView
                     android:id="@+id/streakLossAversionText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:visibility="gone"
-                    android:textColor="@color/colorPrimary"
-                    android:textStyle="bold"
-                    android:textSize="11sp"/>
+                    android:textColor="@color/textSecondary"
+                    android:fontFamily="sans-serif-medium"
+                    android:textSize="12sp"/>
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                     android:id="@+id/btnClaimStreak"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="10dp"
-                    android:text="Claim Today's LYX"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Claim today's LYX"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
+                    android:textSize="14sp"
                     android:textAllCaps="false"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
@@ -630,14 +813,171 @@
                     android:id="@+id/btnStreakWatchAd2x"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:padding="4dp"
-                    android:text="Watch Ad to 2x Today's Claim"
-                    android:textColor="@color/colorPrimary"
+                    android:text="Watch ad to 2x today's claim"
+                    android:textColor="@color/textPrimary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
                     android:visibility="gone"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- SQUAD LEADERBOARD & WINNERS (right after Daily Streak) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSquadWinners"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:src="@drawable/ic_users"
+                    app:tint="@color/colorPrimary"
+                    android:background="@drawable/bg_notif_icon_swiss"
+                    android:padding="8dp"
+                    android:importantForAccessibility="no"/>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/txtSquadWinnersTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Squad Leaderboard &amp; Winners"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            app:layout_constrainedWidth="true"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/txtSquadWinnersLivePill"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintHorizontal_bias="0"
+                            app:layout_constraintHorizontal_chainStyle="packed"/>
+
+                        <TextView
+                            android:id="@+id/txtSquadWinnersLivePill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_pill_announcement"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center"
+                            android:minHeight="18dp"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="2dp"
+                            android:text="LIVE"
+                            android:textColor="@color/white"
+                            android:textSize="10sp"
+                            app:layout_constraintStart_toEndOf="@id/txtSquadWinnersTitle"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"/>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Weekly board &amp; monthly hall of fame"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/textSecondary"
+                    android:importantForAccessibility="no"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- NATIVE AD (AdMob) #2 — between Squad Leaderboard & Live on Lynx -->
+        <include
+            android:id="@+id/nativeAdHomeSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            layout="@layout/component_native_ad" />
+
+        <!-- LIVE ON LYNX: real recent events from /feed (LiveFeedController); gone when empty -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardLiveFeed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
+
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_live_dot" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Live on Lynx"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/liveFeedList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -649,7 +989,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:clickable="true"
             android:focusable="true"
             app:cardCornerRadius="0dp"
@@ -663,13 +1003,13 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:src="@drawable/ic_article"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:background="@drawable/bg_notif_icon_swiss"
                     android:padding="8dp"
                     android:contentDescription="Network News and Status"/>
@@ -681,17 +1021,38 @@
                     android:layout_marginStart="12dp"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/homeNewsTitle"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Lynx Ecosystem News"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-medium"
-                        android:maxLines="1"
-                        android:ellipsize="end"/>
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/homeNewsTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Lynx ecosystem news"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:ellipsize="end"/>
+
+                        <TextView
+                            android:id="@+id/homeNewsNewBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_pill_announcement"
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="2dp"
+                            android:text="NEW"
+                            android:textAllCaps="true"
+                            android:textColor="@color/white"
+                            android:textSize="9sp"
+                            android:visibility="gone"/>
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/homeNewsSummary"
@@ -700,72 +1061,17 @@
                         android:layout_marginTop="2dp"
                         android:text="Official protocol updates, halving milestones &amp; guides"
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:maxLines="1"
                         android:ellipsize="end"/>
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_chevron_right"
                     app:tint="@color/textSecondary"
                     android:contentDescription="Open Network News"/>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- ============================================ -->
-        <!-- HALVING SCARCITY BAR -->
-        <!-- ============================================ -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardHalvingScarcity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
-            app:cardCornerRadius="0dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/borderColor"
-            app:cardBackgroundColor="@color/cardBackground">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/homeHalvingLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Pioneer Tier: 0 / 10,000"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"/>
-
-                <ProgressBar
-                    android:id="@+id/homeHalvingBar"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="6dp"
-                    android:layout_marginTop="8dp"
-                    android:max="100"
-                    android:progress="0"
-                    android:progressTint="@color/colorPrimary"
-                    android:progressBackgroundTint="@color/borderColor"/>
-
-                <TextView
-                    android:id="@+id/homeHalvingSubtitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Base rate halves from 25.0 to 12.5 LYX/hr at 10,000"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="11sp"
-                    android:fontFeatureSettings="tnum"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -791,15 +1097,15 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:src="@drawable/ic_gift"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:background="@drawable/bg_notif_icon_swiss"
-                    android:padding="9dp"
+                    android:padding="8dp"
                     android:contentDescription="Spin"/>
 
                 <LinearLayout
@@ -812,10 +1118,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Daily Spin"
+                        android:text="Daily spin"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <TextView
@@ -823,7 +1128,8 @@
                         android:layout_height="wrap_content"
                         android:text="5 spins daily • 1 free + 4 via ads"
                         android:textColor="@color/textSecondary"
-                        android:textSize="12sp"/>
+                        android:textSize="12sp"
+                        android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
                 <TextView
@@ -831,14 +1137,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
-                    android:text="5/5 Left"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:fontFeatureSettings="tnum"
-                    android:background="@drawable/bg_pill_coral_soft"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="4dp"/>
+                    android:text="5/5 left"
+                    android:textColor="@color/textTertiary"
+                    android:textSize="12sp"
+                    android:fontFeatureSettings="tnum"/>
 
                 <ImageView
                     android:layout_width="20dp"
@@ -859,7 +1161,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
@@ -871,46 +1173,8 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingHorizontal="4dp"
-                android:paddingVertical="14dp">
+                android:paddingVertical="16dp">
 
-
-                <LinearLayout
-                    android:id="@+id/actionSurveys"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:paddingVertical="4dp">
-
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_gift"
-                        app:tint="@color/colorPrimary"
-                        android:contentDescription="Surveys"/>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Surveys"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="11sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.04"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-medium"/>
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="28dp"
-                    android:layout_gravity="center_vertical"
-                    android:background="@color/borderColor"/>
 
                 <LinearLayout
                     android:id="@+id/actionDailyFlip"
@@ -930,20 +1194,18 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:src="@drawable/ic_card_flip"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:importantForAccessibility="no"/>
 
                     <TextView
                         android:importantForAccessibility="no"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:text="Flip"
                         android:textColor="@color/textPrimary"
-                        android:textSize="11sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.04"
-                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"/>
                 </LinearLayout>
 
@@ -969,19 +1231,17 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:src="@drawable/ic_zap"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Spin"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:text="Spin"
                         android:textColor="@color/textPrimary"
-                        android:textSize="11sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.04"
-                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"/>
                 </LinearLayout>
 
@@ -1007,19 +1267,17 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:src="@drawable/ic_article"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Ledger"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:text="Ledger"
                         android:textColor="@color/textPrimary"
-                        android:textSize="11sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.04"
-                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"/>
                 </LinearLayout>
 
@@ -1030,7 +1288,7 @@
                     android:background="@color/borderColor"/>
 
                 <LinearLayout
-                    android:id="@+id/actionFaqs"
+                    android:id="@+id/actionHowItWorks"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -1038,27 +1296,131 @@
                     android:gravity="center"
                     android:clickable="true"
                     android:focusable="true"
+                    android:minHeight="48dp"
+                    android:contentDescription="How It Works and Features guide"
                     android:foreground="?attr/selectableItemBackground"
                     android:paddingVertical="4dp">
 
                     <ImageView
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:src="@drawable/ic_chevron_right"
+                        android:src="@drawable/ic_help_circle"
                         app:tint="@color/colorPrimary"
-                        android:contentDescription="Our Vision and FAQs"/>
+                        android:importantForAccessibility="no"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Vision"
+                        android:layout_marginTop="8dp"
+                        android:text="Guide"
                         android:textColor="@color/textPrimary"
-                        android:textSize="11sp"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.04"
-                        android:textStyle="bold"
+                        android:textSize="12sp"
+                        android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"/>
+                </LinearLayout>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ============================================ -->
+        <!-- LEADERBOARD (top miners + badge holders)     -->
+        <!-- ============================================ -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardHomeLeaderboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/borderColor"
+            app:cardBackgroundColor="@color/cardBackground">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_trophy"
+                        app:tint="@color/colorPrimary"
+                        android:importantForAccessibility="no"/>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="Leaderboard"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="16sp"
+                        android:fontFamily="sans-serif-medium"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="All-time"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/homeLeaderboardLoading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Loading top miners…"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="13sp"/>
+
+                <LinearLayout
+                    android:id="@+id/homeLeaderboardRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHomeLeaderboardBadges"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:text="Badge holders"
+                        android:textAllCaps="false"
+                        android:textColor="@color/textPrimary"
+                        app:strokeColor="@color/borderColor"
+                        app:cornerRadius="0dp"/>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHomeLeaderboardAll"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:text="View all"
+                        android:textAllCaps="false"
+                        android:textColor="@color/colorPrimary"
+                        app:strokeColor="@color/colorPrimary"
+                        app:cornerRadius="0dp"/>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -1071,7 +1433,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
@@ -1096,12 +1458,10 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Weekly Challenge"
+                        android:text="Weekly challenge"
                         android:textColor="@color/textPrimary"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-medium"
-                        android:letterSpacing="-0.01"/>
+                        android:textSize="16sp"
+                        android:fontFamily="sans-serif-medium"/>
 
                     <!-- Reward Badge Pill -->
                     <LinearLayout
@@ -1109,15 +1469,13 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:background="@drawable/bg_pill_coral_soft"
-                        android:paddingHorizontal="8dp"
                         android:paddingVertical="4dp">
 
                         <ImageView
                             android:layout_width="12dp"
                             android:layout_height="12dp"
                             android:src="@drawable/ic_shield_check"
-                            app:tint="@color/colorPrimary"
+                            app:tint="@color/textSecondary"
                             android:contentDescription="Reward"/>
 
                         <TextView
@@ -1125,10 +1483,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:text="+15 LYX &amp; Badge"
-                            android:textColor="@color/colorPrimary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
+                            android:text="+15 LYX &amp; badge"
+                            android:textColor="@color/textSecondary"
+                            android:textSize="12sp"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"/>
                     </LinearLayout>
                 </LinearLayout>
@@ -1138,7 +1496,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Complete 5 Sessions This Week"
+                    android:text="Complete 5 sessions this week"
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
                     android:fontFamily="sans-serif-medium"/>
@@ -1146,7 +1504,7 @@
                 <!-- Segmented 5-Step Progress Bar -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="6dp"
+                    android:layout_height="8dp"
                     android:orientation="horizontal"
                     android:layout_marginTop="12dp">
 
@@ -1155,7 +1513,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:layout_marginEnd="3dp"
+                        android:layout_marginEnd="2dp"
                         android:background="@drawable/bg_segmented_progress_inactive"/>
 
                     <View
@@ -1187,7 +1545,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:layout_marginStart="3dp"
+                        android:layout_marginStart="2dp"
                         android:background="@drawable/bg_segmented_progress_inactive"/>
                 </LinearLayout>
 
@@ -1203,10 +1561,10 @@
                         android:id="@+id/txtWeeklyProgressCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0/5 Sessions"
+                        android:text="0/5 sessions"
                         android:textColor="@color/textPrimary"
                         android:textSize="12sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
 
                     <View
@@ -1220,7 +1578,7 @@
                         android:layout_height="wrap_content"
                         android:text="Resets Monday UTC"
                         android:textColor="@color/textTertiary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
@@ -1235,7 +1593,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
@@ -1260,10 +1618,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Daily 2-Step Checklist"
+                        android:text="Daily 2-step checklist"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <TextView
@@ -1271,20 +1628,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0/2"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/textTertiary"
                         android:textSize="@dimen/text_caption"
-                        android:textStyle="bold"
-                        android:fontFeatureSettings="tnum"
-                        android:background="@drawable/bg_pill_coral_soft"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"/>
+                        android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="@color/borderColor"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="8dp"/>
 
                 <!-- Step 1: 2x Speed Ad -->
@@ -1294,42 +1647,43 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingVertical="6dp"
+                    android:paddingVertical="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground">
 
                     <ImageView
                         android:id="@+id/checklistStep1Icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
                         android:src="@drawable/ic_zap"
-                        app:tint="@color/colorPrimary"
-                        android:background="@drawable/bg_pill_coral_soft"
-                        android:padding="7dp"/>
+                        app:tint="@color/textSecondary"
+                        android:background="@drawable/bg_notif_icon_swiss"
+                        android:padding="8dp"/>
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
                         android:layout_marginEnd="12dp"
                         android:orientation="vertical">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="1. Start Mining Session"
+                            android:text="1. Start mining session"
                             android:textColor="@color/textPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold"/>
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:fontFeatureSettings="tnum"/>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Watch a short ad on the Mining tab to begin"
                             android:textColor="@color/textSecondary"
-                            android:textSize="11sp"/>
+                            android:textSize="12sp"/>
                     </LinearLayout>
 
                     <TextView
@@ -1337,16 +1691,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Open →"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="11sp"
-                        android:textStyle="bold"/>
+                        android:textColor="@color/textPrimary"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"/>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="@color/borderColor"
-                    android:layout_marginVertical="3dp"/>
+                    android:layout_marginVertical="4dp"/>
 
                 <!-- Step 2: 7-Day Streak Check-in -->
                 <LinearLayout
@@ -1355,41 +1709,43 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingVertical="6dp"
+                    android:paddingVertical="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground">
 
                     <ImageView
                         android:id="@+id/checklistStep2Icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
                         android:src="@drawable/ic_fire"
-                        app:tint="@color/colorPrimary"
-                        android:background="@drawable/bg_pill_coral_soft"
-                        android:padding="7dp"/>
+                        app:tint="@color/textSecondary"
+                        android:background="@drawable/bg_notif_icon_swiss"
+                        android:padding="8dp"/>
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
                         android:orientation="vertical">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2. 7-Day Streak Check-In"
+                            android:text="2. 7-day streak check-in"
                             android:textColor="@color/textPrimary"
-                            android:textSize="13sp"
-                            android:textStyle="bold"/>
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:fontFeatureSettings="tnum"/>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Earn up to +25 LYX daily"
                             android:textColor="@color/textSecondary"
-                            android:textSize="11sp"/>
+                            android:textSize="12sp"/>
                     </LinearLayout>
 
                     <TextView
@@ -1397,16 +1753,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Claim →"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="11sp"
-                        android:textStyle="bold"/>
+                        android:textColor="@color/textPrimary"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"/>
                 </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:background="@color/borderColor"
-                    android:layout_marginVertical="3dp"/>
+                    android:layout_marginVertical="4dp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -1418,7 +1774,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
@@ -1442,10 +1798,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Daily Boost Milestone"
+                        android:text="Daily boost milestone"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <TextView
@@ -1453,20 +1808,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0/5"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/textTertiary"
                         android:textSize="@dimen/text_caption"
-                        android:textStyle="bold"
-                        android:fontFeatureSettings="tnum"
-                        android:background="@drawable/bg_tag_swiss"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"/>
+                        android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Watch 5 voluntary 2x boost ads today to unlock +250 LYX and a +15% rate boost for 24h."
+                    android:text="Watch 5 optional 2x boost ads today to earn +250 LYX and a +15% rate boost for 24h."
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_body_small"
                     android:lineSpacingExtra="1dp"/>
@@ -1481,15 +1832,15 @@
                     <View
                         android:id="@+id/milestoneSeg1"
                         android:layout_width="0dp"
-                        android:layout_height="6dp"
+                        android:layout_height="8dp"
                         android:layout_weight="1"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="2dp"
                         android:background="@drawable/bg_notif_icon_swiss"/>
 
                     <View
                         android:id="@+id/milestoneSeg2"
                         android:layout_width="0dp"
-                        android:layout_height="6dp"
+                        android:layout_height="8dp"
                         android:layout_weight="1"
                         android:layout_marginHorizontal="2dp"
                         android:background="@drawable/bg_notif_icon_swiss"/>
@@ -1497,7 +1848,7 @@
                     <View
                         android:id="@+id/milestoneSeg3"
                         android:layout_width="0dp"
-                        android:layout_height="6dp"
+                        android:layout_height="8dp"
                         android:layout_weight="1"
                         android:layout_marginHorizontal="2dp"
                         android:background="@drawable/bg_notif_icon_swiss"/>
@@ -1505,7 +1856,7 @@
                     <View
                         android:id="@+id/milestoneSeg4"
                         android:layout_width="0dp"
-                        android:layout_height="6dp"
+                        android:layout_height="8dp"
                         android:layout_weight="1"
                         android:layout_marginHorizontal="2dp"
                         android:background="@drawable/bg_notif_icon_swiss"/>
@@ -1513,9 +1864,9 @@
                     <View
                         android:id="@+id/milestoneSeg5"
                         android:layout_width="0dp"
-                        android:layout_height="6dp"
+                        android:layout_height="8dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="4dp"
+                        android:layout_marginStart="2dp"
                         android:background="@drawable/bg_notif_icon_swiss"/>
                 </LinearLayout>
 
@@ -1524,7 +1875,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
+                    android:layout_marginTop="8dp">
 
                     <TextView
                         android:id="@+id/milestoneRemaining"
@@ -1534,7 +1885,7 @@
                         android:text="10/10 left today"
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
 
                     <TextView
@@ -1542,9 +1893,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text=""
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/textSecondary"
                         android:textSize="12sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         android:visibility="gone"/>
                 </LinearLayout>
@@ -1554,7 +1905,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
+                    android:layout_marginTop="8dp">
 
                     <TextView
                         android:id="@+id/homeMilestoneRate"
@@ -1564,7 +1915,6 @@
                         android:text="25.00/h"
                         android:textColor="@color/textPrimary"
                         android:textSize="16sp"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
 
@@ -1573,14 +1923,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text=""
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/textSecondary"
                         android:textSize="12sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         android:visibility="gone"/>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
                     android:id="@+id/btnMilestoneBoost"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
@@ -1591,16 +1943,17 @@
                     android:insetRight="0dp"
                     android:paddingHorizontal="4dp"
                     android:paddingVertical="0dp"
-                    android:text="Watch Ad • 2x Speed (2h)"
-                    android:textColor="@color/white"
+                    android:text="Watch ad • 2x speed (2h)"
+                    android:textColor="@color/textPrimary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     app:cornerRadius="0dp"
-                    app:strokeWidth="0dp"
-                    app:backgroundTint="@color/colorPrimary"/>
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/borderColor"
+                    app:backgroundTint="@color/cardBackground"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -1612,7 +1965,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:visibility="gone"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
@@ -1642,17 +1995,17 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Next Milestone"
+                            android:text="Next milestone"
                             android:textColor="@color/textSecondary"
                             android:textSize="@dimen/text_caption"
-                            android:textStyle="bold"
                             android:fontFamily="sans-serif-medium"/>
 
                         <View
                             android:layout_width="0dp"
-                            android:layout_height="1dp"
+                            android:layout_height="@dimen/divider_height"
                             android:layout_weight="1"
-                            android:layout_marginHorizontal="8dp"/>
+                            android:layout_marginHorizontal="@dimen/spacing_sm"
+                            android:background="@color/borderColor"/>
 
                         <TextView
                             android:id="@+id/streakMilestoneProgressText"
@@ -1661,7 +2014,7 @@
                             android:text="-- days to --"
                             android:textColor="@color/textPrimary"
                             android:textSize="@dimen/text_caption"
-                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"/>
                     </LinearLayout>
 
@@ -1670,24 +2023,13 @@
                         style="@android:style/Widget.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
                         android:layout_height="4dp"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:progressDrawable="@drawable/progress_streak"
                         android:progress="0"
                         android:max="100"/>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <!-- NATIVE AD (AdMob) #2 — last placement in the feed. Guarantees a passive ad
-             impression for users who scroll to the bottom without tapping anything. -->
-        <include
-            android:id="@+id/nativeAdHomeSecondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            layout="@layout/component_native_ad" />
 
         <!-- Hidden hooks for compatibility -->
         <View android:id="@+id/actionLeaderboard" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>

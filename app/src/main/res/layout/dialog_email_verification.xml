@@ -25,35 +25,33 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_badge_verified_email"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Verification Icon" />
         </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Real Email Verification"
+                android:text="Real email verification"
                 android:textColor="@color/textPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold"
+                android:textSize="20sp"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Anti-Fake Account Protection"
+                android:text="Anti-fake account protection"
                 android:textColor="@color/textTertiary"
-                android:textSize="11sp"
-                android:fontFamily="sans-serif"
-                android:letterSpacing="0.08" />
+                android:textSize="12sp"
+                android:fontFamily="sans-serif" />
         </LinearLayout>
 
         <ImageView
@@ -80,18 +78,16 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="WHY VERIFICATION MATTERS"
+            android:text="Why verification matters"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.10" />
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="To protect our Prize Pool from bot farming and fake email accounts, all nodes must verify a real email address to qualify for withdrawals and referral boosts."
+            android:text="To keep the network fair and free of bots and fake accounts, every pioneer verifies a real email address to qualify for referral boosts."
             android:textColor="@color/textSecondary"
             android:textSize="12sp"
             android:lineSpacingExtra="2dp" />
@@ -101,11 +97,11 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_swiss_card"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="16dp"
         android:paddingVertical="12dp">
 
         <ImageView
@@ -124,7 +120,6 @@
             android:text="user@example.com"
             android:textColor="@color/textPrimary"
             android:textSize="14sp"
-            android:textStyle="bold"
             android:fontFamily="sans-serif-medium"
             android:ellipsize="end"
             android:singleLine="true" />
@@ -137,12 +132,10 @@
             android:background="@drawable/bg_badge_pill_unverified"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
-            android:text="UNVERIFIED"
-            android:textColor="#EF4444"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08" />
+            android:text="Unverified"
+            android:textColor="@color/error_color"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <!-- Status / Error message text -->
@@ -153,27 +146,28 @@
         android:layout_marginTop="8dp"
         android:textColor="@color/textSecondary"
         android:textSize="12sp"
-        android:text="Click 'Send Verification Link' then check your inbox and spam folder." />
+        android:text="Tap Send link, then check your inbox and spam folder." />
 
     <!-- Action Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal">
 
         <!-- Check Status / I Verified Button -->
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/btnCheckVerification"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginEnd="8dp"
-            android:text="I Verified"
+            android:text="I verified"
             android:textColor="@color/textPrimary"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
             android:textAllCaps="false"
             app:cornerRadius="@dimen/corner_radius_lg"
             app:strokeColor="@color/borderColor"
@@ -181,14 +175,15 @@
 
         <!-- Send Link Button -->
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/btnSendVerificationLink"
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1.4"
-            android:text="Send Link"
+            android:text="Send link"
             android:textColor="@color/white"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:textSize="14sp"
+            android:fontFamily="sans-serif-medium"
             android:textAllCaps="false"
             app:backgroundTint="@color/colorPrimary"
             app:cornerRadius="@dimen/corner_radius_lg"
@@ -201,7 +196,7 @@
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_gravity="center"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:indeterminateTint="@color/colorPrimary"
         android:visibility="gone" />
 

@@ -43,7 +43,7 @@ public class SmartNotificationScheduler {
             long now = System.currentTimeMillis();
             long remaining = streakExpiryAt - now;
             if (remaining > 0 && remaining <= STREAK_EXPIRY_WINDOW_MS) {
-                scheduleNotificationAtTime(context, now + remaining);
+                scheduleNotificationAtTime(context, now + remaining, STREAK_BONUS);
                 return;
             }
         }
@@ -55,7 +55,9 @@ public class SmartNotificationScheduler {
      */
     public static void onSessionFinished(Context context) {
         if (context == null || !canSendToday(context)) return;
-        scheduleNotificationAtTime(context, System.currentTimeMillis() + 30L * 60L * 1000L);
+        // MINING_REMINDER (not STREAK_BONUS): the handler only notifies if the user still
+        // hasn't started a new session 30 min after the old one ended.
+        scheduleNotificationAtTime(context, System.currentTimeMillis() + 30L * 60L * 1000L, MINING_REMINDER);
     }
 
     /**
@@ -66,7 +68,7 @@ public class SmartNotificationScheduler {
         long now = System.currentTimeMillis();
         long delay = streakExpiresAtMillis - now;
         if (delay <= 0) delay = 5L * 60L * 1000L;
-        scheduleNotificationAtTime(context, now + delay);
+        scheduleNotificationAtTime(context, now + delay, STREAK_BONUS);
     }
 
     public static void storeStreakExpiry(Context context, long expiryAtMillis) {
@@ -91,13 +93,13 @@ public class SmartNotificationScheduler {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(key, def);
     }
 
-    private static void scheduleNotificationAtTime(Context context, long triggerAtMillis) {
+    private static void scheduleNotificationAtTime(Context context, long triggerAtMillis, int notificationType) {
         markSentToday(context);
         cancelPrevious(context);
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarmManager == null) return;
         Intent intent = new Intent(context, SmartNotificationReceiver.class);
-        intent.putExtra("notification_type", STREAK_BONUS);
+        intent.putExtra("notification_type", notificationType);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(
                 context, NOTIFICATION_REQUEST_CODE, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

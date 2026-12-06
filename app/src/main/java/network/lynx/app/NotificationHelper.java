@@ -60,6 +60,7 @@ public class NotificationHelper {
     public static final String CHANNEL_SQUAD = "channel_squad";
     public static final String CHANNEL_STREAK = "channel_streak";
     public static final String CHANNEL_NEWS = "channel_news";
+    public static final String CHANNEL_ANNOUNCEMENTS = "lynx_announcements_channel";
 
     // ═══════════ NOTIFICATION IDs ═══════════
     public static final int NOTIF_MINING_COMPLETE = 2001;
@@ -88,6 +89,7 @@ public class NotificationHelper {
     public static final int NOTIF_REFERRAL_JOINED = 2022;
     public static final int NOTIF_REFERRAL_VERIFIED = 2023;
     public static final int NOTIF_BONUS_MILESTONE = 2024; // was 2022, colliding with NOTIF_REFERRAL_JOINED
+    public static final int NOTIF_ANNOUNCEMENTS = 2025;
 
     // ═══════════ ANTI-SPAM ═══════════
     private static final long MIN_INTERVAL_MINING_MS = 30 * 1000L;            // 30 sec debounce
@@ -290,6 +292,19 @@ public class NotificationHelper {
         newsChannel.setLightColor(Color.parseColor("#5856D6"));
         manager.createNotificationChannel(newsChannel);
 
+        // Announcements & Weekly/Monthly Updates - High importance
+        NotificationChannel announcementsChannel = new NotificationChannel(
+                CHANNEL_ANNOUNCEMENTS,
+                context.getString(R.string.notif_channel_announcements),
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        announcementsChannel.setDescription(context.getString(R.string.notif_channel_announcements_desc));
+        announcementsChannel.enableLights(true);
+        announcementsChannel.setLightColor(Color.parseColor("#FF6B00"));
+        announcementsChannel.enableVibration(true);
+        announcementsChannel.setVibrationPattern(new long[]{0, 250, 100, 250});
+        manager.createNotificationChannel(announcementsChannel);
+
         Log.d(TAG, "All notification channels created");
     }
 
@@ -317,7 +332,7 @@ public class NotificationHelper {
                 .setContentTitle("Session Active")
                 .setContentText("Earning at " + formattedRate + " LYX/h. Session ends in 24 hours.")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Your 24-hour session is currently active at " + formattedRate + " LYX/h. We'll alert you the moment your tokens are ready to collect!"))
+                        .bigText("Your 24-hour session is currently active at " + formattedRate + " LYX/h. We'll alert you the moment your tokens are ready to collect"))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -345,14 +360,17 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_MINING_COMPLETE)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("Your session is complete!")
-                .setContentText("You earned " + formattedAmount + " LYX. Tap to claim your rewards!")
+                .setContentTitle("Your session is complete")
+                .setContentText(earnedAmount > 0 ? "About " + formattedAmount + " LYX credited automatically. Start your next session" : "Your LYX was credited automatically. Start your next session")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("You earned " + formattedAmount + " LYX tokens in this session. " +
-                                "Start a new session now to keep your streak alive!"))
+                        .bigText(earnedAmount > 0
+                                ? "Your 24-hour session finished: about " + formattedAmount + " LYX was credited automatically. Start a new session now to keep your streak alive."
+                                : "Your 24-hour session finished and your LYX was credited automatically. Start a new session now to keep your streak alive."))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
+                .addAction(R.drawable.ic_stat_lynx, "Start next session",
+                        StartSessionReceiver.pendingIntent(context, NOTIF_MINING_COMPLETE))
                 .setColor(Color.parseColor("#00E676"))
                 .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
                 .setVibrate(new long[]{0, 300, 100, 300});
@@ -366,10 +384,13 @@ public class NotificationHelper {
                 createInAppNotification(
                         user.getUid(),
                         "mining_complete",
-                        "Session Complete!",
-                        "Your 24-hour session has completed! Tap to claim your " + formattedAmount + " LYX.",
-                        "earn",
-                        "Claim Coins"
+                        "Session complete",
+                        earnedAmount > 0
+                                ? "Your 24-hour session finished: about " + formattedAmount
+                                        + " LYX is credited automatically. Start your next session now."
+                                : "Your 24-hour session finished and your LYX is credited automatically. Start your next session now.",
+                        "open_mining",
+                        "Start next session"
                 );
             }
         } catch (Exception ignored) {}
@@ -397,7 +418,7 @@ public class NotificationHelper {
                 .setContentTitle(title)
                 .setContentText("+" + formattedAmount + " LYX earned from " + source + "!")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Congratulations! You earned +" + formattedAmount + " LYX from " + source + ". Stay active daily to maximize your bonus multiplier!"))
+                        .bigText("Congratulations. You earned +" + formattedAmount + " LYX from " + source + ". Stay active daily to maximize your bonus multiplier"))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -424,11 +445,11 @@ public class NotificationHelper {
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String message = (pingMessage != null && !pingMessage.isEmpty())
-                ? pingMessage : "A squad teammate pinged you to resume mining!";
+                ? pingMessage : "A squad teammate pinged you to resume mining";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_REFERRAL)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("Squad Session Alert!")
+                .setContentTitle("Squad Session Alert")
                 .setContentText(message)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(message))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -457,11 +478,11 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_BOOST_EXPIRING)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle(boostName + " expiring soon!")
-                .setContentText("Your boost ends in " + minutesRemaining + " min. Watch an ad to extend it!")
+                .setContentTitle(boostName + " expiring soon")
+                .setContentText("Your boost ends in " + minutesRemaining + " min. Watch an ad to extend it")
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .bigText("Your " + boostName + " is expiring in " + minutesRemaining +
-                                " minutes! Watch a quick ad to extend your boost and keep earning at maximum speed."))
+                                " minutes. Watch a quick ad to extend your boost and keep earning at maximum speed."))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -485,16 +506,16 @@ public class NotificationHelper {
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String streakText = currentStreak > 0
-                ? "You have a " + currentStreak + " day streak! Don't let it break."
-                : "Start mining today to begin building your streak!";
+                ? "You have a " + currentStreak + " day streak. Don't let it break."
+                : "Start mining today to begin building your streak";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DAILY_REMINDER)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("Your daily session awaits!")
+                .setContentTitle("Your daily session awaits")
                 .setContentText(streakText)
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .bigText(streakText + " Active pioneers earn up to 2x more with streak bonuses. " +
-                                "Tap to start your session now!"))
+                                "Tap to start your session now"))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -519,12 +540,12 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_APP_UPDATE)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("📦 New Update Available: v" + newVersion)
-                .setContentText(changelog != null ? changelog : "New features and improvements!")
+                .setContentTitle("Update available: v" + newVersion)
+                .setContentText(changelog != null ? changelog : "New features and improvements")
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .bigText(changelog != null ? changelog :
                                 "A new version of Lynx Network is available with exciting features and improvements. " +
-                                        "Update now for the best experience!"))
+                                        "Update now for the best experience"))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -549,11 +570,11 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_TURBO_HOUR)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("TURBO HOUR is LIVE!")
-                .setContentText("3x session speed for the next 60 minutes. Activate now!")
+                .setContentTitle("TURBO HOUR is LIVE")
+                .setContentText("3x session speed for the next 60 minutes. Activate now")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Turbo Hour has started! Get 3x session speed for the next 60 minutes. " +
-                                "Watch a quick ad to activate your turbo boost and maximize earnings!"))
+                        .bigText("Turbo Hour has started. Get 3x session speed for the next 60 minutes. " +
+                                "Watch a quick ad to activate your turbo boost and maximize earnings"))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -581,7 +602,7 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_OFFERWALL)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("Earn " + formattedReward + " LYX!")
+                .setContentTitle("Earn " + formattedReward + " LYX")
                 .setContentText(taskTitle)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
@@ -606,8 +627,8 @@ public class NotificationHelper {
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         String text = inactiveCount > 1
-                ? inactiveCount + " of your referrals are inactive. Remind them to mine!"
-                : referralName + " hasn't mined today. Send them a reminder!";
+                ? inactiveCount + " of your referrals are inactive. Remind them to mine"
+                : referralName + " hasn't mined today. Send them a reminder";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_REFERRAL)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
@@ -636,7 +657,7 @@ public class NotificationHelper {
         PendingIntent pi = PendingIntent.getActivity(context, NOTIF_REFERRAL_JOINED,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String text = inviteeUsername + " joined your Lynx Squad! Invite more friends before the next rate halving.";
+        String text = inviteeUsername + " joined your Lynx Squad. Invite more friends before the next rate halving.";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_REFERRAL)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
@@ -660,7 +681,7 @@ public class NotificationHelper {
         PendingIntent pi = PendingIntent.getActivity(context, NOTIF_REFERRAL_VERIFIED,
                 intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String text = inviteeUsername + " is now Verified — your +5% Squad Boost is locked in!";
+        String text = inviteeUsername + " is now Verified — your +5% Squad Boost is locked in";
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_REFERRAL)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
@@ -690,12 +711,12 @@ public class NotificationHelper {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_DAILY_REMINDER)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
-                .setContentTitle("Session Lock Warning!")
-                .setContentText("Your session will be locked in " + hoursUntilLock + "h due to inactivity!")
+                .setContentTitle("Session Lock Warning")
+                .setContentText("Your session will be locked in " + hoursUntilLock + "h due to inactivity")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("You haven't earned in a while! Your account will be locked in " +
+                        .bigText("You haven't earned in a while. Your account will be locked in " +
                                 hoursUntilLock + " hours if you don't start a mining session. " +
-                                "Tap now to keep your account active and your streak alive!"))
+                                "Tap now to keep your account active and your streak alive"))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
@@ -912,13 +933,16 @@ public class NotificationHelper {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_SESSION)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
                 .setContentTitle(context.getString(R.string.notif_session_end_title))
-                .setContentText("You earned " + formattedAmount + " LYX. Tap to claim your rewards!")
+                .setContentText(earnedAmount > 0 ? "About " + formattedAmount + " LYX credited automatically. Start your next session" : "Your LYX was credited automatically. Start your next session")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Your 24-hour mining session has completed! You earned " +
-                                formattedAmount + " LYX tokens. Start a new session now to keep your streak alive!"))
+                        .bigText(earnedAmount > 0
+                                ? "Your 24-hour session finished: about " + formattedAmount + " LYX was credited automatically. Start a new session now to keep your streak alive."
+                                : "Your 24-hour session finished and your LYX was credited automatically. Start a new session now to keep your streak alive."))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pi)
+                .addAction(R.drawable.ic_stat_lynx, "Start next session",
+                        StartSessionReceiver.pendingIntent(context, NOTIF_SESSION_END))
                 .setColor(Color.parseColor("#00D4AA"))
                 .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
                 .setVibrate(new long[]{0, 300, 100, 300});
@@ -944,9 +968,9 @@ public class NotificationHelper {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_STREAK)
                 .setSmallIcon(R.drawable.ic_stat_lynx)
                 .setContentTitle(context.getString(R.string.notif_streak_rescue_title))
-                .setContentText("You have a " + currentStreak + " day streak. Start mining now!")
+                .setContentText("You have a " + currentStreak + " day streak. Start mining now")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Your " + currentStreak + "-day streak is about to break! " +
+                        .bigText("Your " + currentStreak + "-day streak is about to break " +
                                 "Start a mining session now to keep it alive and keep earning bonuses."))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
@@ -1007,7 +1031,7 @@ public class NotificationHelper {
                 .setContentTitle(context.getString(R.string.notif_season_rollover_title))
                 .setContentText("Season " + newSeason + " has begun. Your legacy balance is preserved.")
                 .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Season " + newSeason + " has begun! Your legacy balance is preserved " +
+                        .bigText("Season " + newSeason + " has begun. Your legacy balance is preserved " +
                                 "and will never be reset. Start mining in the new season to earn rewards."))
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setAutoCancel(true)
@@ -1169,6 +1193,51 @@ public class NotificationHelper {
                 .setColor(Color.parseColor("#5856D6"));
 
         safeSend(NOTIF_BONUS_MILESTONE, builder, "bonus_milestone");
+    }
+
+    /**
+     * High-importance announcement or weekly/monthly squad highlight notification.
+     * Routes directly to AnnouncementsActivity or SquadLeaderboardActivity based on target.
+     */
+    public void showAnnouncementNotification(String title, String body, String target, int notifId) {
+        if (!isSwitchEnabled(context, CHANNEL_NEWS)) return;
+
+        Intent intent;
+        if ("squad_leaderboard".equalsIgnoreCase(target)) {
+            intent = new Intent(context, SquadLeaderboardActivity.class);
+        } else if ("announcements".equalsIgnoreCase(target)) {
+            intent = new Intent(context, AnnouncementsActivity.class);
+        } else {
+            intent = new Intent(context, MainActivity.class);
+        }
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (target != null && !target.trim().isEmpty()) {
+            intent.putExtra("target", target.trim());
+        }
+        intent.putExtra("notifType", "announcement");
+
+        int resolvedId = notifId > 0 ? notifId : NOTIF_ANNOUNCEMENTS;
+        PendingIntent pi = PendingIntent.getActivity(context, resolvedId,
+                intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String safeTitle = (title != null && !title.trim().isEmpty())
+                ? title.trim() : "Lynx Network Announcement";
+        String safeBody = (body != null && !body.trim().isEmpty())
+                ? body.trim() : "Tap to view the latest Season 2 update";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ANNOUNCEMENTS)
+                .setSmallIcon(R.drawable.ic_stat_lynx)
+                .setContentTitle(safeTitle)
+                .setContentText(safeBody)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .setColor(Color.parseColor("#FF6B00"))
+                .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+                .setVibrate(new long[]{0, 250, 100, 250});
+
+        safeSend(resolvedId, builder, "announcement_" + resolvedId);
     }
 }
 

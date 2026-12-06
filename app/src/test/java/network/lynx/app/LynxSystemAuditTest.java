@@ -215,8 +215,10 @@ public class LynxSystemAuditTest {
     }
 
     @Test
-    public void miningEngine_maxSessionEarning_is500() {
-        assertEquals(500.0, MiningEngine.MAX_SESSION_EARNING, 0.001);
+    public void miningEngine_maxSessionEarning_is500BasePlus250Bonus() {
+        assertEquals(500.0, SessionEarningsCalculator.BASE_SESSION_LYX, 0.001);
+        assertEquals(250.0, SessionEarningsCalculator.SESSION_BONUS_CAP, 0.001);
+        assertEquals(750.0, MiningEngine.MAX_SESSION_EARNING, 0.001);
     }
 
     @Test

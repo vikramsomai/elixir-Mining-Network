@@ -43,9 +43,9 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:src="@drawable/ic_verified"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:background="@drawable/bg_notif_icon_swiss"
-                android:padding="10dp"
+                android:padding="8dp"
                 android:contentDescription="Squad"/>
 
             <LinearLayout
@@ -58,10 +58,9 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Squad Boost"
+                    android:text="Squad boost"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_headline"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -95,17 +94,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Squad Boost"
+                    android:text="Squad boost"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.1"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
@@ -113,9 +111,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="+0%"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="@dimen/text_display"
-                    android:textStyle="bold"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_headline"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -125,7 +122,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_xs"
-                android:text="Active Today: 0 / 10 (+0% max)"
+                android:text="Active today: 0 / 10 (+0% max)"
                 android:textColor="@color/textTertiary"
                 android:textSize="@dimen/text_caption"
                 android:fontFamily="sans-serif-medium"
@@ -152,16 +149,16 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Active Teammates"
+                        android:text="Active teammates"
                         android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <View
                         android:layout_width="0dp"
                         android:layout_height="@dimen/divider_height"
                         android:layout_weight="1"
+                        android:layout_marginHorizontal="@dimen/spacing_sm"
                         android:background="@color/borderColor"/>
 
                     <TextView
@@ -171,7 +168,6 @@
                         android:text="0 Active"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
@@ -208,7 +204,6 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <TextView
@@ -217,18 +212,17 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:lineSpacingExtra="1dp"/>
 
                 <TextView
                     android:id="@+id/btnRemoteAmbassadorSprintWatch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Watch ›"
-                    android:textColor="@color/colorPrimary"
+                    android:layout_marginTop="8dp"
+                    android:text="Watch"
+                    android:textColor="@color/textSecondary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:visibility="gone"/>
             </LinearLayout>
@@ -255,27 +249,25 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Weekly Squad Sprint"
+                    android:text="Weekly squad sprint"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.1" />
+                    android:fontFamily="sans-serif-medium" />
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
-                    android:background="@color/borderColor" />
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
+                    android:background="@color/borderColor"/>
 
                 <TextView
                     android:id="@+id/weeklySprintPercent"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0%"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="@dimen/text_display"
-                    android:textStyle="bold"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_headline"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum" />
             </LinearLayout>
@@ -284,7 +276,7 @@
                 android:id="@+id/weeklySprintBar"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
+                android:layout_height="8dp"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:max="100"
                 android:progress="0"
@@ -298,7 +290,8 @@
                 android:text="0 / 5 active teammates this week"
                 android:textColor="@color/textTertiary"
                 android:textSize="@dimen/text_caption"
-                android:fontFamily="sans-serif-medium" />
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
         <!-- ============================================================ -->
@@ -322,17 +315,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Trust Circle"
+                    android:text="Trust circle"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.1"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
@@ -340,9 +332,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="+0%"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="@dimen/text_display"
-                    android:textStyle="bold"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_headline"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -352,10 +343,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_xs"
-                android:text="0 / 5 verified • unlocks at 3 active days"
+                android:text="0 / 5 verified • counts after 3 active days"
                 android:textColor="@color/textTertiary"
                 android:textSize="@dimen/text_caption"
-                android:fontFamily="sans-serif-medium"/>
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"/>
 
             <TextView
                 android:id="@+id/trustCircleCount"
@@ -365,7 +357,6 @@
                 android:text="0 Active"
                 android:textColor="@color/textPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"/>
         </LinearLayout>
@@ -393,37 +384,35 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:src="@drawable/ic_star_filled"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Ambassador"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/spacing_sm"
-                    android:text="Creator Stats"
+                    android:text="Creator stats"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.1"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
                     android:id="@+id/ambassadorBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="LYNX AMBASSADOR"
-                    android:textColor="@color/colorPrimary"
+                    android:text="Lynx ambassador"
+                    android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:background="@drawable/bg_pill_amber_soft"
-                    android:paddingHorizontal="6dp"
+                    android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"/>
             </LinearLayout>
 
@@ -442,16 +431,16 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Installs Referred"
+                        android:text="Total installs referred"
                         android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <View
                         android:layout_width="0dp"
                         android:layout_height="@dimen/divider_height"
                         android:layout_weight="1"
+                        android:layout_marginHorizontal="@dimen/spacing_sm"
                         android:background="@color/borderColor"/>
 
                     <TextView
@@ -461,7 +450,6 @@
                         android:text="0"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
@@ -476,16 +464,16 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Verified Active Referrals (3+ days)"
+                        android:text="Verified active referrals (3+ days)"
                         android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <View
                         android:layout_width="0dp"
                         android:layout_height="@dimen/divider_height"
                         android:layout_weight="1"
+                        android:layout_marginHorizontal="@dimen/spacing_sm"
                         android:background="@color/borderColor"/>
 
                     <TextView
@@ -495,7 +483,6 @@
                         android:text="0"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
@@ -510,16 +497,16 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Active Today"
+                        android:text="Active today"
                         android:textColor="@color/textSecondary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <View
                         android:layout_width="0dp"
                         android:layout_height="@dimen/divider_height"
                         android:layout_weight="1"
+                        android:layout_marginHorizontal="@dimen/spacing_sm"
                         android:background="@color/borderColor"/>
 
                     <TextView
@@ -529,7 +516,6 @@
                         android:text="0"
                         android:textColor="@color/textPrimary"
                         android:textSize="@dimen/text_body_small"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
@@ -556,17 +542,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="YOUR REFERRAL CODE"
+                    android:text="Your referral code"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_overline"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.1"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <ImageView
@@ -574,9 +559,9 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:src="@drawable/ic_copy"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:background="@drawable/chip_swiss_inactive"
-                    android:padding="7dp"
+                    android:padding="8dp"
                     android:contentDescription="Copy Referral Code"/>
             </LinearLayout>
 
@@ -591,13 +576,12 @@
                 android:text="LYNX-ABCD"
                 android:textColor="@color/colorPrimary"
                 android:textSize="@dimen/text_headline"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
-                android:letterSpacing="0.08"
                 android:singleLine="true"/>
 
             <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                 android:id="@+id/inviteButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
@@ -605,26 +589,44 @@
                 android:backgroundTint="@color/colorPrimary"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Share Invite Link"
-                android:textColor="#FFFFFF"
+                android:text="Share invite link"
+                android:textColor="@color/white"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:textAllCaps="false"
                 android:fontFamily="sans-serif-medium"
                 app:cornerRadius="0dp"
                 app:elevation="0dp"/>
 
             <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                 android:id="@+id/shareRateCardButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Share Invite Card"
+                android:text="Share invite card"
+                android:textColor="@color/textPrimary"
+                android:textSize="@dimen/text_body_small"
+                android:textAllCaps="false"
+                android:fontFamily="sans-serif-medium"
+                app:cornerRadius="0dp"
+                app:elevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/borderColor"
+                app:backgroundTint="@android:color/transparent"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:letterSpacing="0"
+                android:id="@+id/btnSquadLeaderboardWinners"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Squad Leaderboard &amp; Winners  •  LIVE"
                 android:textColor="@color/colorPrimary"
                 android:textSize="@dimen/text_body_small"
-                android:textStyle="bold"
                 android:textAllCaps="false"
                 android:fontFamily="sans-serif-medium"
                 app:cornerRadius="0dp"
@@ -638,7 +640,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_sm"
                 android:gravity="center_horizontal"
-                android:text="Invite a friend with your code. You earn +5% Active Squad Boost for each active verified teammate."
+                android:text="Invite a friend with your code. You earn +5% squad boost for each active verified teammate."
                 android:textColor="@color/textTertiary"
                 android:textSize="@dimen/text_caption"
                 android:fontFamily="sans-serif-medium"/>
@@ -667,13 +669,13 @@
                     android:text="Active"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
@@ -683,7 +685,6 @@
                     android:text="0"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -720,13 +721,13 @@
                     android:text="Inactive"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
@@ -736,7 +737,6 @@
                     android:text="0"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
@@ -770,16 +770,16 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pending Verification"
+                    android:text="Pending verification"
                     android:textColor="@color/textPrimary"
                     android:textSize="@dimen/text_body_small"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
                     android:layout_height="@dimen/divider_height"
                     android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
                     android:background="@color/borderColor"/>
 
                 <TextView
@@ -789,7 +789,6 @@
                     android:text="0"
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_caption"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>

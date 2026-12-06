@@ -8,7 +8,6 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/backgroundColor"
-    android:fitsSystemWindows="true"
     tools:context=".SeasonLeaderboardActivity">
 
     <!-- Top AppBar / Header -->
@@ -31,8 +30,8 @@
             android:focusable="true">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/baseline_arrow_back_ios_new_24"
                 app:tint="@color/textPrimary"
@@ -44,52 +43,56 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Season 2 Pioneers"
+                android:text="Season 2 pioneers"
                 android:textColor="@color/textPrimary"
                 android:textSize="20sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="-0.01"/>
+                android:maxLines="1"
+                android:ellipsize="end"/>
 
+            <!-- "Top 20" already lives in the pill; repeating it here made the subtitle wrap on 360dp screens -->
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Top 50 Active Mining Pioneers"
+                android:text="Active in the last 7 days"
                 android:textColor="@color/textSecondary"
-                android:textSize="12sp"/>
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"/>
         </LinearLayout>
 
-        <!-- TOP 50 Pill Badge -->
+        <!-- Top 20 Pill Badge -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_coral_soft"
             android:gravity="center_vertical"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp">
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp">
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:src="@drawable/ic_trophy"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Trophy"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="TOP 50"
-                android:textColor="@color/colorPrimary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.04"/>
+                android:layout_marginStart="4dp"
+                android:text="Top 20"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"/>
         </LinearLayout>
     </LinearLayout>
 
@@ -111,8 +114,8 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp">
 
             <TextView
                 android:id="@+id/txtMyRankNumber"
@@ -121,7 +124,7 @@
                 android:text="You: #—"
                 android:textColor="@color/colorPrimary"
                 android:textSize="14sp"
-                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="You: #14"/>
 
@@ -131,10 +134,11 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
                 android:text="@you"
                 android:textColor="@color/textPrimary"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:ellipsize="end"/>
 
@@ -144,8 +148,8 @@
                 android:layout_height="wrap_content"
                 android:text="0.00 LYX"
                 android:textColor="@color/textPrimary"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="142.50 LYX"/>
         </LinearLayout>
@@ -185,9 +189,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="No pioneers found for Season 2 yet."
+                android:text="No pioneers in Season 2 yet"
                 android:textColor="@color/textSecondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone"/>
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

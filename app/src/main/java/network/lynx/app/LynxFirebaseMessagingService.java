@@ -66,10 +66,19 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
         }
 
         String type = data.get("type");
+        String target = data.get("target");
         String notificationId = data.get("notificationId");
 
+        if (type == null && target != null && !target.trim().isEmpty()) {
+            type = "announcement";
+        }
+
         if (type == null) {
-            Log.w(TAG, "FCM message missing 'type' field");
+            if (remoteMessage.getNotification() != null) {
+                handleNotificationPayload(remoteMessage.getNotification());
+                return;
+            }
+            Log.w(TAG, "FCM message missing 'type' and 'target' field");
             return;
         }
 
@@ -88,10 +97,14 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
         NotificationHelper helper = NotificationHelper.getInstance(getApplicationContext());
 
         // Phase 2: unified frequency cap + dedupe across all notification senders.
-        // Exempt critical user-triggered session completion alerts from the 2/day cap
-        // (they are already deduplicated per session by notificationId above).
+        // Exempt critical user-triggered session completion alerts and broadcast announcements.
+        boolean isBroadcastAnnouncement = "announcement".equalsIgnoreCase(type)
+                || "announcements".equalsIgnoreCase(type)
+                || "squad_leaderboard".equalsIgnoreCase(type)
+                || (target != null && !target.trim().isEmpty());
         String gateId = notificationId != null ? notificationId : type;
         if (!"mining_complete".equals(type)
+                && !isBroadcastAnnouncement
                 && !NotificationOrchestrator.getInstance(getApplicationContext()).tryNotify(gateId)) {
             Log.d(TAG, "Notification suppressed by orchestrator: " + gateId);
             return;
@@ -143,7 +156,15 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
                 break;
 
             case "network_news":
-                handleNetworkNews(data, helper);
+                handleNetworkNews(data, helper, remoteMessage.getNotification());
+                break;
+
+            case "announcement":
+            case "announcements":
+            case "squad_leaderboard":
+            case "weekly_reward":
+            case "monthly_reward":
+                handleAnnouncementTarget(data, helper, remoteMessage.getNotification());
                 break;
 
             case "season_rollover":
@@ -208,7 +229,7 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
     }
 
     private void handleOfferwallTask(Map<String, String> data, NotificationHelper helper) {
-        String taskTitle = data.getOrDefault("taskTitle", "New earning opportunity!");
+        String taskTitle = data.getOrDefault("taskTitle", "New earning opportunity");
         double reward = parseDouble(data.get("rewardAmount"), 10);
         helper.showOfferwallTask(taskTitle, reward);
     }
@@ -225,6 +246,11 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
     }
 
     private void handleCustomMessage(Map<String, String> data, NotificationHelper helper) {
+        String target = data.get("target");
+        if ("announcements".equalsIgnoreCase(target) || "squad_leaderboard".equalsIgnoreCase(target)) {
+            handleAnnouncementTarget(data, helper, null);
+            return;
+        }
         // For admin-sent custom messages
         String title = data.getOrDefault("title", "Lynx Network");
         String body = data.getOrDefault("body", "");
@@ -272,16 +298,48 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
     }
 
     private void handleSquadPing(Map<String, String> data, NotificationHelper helper) {
-        String pingMessage = data.getOrDefault("message", "A squad teammate pinged you to resume mining!");
+        String pingMessage = data.getOrDefault("message", "A squad teammate pinged you to resume mining");
         helper.showSquadPingReceived(pingMessage);
         Log.d(TAG, "Squad ping notification: " + pingMessage);
     }
 
-    private void handleNetworkNews(Map<String, String> data, NotificationHelper helper) {
-        String title = data.getOrDefault("title", "Lynx Network News");
-        String body = data.getOrDefault("body", "");
-        helper.showNetworkNews(title, body);
+    private void handleNetworkNews(Map<String, String> data, NotificationHelper helper,
+                                   RemoteMessage.Notification fallbackNotification) {
+        String target = data.get("target");
+        if ("announcements".equalsIgnoreCase(target) || "squad_leaderboard".equalsIgnoreCase(target)) {
+            handleAnnouncementTarget(data, helper, fallbackNotification);
+            return;
+        }
+        String title = data.get("title");
+        if (title == null && fallbackNotification != null) title = fallbackNotification.getTitle();
+        if (title == null) title = "Lynx Network News";
+        String body = data.get("body");
+        if (body == null && fallbackNotification != null) body = fallbackNotification.getBody();
+        helper.showNetworkNews(title, body != null ? body : "");
         Log.d(TAG, "Network news notification: " + title);
+    }
+
+    private void handleAnnouncementTarget(Map<String, String> data, NotificationHelper helper,
+                                          RemoteMessage.Notification fallbackNotification) {
+        String title = data.get("title");
+        if ((title == null || title.trim().isEmpty()) && fallbackNotification != null) {
+            title = fallbackNotification.getTitle();
+        }
+        String body = data.get("body");
+        if ((body == null || body.trim().isEmpty()) && fallbackNotification != null) {
+            body = fallbackNotification.getBody();
+        }
+        String target = data.get("target");
+        if (target == null || target.trim().isEmpty()) {
+            String type = data.get("type");
+            target = "squad_leaderboard".equalsIgnoreCase(type) ? "squad_leaderboard" : "announcements";
+        }
+        String notifIdStr = data.get("notificationId");
+        int notifId = notifIdStr != null && !notifIdStr.isEmpty()
+                ? (NotificationHelper.NOTIF_ANNOUNCEMENTS + Math.abs(notifIdStr.hashCode() % 500))
+                : NotificationHelper.NOTIF_ANNOUNCEMENTS;
+        helper.showAnnouncementNotification(title, body, target, notifId);
+        Log.d(TAG, "Announcement notification routed: target=" + target);
     }
 
     private void handleSeasonRollover(Map<String, String> data, NotificationHelper helper) {

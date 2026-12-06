@@ -46,6 +46,8 @@ import java.util.Set;
  */
 public class SeasonLeaderboardActivity extends AppCompatActivity {
     private static final String TAG = "SeasonLeaderboard";
+    private static final int ACTIVE_FETCH_BUFFER = 60;
+    private static final int MAX_VISIBLE = 20;
 
     private SwipeRefreshLayout swipeRefresh;
     private RecyclerView recyclerView;
@@ -153,15 +155,23 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
         }
         detachQueryListener();
 
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-        // Primary query: seasonLyx
-        currentQuery = usersRef.orderByChild("seasonLyx").limitToLast(50);
+        // Leaderboards read the public mirror (name, avatar, scores only) - never /users.
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        // Query a 60-user buffer by seasonLyx so after 7-day active filtering, a full Top 20 renders.
+        currentQuery = usersRef.orderByChild("seasonLyx").limitToLast(ACTIVE_FETCH_BUFFER);
         currentListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (isFinishing() || isDestroyed()) return;
 
-                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
+                // orderByChild() still returns users that LACK the child (sorted first, by key),
+                // so limitToLast(50) is non-empty whenever /users has any rows even if nobody has
+                // seasonLyx - which made the fallback unreachable and listed 50 arbitrary users.
+                boolean anySeasonLyx = false;
+                for (DataSnapshot c : snapshot.getChildren()) {
+                    if (c.child("seasonLyx").getValue() instanceof Number) { anySeasonLyx = true; break; }
+                }
+                if (!anySeasonLyx) {
                     // Fallback query to seasonCoins if seasonLyx was not yet migrated/populated
                     loadFallbackSeasonCoins();
                     return;
@@ -182,8 +192,9 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
 
     private void loadFallbackSeasonCoins() {
         detachQueryListener();
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(50);
+        // Leaderboards read the public mirror (name, avatar, scores only) - never /users.
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(ACTIVE_FETCH_BUFFER);
         currentListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
@@ -194,7 +205,9 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 Log.e(TAG, "Failed to load fallback season leaderboard: " + error.getMessage());
+                if (isFinishing() || isDestroyed()) return;
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
                     swipeRefresh.setRefreshing(false);
                     if (items.isEmpty() && emptyState != null) {
@@ -207,23 +220,16 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
     }
 
     private void processSnapshot(@NonNull DataSnapshot snapshot) {
-        List<DataSnapshot> rawList = new ArrayList<>();
-        for (DataSnapshot child : snapshot.getChildren()) {
-            rawList.add(child);
-        }
-        // Reverse so highest is #1
-        Collections.reverse(rawList);
-
-        List<SeasonLeaderboardAdapter.PioneerItem> newItems = new ArrayList<>();
+        long nowMs = System.currentTimeMillis();
+        boolean enforce7DayFilter = LeaderBoardActivity.hasAnyLastActive(snapshot);
+        List<SeasonLeaderboardAdapter.PioneerItem> candidates = new ArrayList<>();
         Set<String> seenUids = new HashSet<>();
-        int rank = 1;
-        int myRank = -1;
-        double mySeasonLyx = 0.0;
 
-        for (DataSnapshot u : rawList) {
+        for (DataSnapshot u : snapshot.getChildren()) {
             String uid = u.getKey();
             if (uid == null || seenUids.contains(uid)) continue;
             seenUids.add(uid);
+            if (enforce7DayFilter && !LeaderBoardActivity.isActiveLast7Days(u, currentUid, nowMs)) continue;
 
             String username = u.child("username").getValue(String.class);
             if (username == null || username.trim().isEmpty()) {
@@ -237,27 +243,44 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
             double coins = 0.0;
             Object raw = u.child("seasonLyx").getValue();
             if (raw == null) raw = u.child("seasonCoins").getValue();
-            if (raw instanceof Number) coins = ((Number) raw).doubleValue();
-
-            if (currentUid != null && currentUid.equals(uid)) {
-                myRank = rank;
-                mySeasonLyx = coins;
+            if (raw instanceof Number) {
+                coins = ((Number) raw).doubleValue();
+            } else if (raw != null) {
+                try { coins = Double.parseDouble(raw.toString()); } catch (Exception ignored) {}
             }
+            if (coins <= 0) continue;
 
-            newItems.add(new SeasonLeaderboardAdapter.PioneerItem(
+            candidates.add(new SeasonLeaderboardAdapter.PioneerItem(
                     uid,
-                    rank,
+                    0,
                     username,
                     coins,
                     Boolean.TRUE.equals(verified)
             ));
-            rank++;
+        }
+
+        Collections.sort(candidates, (a, b) -> Double.compare(b.seasonLyx, a.seasonLyx));
+        int limit = Math.min(MAX_VISIBLE, candidates.size());
+
+        List<SeasonLeaderboardAdapter.PioneerItem> newItems = new ArrayList<>(limit);
+        int myRank = -1;
+        double mySeasonLyx = 0.0;
+        for (int i = 0; i < limit; i++) {
+            SeasonLeaderboardAdapter.PioneerItem c = candidates.get(i);
+            int rank = i + 1;
+            if (currentUid != null && currentUid.equals(c.uid)) {
+                myRank = rank;
+                mySeasonLyx = c.seasonLyx;
+            }
+            newItems.add(new SeasonLeaderboardAdapter.PioneerItem(
+                    c.uid, rank, c.username, c.seasonLyx, c.isVerified));
         }
 
         final int finalMyRank = myRank;
         final double finalMyCoins = mySeasonLyx;
 
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
             progressBar.setVisibility(View.GONE);
             swipeRefresh.setRefreshing(false);
 
@@ -276,7 +299,7 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
                 if (finalMyRank > 0) {
                     txtMyRankNumber.setText("You: #" + finalMyRank);
                 } else {
-                    txtMyRankNumber.setText("You: #50+");
+                    txtMyRankNumber.setText("You: #20+");
                 }
             }
             if (txtMySeasonCoins != null && finalMyCoins > 0) {

@@ -15,7 +15,6 @@
         android:fontFeatureSettings="tnum"
         android:textColor="@color/textPrimary"
         android:textSize="@dimen/text_body"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"/>
 
     <TextView
@@ -28,7 +27,6 @@
         android:maxLines="1"
         android:textColor="@color/textPrimary"
         android:textSize="@dimen/text_body"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"/>
 
     <TextView

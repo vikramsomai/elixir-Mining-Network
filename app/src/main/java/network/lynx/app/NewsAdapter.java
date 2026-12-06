@@ -88,7 +88,7 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.NewsViewHolder
                 newsImage.setVisibility(View.VISIBLE);
             }
 
-            newsCategory.setText(item.getCategory().toUpperCase());
+            newsCategory.setText(sentenceCase(item.getCategory()));
             applyCategoryStyle(newsCategory, item.getCategory());
 
             if (newsReadTime != null) {
@@ -115,7 +115,7 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.NewsViewHolder
 
         private void applyCategoryStyle(TextView badge, String category) {
             int color;
-            switch (category.toUpperCase()) {
+            switch (category.toUpperCase(java.util.Locale.ROOT)) {
                 case "ANNOUNCEMENT":
                     color = Color.parseColor("#FF5B22"); // Coral
                     break;
@@ -143,5 +143,12 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.NewsViewHolder
             badge.setBackground(gd);
             badge.setTextColor(Color.WHITE);
         }
+    }
+
+    /** "MAJOR UPDATE" / "major update" -> "Major update" (no shouting category badges). */
+    static String sentenceCase(String s) {
+        if (s == null || s.trim().isEmpty()) return "";
+        String t = s.trim().toLowerCase(java.util.Locale.US);
+        return Character.toUpperCase(t.charAt(0)) + t.substring(1);
     }
 }

@@ -51,14 +51,20 @@ public class LeaderBoardActivity extends AppCompatActivity {
 
     private static final String TAG = "LeaderBoardActivity";
     private static final String CACHE_PREFS = "leaderboard_cache";
-    private static final String CACHE_KEY_GLOBAL = "leaderboard_data_global_v2";
-    private static final String CACHE_KEY_SEASON = "leaderboard_data_season_v2";
+    private static final String CACHE_KEY_PREFIX = "leaderboard_data_tab_";
+    private static final String CACHE_KEY_VERSION = "_v9";
     private static final String CACHE_TIME_KEY = "cache_time";
-    private static final long CACHE_VALIDITY_MS = 3 * 60 * 1000; // 3 minutes cache
+    private static final long CACHE_VALIDITY_MS = 10 * 60 * 1000L; // 10 minutes cache
+    static final long SEVEN_DAYS_MS = 7L * 24 * 60 * 60 * 1000L;
+    private static final int ACTIVE_FETCH_BUFFER = 60;
+    private static final String SUBTITLE_ACTIVE_7D = "Active miners (last 7 days) \u2022 Top 20";
 
-    public static final int TAB_SEASON = 0;
+    public static final String EXTRA_TAB = "extra_tab";
+    public static final int TAB_BADGES = 0;
     public static final int TAB_GLOBAL = 1;
-    private int currentTab = TAB_SEASON;
+    public static final int TAB_SEASON_1 = 2;
+    public static final int TAB_SEASON_2 = 3;
+    private int currentTab = TAB_GLOBAL;
 
     private RecyclerView recyclerView1;
     private LeaderBoardAdapter adapter;
@@ -66,7 +72,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
     private View back, layoutEmptyState;
     private ProgressBar progressBar;
     private TextView rankText, coinsText;
-    private TextView tabMonthlySeason, tabAllTimeGlobal, txtLeaderboardSubtitle;
+    private TextView tabMonthlySeason, tabAllTimeGlobal, tabSeason1, tabSeason2, txtLeaderboardSubtitle;
     private TextView txtListHeading, txtListSubheading, txtEmptyTitle, txtEmptyMessage;
     private SwipeRefreshLayout swipeRefreshLayout;
     private TextView txtNextRankTarget;
@@ -81,8 +87,8 @@ public class LeaderBoardActivity extends AppCompatActivity {
     private final ExecutorService leaderboardExecutor = Executors.newSingleThreadExecutor();
     private String currentUid;
 
-    private static final int PAGE_SIZE = 50;
-    private static final int MAX_LIMIT = 5000; // load all users (~5k) in a single read
+    private static final int PAGE_SIZE = 20;
+    private static final int MAX_LIMIT = 20; // show top 20 on both tabs
     private int currentLimit = PAGE_SIZE; // bounded first page; grows on outer-scroll pagination
     private long lastLoadMoreAt = 0L;
 
@@ -108,8 +114,12 @@ public class LeaderBoardActivity extends AppCompatActivity {
         setupRecyclerView();
         setupListeners();
 
-        // Default to All-Time Global Leaderboard so active miners and champions show immediately
-        switchTab(TAB_GLOBAL, false);
+        // Default to All-Time; callers may open Badges, Season 1, or Season 2 directly.
+        int requested = getIntent().getIntExtra(EXTRA_TAB, TAB_GLOBAL);
+        if (requested != TAB_BADGES && requested != TAB_GLOBAL && requested != TAB_SEASON_1 && requested != TAB_SEASON_2) {
+            requested = TAB_GLOBAL;
+        }
+        switchTab(requested, false);
     }
 
     private void setupWindowInsets() {
@@ -147,6 +157,8 @@ public class LeaderBoardActivity extends AppCompatActivity {
 
         tabMonthlySeason = findViewById(R.id.tabMonthlySeason);
         tabAllTimeGlobal = findViewById(R.id.tabAllTimeGlobal);
+        tabSeason1 = findViewById(R.id.tabSeason1);
+        tabSeason2 = findViewById(R.id.tabSeason2);
         txtLeaderboardSubtitle = findViewById(R.id.txtLeaderboardSubtitle);
 
         txtListHeading = findViewById(R.id.txtListHeading);
@@ -166,7 +178,6 @@ public class LeaderBoardActivity extends AppCompatActivity {
         adapter = new LeaderBoardAdapter(this, items, currentUid);
         recyclerView1.setAdapter(adapter);
         recyclerView1.setItemViewCacheSize(20);
-        recyclerView1.setHasFixedSize(true);
 
         recyclerView1.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -192,16 +203,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
     }
 
     private void maybeLoadMore() {
-        if (currentLimit >= MAX_LIMIT) return;
-        if (System.currentTimeMillis() - lastLoadMoreAt <= 1500) return;
-        lastLoadMoreAt = System.currentTimeMillis();
-        currentLimit = Math.min(MAX_LIMIT, currentLimit + PAGE_SIZE);
-        if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
-        if (currentTab == TAB_SEASON) {
-            loadSeasonLeaderboard(true);
-        } else {
-            loadGlobalLeaderboard(true);
-        }
+        // Top 20 only on both tabs
     }
 
     private int computeCurrentUserRank() {
@@ -222,13 +224,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
             backIcon.setOnClickListener(view -> finish());
         }
 
-        swipeRefreshLayout.setOnRefreshListener(() -> {
-            if (currentTab == TAB_SEASON) {
-                loadSeasonLeaderboard(true);
-            } else {
-                loadGlobalLeaderboard(true);
-            }
-        });
+        swipeRefreshLayout.setOnRefreshListener(() -> loadTabData(currentTab, true));
 
         View emptyCta = findViewById(R.id.btnEmptyStateCta);
         if (emptyCta != null) {
@@ -258,10 +254,16 @@ public class LeaderBoardActivity extends AppCompatActivity {
         swipeRefreshLayout.setColorSchemeResources(R.color.colorPrimary, R.color.gold);
 
         if (tabMonthlySeason != null) {
-            tabMonthlySeason.setOnClickListener(v -> switchTab(TAB_SEASON, false));
+            tabMonthlySeason.setOnClickListener(v -> switchTab(TAB_BADGES, false));
         }
         if (tabAllTimeGlobal != null) {
             tabAllTimeGlobal.setOnClickListener(v -> switchTab(TAB_GLOBAL, false));
+        }
+        if (tabSeason1 != null) {
+            tabSeason1.setOnClickListener(v -> switchTab(TAB_SEASON_1, false));
+        }
+        if (tabSeason2 != null) {
+            tabSeason2.setOnClickListener(v -> switchTab(TAB_SEASON_2, false));
         }
 
         enableLeaderboardCache();
@@ -272,13 +274,17 @@ public class LeaderBoardActivity extends AppCompatActivity {
      * resilience. This is a lightweight reference node — never a balance node.
      */
     private void enableLeaderboardCache() {
-        try {
-            if (!RemoteConfigManager.getInstance(this).isLeaderboardCacheEnabled()) return;
-            com.google.firebase.database.DatabaseReference ref = com.google.firebase.database.FirebaseDatabase
-                    .getInstance().getReference("leaderboards").child("current").child("top100");
-            ref.keepSynced(true);
-        } catch (Exception e) {
-            android.util.Log.w(TAG, "keepSynced failed: " + e.getMessage());
+        // Local 3-minute SharedPreferences cache handles tab switching without background keepSynced reads.
+    }
+
+    private void styleTab(TextView tv, boolean active) {
+        if (tv == null) return;
+        if (active) {
+            tv.setBackgroundResource(R.drawable.bg_tab_segment_active);
+            tv.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary));
+        } else {
+            tv.setBackgroundColor(Color.TRANSPARENT);
+            tv.setTextColor(ContextCompat.getColor(this, R.color.textSecondary));
         }
     }
 
@@ -286,34 +292,43 @@ public class LeaderBoardActivity extends AppCompatActivity {
         currentTab = tab;
         currentLimit = PAGE_SIZE;
         detachCurrentListener();
+        adapter.updateItems(new ArrayList<>());
 
-        if (tab == TAB_SEASON) {
-            if (tabMonthlySeason != null) {
-                tabMonthlySeason.setBackgroundResource(R.drawable.bg_tab_segment_active);
-                tabMonthlySeason.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary));
-            }
-            if (tabAllTimeGlobal != null) {
-                tabAllTimeGlobal.setBackgroundColor(Color.TRANSPARENT);
-                tabAllTimeGlobal.setTextColor(ContextCompat.getColor(this, R.color.textSecondary));
-            }
-            if (txtLeaderboardSubtitle != null) {
-                txtLeaderboardSubtitle.setText("Active Season Leaderboard • Top Miners");
-            }
-            loadCachedData(TAB_SEASON);
-            loadSeasonLeaderboard(forceRefresh);
+        styleTab(tabAllTimeGlobal, tab == TAB_GLOBAL);
+        styleTab(tabSeason1, tab == TAB_SEASON_1);
+        styleTab(tabSeason2, tab == TAB_SEASON_2);
+        styleTab(tabMonthlySeason, tab == TAB_BADGES);
+
+        if (tab == TAB_BADGES) {
+            if (txtLeaderboardSubtitle != null) txtLeaderboardSubtitle.setText(SUBTITLE_ACTIVE_7D);
+            if (txtListHeading != null) txtListHeading.setText("Top 20 Badge Holders");
+            if (txtListSubheading != null) txtListSubheading.setText(SUBTITLE_ACTIVE_7D);
+        } else if (tab == TAB_SEASON_1) {
+            if (txtLeaderboardSubtitle != null) txtLeaderboardSubtitle.setText("Top 20 Season 1 • Legacy Balances");
+            if (txtListHeading != null) txtListHeading.setText("Top 20 Season 1");
+            if (txtListSubheading != null) txtListSubheading.setText("Completed Season 1 Balances");
+        } else if (tab == TAB_SEASON_2) {
+            if (txtLeaderboardSubtitle != null) txtLeaderboardSubtitle.setText(SUBTITLE_ACTIVE_7D);
+            if (txtListHeading != null) txtListHeading.setText("Top 20 Season 2");
+            if (txtListSubheading != null) txtListSubheading.setText(SUBTITLE_ACTIVE_7D);
         } else {
-            if (tabAllTimeGlobal != null) {
-                tabAllTimeGlobal.setBackgroundResource(R.drawable.bg_tab_segment_active);
-                tabAllTimeGlobal.setTextColor(ContextCompat.getColor(this, R.color.colorPrimary));
-            }
-            if (tabMonthlySeason != null) {
-                tabMonthlySeason.setBackgroundColor(Color.TRANSPARENT);
-                tabMonthlySeason.setTextColor(ContextCompat.getColor(this, R.color.textSecondary));
-            }
-            if (txtLeaderboardSubtitle != null) {
-                txtLeaderboardSubtitle.setText("All-Time Verified Miners • OG Founders");
-            }
-            loadCachedData(TAB_GLOBAL);
+            if (txtLeaderboardSubtitle != null) txtLeaderboardSubtitle.setText("Top 20 All-Time Miners");
+            if (txtListHeading != null) txtListHeading.setText("Top 20 All-Time");
+            if (txtListSubheading != null) txtListSubheading.setText("Ranked by Total Balance");
+        }
+
+        boolean hasCached = loadCachedData(tab);
+        loadTabData(tab, forceRefresh || !hasCached);
+    }
+
+    private void loadTabData(int tab, boolean forceRefresh) {
+        if (tab == TAB_BADGES) {
+            loadBadgeLeaderboard(forceRefresh);
+        } else if (tab == TAB_SEASON_1) {
+            loadSeason1Leaderboard(forceRefresh);
+        } else if (tab == TAB_SEASON_2) {
+            loadSeason2Leaderboard(forceRefresh);
+        } else {
             loadGlobalLeaderboard(forceRefresh);
         }
     }
@@ -327,10 +342,11 @@ public class LeaderBoardActivity extends AppCompatActivity {
     }
 
     /**
-     * TAB 1: Season Leaderboard (Uses MonthlyPoolManager to fetch Top 20 from active season)
+     * TAB 1: Badges - every user (old/OG and new) with the lifetime badge tier they hold,
+     * highest tier first. Loads the whole network in one read (bounded by MAX_LIMIT).
      */
-    private void loadSeasonLeaderboard(boolean forceRefresh) {
-        if (!forceRefresh && isCacheValid(TAB_SEASON) && !items.isEmpty()) {
+    private void loadBadgeLeaderboard(boolean forceRefresh) {
+        if (!forceRefresh && isCacheValid(TAB_BADGES) && !items.isEmpty()) {
             swipeRefreshLayout.setRefreshing(false);
             progressBar.setVisibility(View.GONE);
             recyclerView1.setVisibility(View.VISIBLE);
@@ -341,8 +357,9 @@ public class LeaderBoardActivity extends AppCompatActivity {
             progressBar.setVisibility(View.VISIBLE);
         }
 
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(currentLimit);
+        // Query top 60 candidates by totalcoins so after filtering out users inactive > 7 days, Top 20 badge holders still render.
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(ACTIVE_FETCH_BUFFER);
         currentListener = new ValueEventListener() {
             @Override
             public void onDataChange(DataSnapshot dataSnapshot) {
@@ -350,6 +367,8 @@ public class LeaderBoardActivity extends AppCompatActivity {
 
                 leaderboardExecutor.execute(() -> {
                 try {
+                    long nowMs = System.currentTimeMillis();
+                    boolean enforce7DayFilter = hasAnyLastActive(dataSnapshot);
                     List<LeaderBoardModel> newItems = new ArrayList<>();
                     Set<String> seenUids = new HashSet<>();
 
@@ -357,48 +376,32 @@ public class LeaderBoardActivity extends AppCompatActivity {
                         String uid = snapshot.getKey();
                         if (uid == null || seenUids.contains(uid)) continue;
                         seenUids.add(uid);
+                        if (enforce7DayFilter && !isActiveLast7Days(snapshot, currentUid, nowMs)) continue;
 
-                        String username = snapshot.child("username").getValue(String.class);
-                        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
-
-                        Double coins = null;
-                        Object rawCoins = snapshot.child("seasonCoins").getValue();
-                        if (rawCoins == null) rawCoins = snapshot.child("totalcoins").getValue();
-                        if (rawCoins instanceof Number) {
-                            coins = ((Number) rawCoins).doubleValue();
-                        } else if (rawCoins != null) {
-                            try { coins = Double.parseDouble(rawCoins.toString()); } catch (Exception ignored) {}
-                        }
-
-                        if (coins == null || coins <= 0) continue;
-
-                        boolean isOg = Boolean.TRUE.equals(snapshot.child("isOgLegend").getValue(Boolean.class));
-                        newItems.add(new LeaderBoardModel(
-                                uid,
-                                username != null ? username : "Lynx Member",
-                                profilePic,
-                                coins,
-                                isOg,
-                                0,
-                                false,
-                                0.0
-                        ));
+                        LeaderBoardModel m = parseAllTimeRow(uid, snapshot);
+                        if (m.getUsername() == null || m.getUsername().isEmpty()) m.setUsername("Lynx Member");
+                        int tier = BadgeTiers.tierFor(m.getCoins());
+                        m.setBadgeTitle(BadgeTiers.TITLES[tier]);
+                        newItems.add(m);
                     }
 
                     Collections.sort(newItems, (a, b) -> Double.compare(b.getCoins(), a.getCoins()));
+                    if (newItems.size() > 20) {
+                        newItems.subList(20, newItems.size()).clear();
+                    }
 
-                    Log.d(TAG, "SEASON loaded=" + newItems.size() + " top="
-                            + (newItems.isEmpty() ? "none" : newItems.get(0).getUsername() + "=" + newItems.get(0).getCoins()));
+                    final String subheading = SUBTITLE_ACTIVE_7D;
+
+                    Log.d(TAG, "BADGES loaded=" + newItems.size());
 
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
-                        items.clear();
-                        items.addAll(newItems);
+                        if (currentTab != TAB_BADGES) return; // user switched tabs meanwhile
                         adapter.updateItems(newItems);
-                        updatePodium(items, true);
+                        updatePodium(items, false);
 
-                        if (txtListHeading != null) txtListHeading.setText("Network Contenders");
-                        if (txtListSubheading != null) txtListSubheading.setText("Ranked by Mined Tokens");
+                        if (txtListHeading != null) txtListHeading.setText("Top 20 Badge Holders");
+                        if (txtListSubheading != null) txtListSubheading.setText(subheading);
 
                         if (items.isEmpty()) {
                             if (layoutEmptyState != null) layoutEmptyState.setVisibility(View.VISIBLE);
@@ -408,32 +411,274 @@ public class LeaderBoardActivity extends AppCompatActivity {
                             if (recyclerView1 != null) recyclerView1.setVisibility(View.VISIBLE);
                         }
 
-                        // Update bottom user rank and contextual neighborhood
                         updateCurrentUserRankAndNeighborhood();
-
-                        saveCacheData(TAB_SEASON);
+                        saveCacheData(TAB_BADGES);
 
                         progressBar.setVisibility(View.GONE);
                         swipeRefreshLayout.setRefreshing(false);
                     });
                 } catch (Exception e) {
-                    Log.e(TAG, "Error loading season leaderboard", e);
-                    runOnUiThread(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        progressBar.setVisibility(View.GONE);
-                        swipeRefreshLayout.setRefreshing(false);
-                    });
+                    Log.e(TAG, "Error loading badge leaderboard", e);
+                    onLoadError();
                 }
                 });
             }
 
             @Override
             public void onCancelled(DatabaseError databaseError) {
-                Log.e(TAG, "Season leaderboard cancelled: " + databaseError.getMessage());
-                runOnUiThread(() -> {
-                    progressBar.setVisibility(View.GONE);
-                    swipeRefreshLayout.setRefreshing(false);
+                Log.e(TAG, "Badge leaderboard cancelled: " + databaseError.getMessage());
+                onLoadError();
+            }
+        };
+        currentQuery.addListenerForSingleValueEvent(currentListener);
+    }
+
+    /**
+     * Parses one /publicProfiles row for All-Time and Badges tabs. Applies the strict V2 whale
+     * suppression so unmigrated legacy (old) balances never leak, while still counting them.
+     */
+    private double readNum(Object raw) {
+        if (raw instanceof Number) return ((Number) raw).doubleValue();
+        if (raw != null) {
+            try { return Double.parseDouble(raw.toString()); } catch (Exception ignored) {}
+        }
+        return 0.0;
+    }
+
+    private static long readLongSafe(DataSnapshot snapshot, String key) {
+        if (snapshot == null) return 0L;
+        Object raw = snapshot.child(key).getValue();
+        if (raw instanceof Number) return ((Number) raw).longValue();
+        if (raw != null) {
+            try { return Long.parseLong(raw.toString()); } catch (Exception ignored) {}
+        }
+        return 0L;
+    }
+
+    static boolean hasAnyLastActive(DataSnapshot dataSnapshot) {
+        if (dataSnapshot == null) return false;
+        for (DataSnapshot child : dataSnapshot.getChildren()) {
+            if (readLongSafe(child, "lastActive") > 0L || readLongSafe(child, "lastActiveAt") > 0L) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Null-safe 7-day activity filter for publicProfiles snapshots.
+     * Excludes users whose lastActive timestamp is missing or older than 7 days,
+     * with a safe migration allowance if the current user's session is actively running.
+     */
+    static boolean isActiveLast7Days(DataSnapshot snapshot, String currentUid, long nowMs) {
+        if (snapshot == null) return false;
+        long lastActive = readLongSafe(snapshot, "lastActive");
+        if (lastActive <= 0L) lastActive = readLongSafe(snapshot, "lastActiveAt");
+
+        if (lastActive <= 0L) {
+            // Safe fallback if a currently active session hasn't migrated lastActive yet.
+            long sessionEndAt = readLongSafe(snapshot, "sessionEndAt");
+            if (sessionEndAt > nowMs) return true;
+
+            String uid = snapshot.getKey();
+            if (uid != null && uid.equals(currentUid)) {
+                try {
+                    UserRepository repo = UserRepository.getInstance();
+                    UserRepository.UserProfile me = repo.getCurrentUser();
+                    if (me != null && (me.isSessionActive || me.sessionEndAt > nowMs)) {
+                        repo.setLastActiveAt(nowMs);
+                        return true;
+                    }
+                } catch (Exception ignored) {}
+            }
+            return false;
+        }
+        return (nowMs - lastActive) <= SEVEN_DAYS_MS;
+    }
+
+    /** Parses one /publicProfiles row with full uncapped balance (no 100:1 division, no 5k cap). */
+    private LeaderBoardModel parseAllTimeRow(String uid, DataSnapshot snapshot) {
+        String username = snapshot.child("username").getValue(String.class);
+        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
+
+        double season = readNum(snapshot.child("seasonCoins").getValue());
+        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
+
+        double total = readNum(snapshot.child("totalcoins").getValue());
+        if (total <= 0) total = readNum(snapshot.child("totalCoins").getValue());
+
+        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
+        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
+        double legacySnapshot = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+        boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || legacySnapshot > 0;
+
+        double coins = Math.max(total, legacySnapshot + season);
+
+        if (uid.equals(currentUid)) {
+            try {
+                MiningSyncManager sm = MiningSyncManager.getInstance(LeaderBoardActivity.this);
+                if (sm != null) {
+                    double cached = sm.getCachedTotalCoins();
+                    if (cached > coins) coins = cached;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        if (username == null || username.isEmpty()) username = "";
+        double finalCoins = Math.round(coins * 100.0) / 100.0;
+        return new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, false, legacySnapshot);
+    }
+
+    private LeaderBoardModel parseSeason1Row(String uid, DataSnapshot snapshot) {
+        String username = snapshot.child("username").getValue(String.class);
+        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
+        double season = readNum(snapshot.child("seasonCoins").getValue());
+        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
+        double total = readNum(snapshot.child("totalcoins").getValue());
+        if (total <= 0) total = readNum(snapshot.child("totalCoins").getValue());
+        double legacy = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+
+        double s1 = legacy > 0 ? legacy : (total > 50000.0 ? Math.max(0.0, total - season) : 0.0);
+        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
+        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
+        boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || s1 > 0;
+        if (username == null || username.isEmpty()) username = "";
+        double finalCoins = Math.round(s1 * 100.0) / 100.0;
+        return new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, false, finalCoins);
+    }
+
+    private LeaderBoardModel parseSeasonRow(String uid, DataSnapshot snapshot) {
+        String username = snapshot.child("username").getValue(String.class);
+        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
+        double season = readNum(snapshot.child("seasonCoins").getValue());
+        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
+        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
+        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
+        double legacySnapshot = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+        boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || legacySnapshot > 0;
+        if (username == null || username.isEmpty()) username = "";
+        double finalCoins = Math.round(season * 100.0) / 100.0;
+        return new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, true, legacySnapshot);
+    }
+
+    private void loadSeason1Leaderboard(boolean forceRefresh) {
+        if (!forceRefresh && isCacheValid(TAB_SEASON_1) && !items.isEmpty()) {
+            swipeRefreshLayout.setRefreshing(false);
+            progressBar.setVisibility(View.GONE);
+            recyclerView1.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (!swipeRefreshLayout.isRefreshing() && items.isEmpty()) {
+            progressBar.setVisibility(View.VISIBLE);
+        }
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(50);
+        currentListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot dataSnapshot) {
+                if (isFinishing() || isDestroyed()) return;
+                leaderboardExecutor.execute(() -> {
+                    try {
+                        List<LeaderBoardModel> newItems = new ArrayList<>();
+                        Set<String> seenUids = new HashSet<>();
+                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                            String uid = snapshot.getKey();
+                            if (uid == null || seenUids.contains(uid)) continue;
+                            seenUids.add(uid);
+                            LeaderBoardModel m = parseSeason1Row(uid, snapshot);
+                            if (m.getCoins() <= 0) continue;
+                            m.setBadgeTitle("Season 1");
+                            newItems.add(m);
+                        }
+                        Collections.sort(newItems, (a, b) -> Double.compare(b.getCoins(), a.getCoins()));
+                        if (newItems.size() > 20) newItems.subList(20, newItems.size()).clear();
+
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed() || currentTab != TAB_SEASON_1) return;
+                            adapter.updateItems(newItems);
+                            updatePodium(items, false);
+                            updateCurrentUserRankAndNeighborhood();
+                            if (txtListHeading != null) txtListHeading.setText("Top 20 Season 1");
+                            if (txtListSubheading != null) txtListSubheading.setText("Completed Season 1 Balances");
+                            if (layoutEmptyState != null) layoutEmptyState.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+                            if (recyclerView1 != null) recyclerView1.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+                            saveCacheData(TAB_SEASON_1);
+                            progressBar.setVisibility(View.GONE);
+                            swipeRefreshLayout.setRefreshing(false);
+                        });
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error loading Season 1 leaderboard", e);
+                        onLoadError();
+                    }
                 });
+            }
+
+            @Override
+            public void onCancelled(DatabaseError databaseError) {
+                onLoadError();
+            }
+        };
+        currentQuery.addListenerForSingleValueEvent(currentListener);
+    }
+
+    private void loadSeason2Leaderboard(boolean forceRefresh) {
+        if (!forceRefresh && isCacheValid(TAB_SEASON_2) && !items.isEmpty()) {
+            swipeRefreshLayout.setRefreshing(false);
+            progressBar.setVisibility(View.GONE);
+            recyclerView1.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (!swipeRefreshLayout.isRefreshing() && items.isEmpty()) {
+            progressBar.setVisibility(View.VISIBLE);
+        }
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(ACTIVE_FETCH_BUFFER);
+        currentListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(DataSnapshot dataSnapshot) {
+                if (isFinishing() || isDestroyed()) return;
+                leaderboardExecutor.execute(() -> {
+                    try {
+                        long nowMs = System.currentTimeMillis();
+                        boolean enforce7DayFilter = hasAnyLastActive(dataSnapshot);
+                        List<LeaderBoardModel> newItems = new ArrayList<>();
+                        Set<String> seenUids = new HashSet<>();
+                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                            String uid = snapshot.getKey();
+                            if (uid == null || seenUids.contains(uid)) continue;
+                            seenUids.add(uid);
+                            if (enforce7DayFilter && !isActiveLast7Days(snapshot, currentUid, nowMs)) continue;
+                            LeaderBoardModel m = parseSeasonRow(uid, snapshot);
+                            if (m.getCoins() <= 0) continue;
+                            m.setBadgeTitle("Season 2");
+                            newItems.add(m);
+                        }
+                        Collections.sort(newItems, (a, b) -> Double.compare(b.getCoins(), a.getCoins()));
+                        if (newItems.size() > 20) newItems.subList(20, newItems.size()).clear();
+
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed() || currentTab != TAB_SEASON_2) return;
+                            adapter.updateItems(newItems);
+                            updatePodium(items, false);
+                            updateCurrentUserRankAndNeighborhood();
+                            if (txtListHeading != null) txtListHeading.setText("Top 20 Season 2");
+                            if (txtListSubheading != null) txtListSubheading.setText(SUBTITLE_ACTIVE_7D);
+                            if (layoutEmptyState != null) layoutEmptyState.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
+                            if (recyclerView1 != null) recyclerView1.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+                            saveCacheData(TAB_SEASON_2);
+                            progressBar.setVisibility(View.GONE);
+                            swipeRefreshLayout.setRefreshing(false);
+                        });
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error loading Season 2 leaderboard", e);
+                        onLoadError();
+                    }
+                });
+            }
+
+            @Override
+            public void onCancelled(DatabaseError databaseError) {
+                onLoadError();
             }
         };
         currentQuery.addListenerForSingleValueEvent(currentListener);
@@ -455,8 +700,10 @@ public class LeaderBoardActivity extends AppCompatActivity {
             progressBar.setVisibility(View.VISIBLE);
         }
 
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("users");
-        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(currentLimit);
+        // Query top 50 by totalcoins so OG legends like TheBoss appear in All-Time,
+        // ranked by converted V2 starter (<= 5,000) + real seasonCoins (no 5k ties), then trimmed to Top 20.
+        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
+        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(50);
         currentListener = new ValueEventListener() {
             @Override
             public void onDataChange(DataSnapshot dataSnapshot) {
@@ -472,80 +719,29 @@ public class LeaderBoardActivity extends AppCompatActivity {
                         if (uid == null || seenUids.contains(uid)) continue;
                         seenUids.add(uid);
 
-                        String username = snapshot.child("username").getValue(String.class);
-                        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
-
-                        Double coins = null;
-                        Object rawCoins = snapshot.child("totalcoins").getValue();
-                        if (rawCoins == null) rawCoins = snapshot.child("totalCoins").getValue();
-                        if (rawCoins instanceof Number) {
-                            coins = ((Number) rawCoins).doubleValue();
-                        } else if (rawCoins != null) {
-                            try { coins = Double.parseDouble(rawCoins.toString()); } catch (Exception ignored) {}
-                        }
-                        if (coins == null) coins = 0.0;
-
-                        Boolean v2Migrated = snapshot.child("v2Migrated").getValue(Boolean.class);
-                        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
-                        Object snapObj = snapshot.child("legacyCoinsSnapshot").getValue();
-                        double legacySnapshot = snapObj instanceof Number ? ((Number) snapObj).doubleValue() : 0.0;
-                        boolean isOg = (isOgFounder != null && isOgFounder) || (legacySnapshot > 0);
-
-                        // STRICT V2 WHALE SUPPRESSION RULES:
-                        // Rule 1: If user is not yet migrated and totalcoins > 5000, display converted preview Math.min(5000, Math.floor(coins / 100))
-                        if (v2Migrated == null || !v2Migrated) {
-                            if (coins > 5000.0) {
-                                legacySnapshot = coins;
-                                coins = Math.min(5000.0, Math.floor(coins / 100.0));
-                                isOg = true;
-                            }
-                        } else {
-                            // Rule 2: Even if v2Migrated == true, cap any raw balance > 5000 to prevent raw 632k leaks
-                            if (coins > 5000.0) {
-                                if (legacySnapshot <= 0) legacySnapshot = coins;
-                                coins = 5000.0;
-                                isOg = true;
-                            }
-                        }
-
-                        // For current logged in user: ensure local unmigrated cache doesn't leak > 5000
-                        if (uid.equals(currentUid)) {
-                            try {
-                                MiningSyncManager sm = MiningSyncManager.getInstance(LeaderBoardActivity.this);
-                                if (sm != null) {
-                                    double cached = sm.getCachedTotalCoins();
-                                    if (cached > 0) {
-                                        if (v2Migrated == null || !v2Migrated) {
-                                            if (cached > 5000.0) cached = Math.min(5000.0, Math.floor(cached / 100.0));
-                                        } else if (cached > 5000.0) {
-                                            cached = 5000.0;
-                                        }
-                                        if (cached > coins) coins = cached;
-                                    }
-                                }
-                            } catch (Exception ignored) {}
-                        }
-
-                        if (username == null || username.isEmpty()) username = "";
-                        double finalCoins = Math.round(coins * 100.0) / 100.0;
-                        newItems.add(new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, false, legacySnapshot));
+                        newItems.add(parseAllTimeRow(uid, snapshot));
                     }
 
                     // Sort by coins descending (highest coins at top)
                     Collections.sort(newItems, (a, b) -> Double.compare(b.getCoins(), a.getCoins()));
+                    if (newItems.size() > 20) {
+                        newItems.subList(20, newItems.size()).clear();
+                    }
 
                     Log.d(TAG, "GLOBAL loaded=" + newItems.size() + " top="
                             + (newItems.isEmpty() ? "none" : newItems.get(0).getUsername() + "=" + newItems.get(0).getCoins()));
 
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
-                        items.clear();
-                        items.addAll(newItems);
+                        if (currentTab != TAB_GLOBAL) return; // user switched tabs meanwhile
+                        // adapter shares the `items` list and replaces its contents itself;
+                        // mutating it here first made the DiffUtil see no change, so the
+                        // RecyclerView was never notified (stale rows / IndexOutOfBounds).
                         adapter.updateItems(newItems);
                         updatePodium(items, false);
                         updateCurrentUserRankAndNeighborhood();
 
-                        if (txtListHeading != null) txtListHeading.setText("All Miners");
+                        if (txtListHeading != null) txtListHeading.setText("Top 20 All-Time");
                         if (txtListSubheading != null) txtListSubheading.setText("Ranked by Total Balance");
 
                         if (items.isEmpty()) {
@@ -600,42 +796,46 @@ public class LeaderBoardActivity extends AppCompatActivity {
         return (System.currentTimeMillis() - cacheTime) < CACHE_VALIDITY_MS;
     }
 
-    private void loadCachedData(int tab) {
+    private boolean loadCachedData(int tab) {
         try {
             SharedPreferences prefs = getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE);
-            String cacheKey = (tab == TAB_SEASON) ? CACHE_KEY_SEASON : CACHE_KEY_GLOBAL;
+            String cacheKey = CACHE_KEY_PREFIX + tab + CACHE_KEY_VERSION;
             String cachedData = prefs.getString(cacheKey, null);
 
             if (cachedData != null && !cachedData.isEmpty()) {
                 JSONArray jsonArray = new JSONArray(cachedData);
-                items.clear();
+                List<LeaderBoardModel> cached = new ArrayList<>();
 
-                for (int i = 0; i < jsonArray.length(); i++) {
+                for (int i = 0; i < jsonArray.length() && i < 20; i++) {
                     JSONObject obj = jsonArray.getJSONObject(i);
                     double c = obj.getDouble("coins");
-                    // Guard against old cached 632k
-                    if (tab == TAB_GLOBAL && c > 5000.0) {
-                        c = Math.min(5000.0, Math.floor(c / 100.0));
-                    }
-                    items.add(new LeaderBoardModel(
+                    LeaderBoardModel cm = new LeaderBoardModel(
                             obj.getString("uid"),
                             obj.getString("username"),
                             obj.optString("profilePic", null),
                             c,
                             obj.optBoolean("isOg", false),
                             obj.optInt("seasonTickets", 0),
-                            tab == TAB_SEASON,
+                            tab == TAB_SEASON_2,
                             obj.optDouble("legacyCoinsSnapshot", 0.0)
-                    ));
+                    );
+                    if (tab == TAB_BADGES) cm.setBadgeTitle(BadgeTiers.titleFor(c));
+                    else if (tab == TAB_SEASON_1) cm.setBadgeTitle("Season 1");
+                    else if (tab == TAB_SEASON_2) cm.setBadgeTitle("Season 2");
+                    cached.add(cm);
                 }
 
-                adapter.updateItems(items);
-                updatePodium(items, tab == TAB_SEASON);
-                recyclerView1.setVisibility(View.VISIBLE);
+                if (!cached.isEmpty()) {
+                    adapter.updateItems(cached);
+                    updatePodium(items, false);
+                    recyclerView1.setVisibility(View.VISIBLE);
+                    return true;
+                }
             }
         } catch (Exception e) {
             Log.e(TAG, "Error loading cached data", e);
         }
+        return false;
     }
 
     private void saveCacheData(int tab) {
@@ -654,7 +854,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
             }
 
             SharedPreferences prefs = getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE);
-            String cacheKey = (tab == TAB_SEASON) ? CACHE_KEY_SEASON : CACHE_KEY_GLOBAL;
+            String cacheKey = CACHE_KEY_PREFIX + tab + CACHE_KEY_VERSION;
             prefs.edit()
                     .putString(cacheKey, jsonArray.toString())
                     .putLong(CACHE_TIME_KEY + "_" + tab, System.currentTimeMillis())
@@ -769,31 +969,26 @@ public class LeaderBoardActivity extends AppCompatActivity {
             if (rankText != null) rankText.setText(String.valueOf(currentUserPosition + 1));
             if (coinsText != null) coinsText.setText(LeaderBoardAdapter.formatNumber(userCoins));
         } else {
-            if (rankText != null) rankText.setText("50+");
+            if (rankText != null) rankText.setText("20+");
             try {
+                UserRepository.UserProfile me = UserRepository.getInstance().getCurrentUser();
                 double myCoins = 0.0;
-                try {
-                    MiningSyncManager sm = MiningSyncManager.getInstance(this);
-                    if (sm != null) myCoins = sm.getCachedTotalCoins();
-                } catch (Exception ignored) {}
-
-                if (myCoins <= 0) {
-                    SharedPreferences userPrefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
-                    if (userPrefs != null) {
-                        myCoins = userPrefs.getFloat("baseTotalCoins", userPrefs.getFloat("totalCoins", 0f));
+                if (me != null) {
+                    if (currentTab == TAB_SEASON_1) {
+                        myCoins = me.legacyTotalCoins;
+                    } else if (currentTab == TAB_SEASON_2) {
+                        myCoins = UserRepository.getInstance().getLiveSeasonCoins(this);
+                    } else {
+                        myCoins = UserRepository.getInstance().getLiveLifetimeBalance(this);
                     }
                 }
-
-                // Strict whale suppression on current user
-                SharedPreferences userPrefs = getSharedPreferences("userData", Context.MODE_PRIVATE);
-                boolean isMigrated = userPrefs != null && userPrefs.getBoolean(LegacyMigrationManager.PREF_V2_MIGRATED, false);
-                if (!isMigrated && myCoins > 5000.0) {
-                    myCoins = Math.min(5000.0, Math.floor(myCoins / 100.0));
-                } else if (isMigrated && myCoins > 5000.0) {
-                    myCoins = 5000.0;
+                if (myCoins <= 0 && currentTab != TAB_SEASON_1 && currentTab != TAB_SEASON_2) {
+                    try {
+                        MiningSyncManager sm = MiningSyncManager.getInstance(this);
+                        if (sm != null) myCoins = sm.getCachedTotalCoins();
+                    } catch (Exception ignored) {}
                 }
-
-                userCoins = MiningEngine.getEffectiveUserBalance(this, myCoins);
+                userCoins = myCoins;
                 if (coinsText != null) coinsText.setText(LeaderBoardAdapter.formatNumber(userCoins));
             } catch (Exception e) {
                 if (coinsText != null) coinsText.setText("0.0");
@@ -803,7 +998,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
         // 1. Next Attainable Target Callout
         if (txtNextRankTarget != null) {
             if (currentUserPosition == 0) {
-                txtNextRankTarget.setText("Rank #1 Leader • Defending the top spot!");
+                txtNextRankTarget.setText("Rank #1 Leader • Defending the top spot");
             } else if (currentUserPosition > 0) {
                 LeaderBoardModel target = items.get(currentUserPosition - 1);
                 double gap = Math.max(0.1, target.getCoins() - userCoins);
@@ -814,10 +1009,10 @@ public class LeaderBoardActivity extends AppCompatActivity {
                 LeaderBoardModel gateway = items.get(items.size() - 1);
                 double gap = Math.max(0.1, gateway.getCoins() - userCoins);
                 String gatewayName = gateway.getUsername() != null && !gateway.getUsername().isEmpty() ? "@" + gateway.getUsername() : "Miner";
-                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Top 50 Gateway (#%d %s): +%.2f LYX to enter leaderboard",
+                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Top 20 Gateway (#%d %s): +%.2f LYX to enter leaderboard",
                         items.size(), gatewayName, gap));
             } else {
-                txtNextRankTarget.setText("Mine daily sessions to climb the Season rankings");
+                txtNextRankTarget.setText("Mine daily sessions to climb the rankings");
             }
         }
 

@@ -9,10 +9,9 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Pioneer Milestones"
+        android:text="Pioneer milestones"
         android:textColor="@color/textPrimary"
         android:textSize="@dimen/text_title"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"/>
 
     <TextView
@@ -44,6 +43,7 @@
         android:background="@color/borderColor"/>
 
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
         android:id="@+id/btnMilestonesClose"
         android:layout_width="match_parent"
         android:layout_height="@dimen/button_height_sm"
@@ -52,9 +52,8 @@
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:text="Close"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/white"
         android:textSize="@dimen/text_body_small"
-        android:textStyle="bold"
         android:textAllCaps="false"
         android:fontFamily="sans-serif-medium"
         app:cornerRadius="@dimen/corner_radius_md"

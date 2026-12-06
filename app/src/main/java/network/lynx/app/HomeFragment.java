@@ -32,11 +32,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.android.gms.ads.nativead.NativeAd;
 import com.google.android.gms.ads.nativead.NativeAdView;
-import com.makeopinion.cpxresearchlib.CPXResearch;
-import com.makeopinion.cpxresearchlib.CPXResearchListener;
-import com.makeopinion.cpxresearchlib.models.CPXCardConfiguration;
-import com.makeopinion.cpxresearchlib.models.SurveyItem;
-import com.makeopinion.cpxresearchlib.models.TransactionItem;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -124,12 +119,6 @@ public class HomeFragment extends Fragment {
     private View squadBoostProgressRow;
     private TextView squadBoostProgressText;
 
-    // CPX Research inline surveys
-    private FrameLayout cpxSurveyContainer;
-    private TextView cpxSurveyEmpty;
-    private CPXResearchListener cpxListener;
-    private boolean cpxCardsInserted = false;
-
     // Native ad (Home dashboard)
     private View nativeAdHomeContainer;
     private boolean nativeAdHomeLoaded = false;
@@ -208,7 +197,27 @@ public class HomeFragment extends Fragment {
     private TextView homeProfileHandle;
     private View homeNotificationButton;
     private View homeActionMenuButton;
-    private View homeNotificationBadge;
+    private TextView homeNotificationBadge;
+
+    // Live announcement banner (/announcements/banner) + first-run spotlight tour
+    private View cardAnnouncementBanner;
+    private com.google.firebase.database.DatabaseReference announcementBannerRef;
+    private com.google.firebase.database.ValueEventListener announcementBannerListener;
+    private SpotlightTourView spotlightTour;
+    private int tutorialAttempts = 0;
+    private long announcementBannerUpdatedAt = 0L;
+    private long latestSquadPublishedAt = 0L;
+    private static final String PREF_TUTORIAL_DONE = "tutorial_v2_completed";
+    private TextView txtSquadWinnersLivePill;
+    private TextView homeNewsNewBadge;
+    private com.google.firebase.database.Query squadWeeklyMetaQuery;
+    private com.google.firebase.database.Query squadMonthlyMetaQuery;
+    private com.google.firebase.database.ValueEventListener squadWeeklyMetaListener;
+    private com.google.firebase.database.ValueEventListener squadMonthlyMetaListener;
+    private com.google.firebase.database.Query homeLeaderboardQuery;
+    private com.google.firebase.database.ValueEventListener homeLeaderboardListener;
+    private com.google.firebase.database.DatabaseReference homeNewsRef;
+    private com.google.firebase.database.ValueEventListener homeNewsListener;
 
     // Daily Boost Milestone (0/5 -> 5/5)
     private View cardBoostMilestone;
@@ -232,10 +241,6 @@ public class HomeFragment extends Fragment {
     private TextView homeMilestoneRate;
     private String lastHomeMilestoneRateText = "";
     private TextView homeBoostCountdown;
-    private TextView homeHalvingLabel;
-    private ProgressBar homeHalvingBar;
-    private TextView homeHalvingSubtitle;
-    private UserRepository.NetworkConfigListener halvingConfigListener;
     private View homeSkeletonOverlay;
     // Home badge pill + next-milestone progress
     private View homeBadgePill;
@@ -285,6 +290,8 @@ public class HomeFragment extends Fragment {
     private static final String PREFS_STARTER_HIDDEN = "starter_hidden";
 
     @Nullable
+    private LiveFeedController liveFeed;
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
@@ -298,13 +305,16 @@ public class HomeFragment extends Fragment {
         updateChecklistUI();
         homeSkeletonOverlay = view.findViewById(R.id.homeSkeletonOverlay);
         if (homeSkeletonOverlay != null) SkeletonLoader.show(homeSkeletonOverlay);
+        if (liveFeed != null) { liveFeed.stop(); }
+        liveFeed = new LiveFeedController(view);
+        liveFeed.start();
+        LiveFeedController.reportCountry(requireContext());
         return view;
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        setupCpxSurveys();
         loadNativeAdHome();
         loadNativeAdSecondary();
     }
@@ -374,77 +384,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onStop() {
-        teardownCpxSurveys();
         super.onStop();
-    }
-
-    private CPXResearch getCpx() {
-        try {
-            if (getActivity() != null && getActivity().getApplication() instanceof LynxApplication) {
-                return ((LynxApplication) getActivity().getApplication()).getCpxResearch();
-            }
-        } catch (Exception ignored) {}
-        return null;
-    }
-
-    private void setupCpxSurveys() {
-        CPXResearch cpx = getCpx();
-        if (cpx == null || cpxSurveyContainer == null) return;
-
-        if (!cpxCardsInserted) {
-            try {
-                CPXCardConfiguration cfg = new CPXCardConfiguration.Builder()
-                        .accentColor(android.graphics.Color.parseColor("#F2542D"))
-                        .promotionAmountColor(android.graphics.Color.parseColor("#F2542D"))
-                        .starColor(android.graphics.Color.parseColor("#F2542D"))
-                        .cardsOnScreen(3)
-                        .maximumSurveys(6)
-                        .cornerRadius(8f)
-                        .build();
-                cpx.insertCPXResearchCardsIntoContainer(requireActivity(), cpxSurveyContainer, cfg);
-                cpxCardsInserted = true;
-            } catch (Exception e) {
-                Log.w(TAG, "CPX card insert failed: " + e.getMessage());
-            }
-        }
-
-        if (cpxListener == null) {
-            cpxListener = new CPXResearchListener() {
-                @Override public void onSurveysUpdated() { updateCpxEmptyState(); }
-                @Override public void onTransactionsUpdated(java.util.List<TransactionItem> unpaid) {}
-                @Override public void onSurveysDidOpen() {}
-                @Override public void onSurveysDidClose() { onCpxClosed(); }
-                @Override public void onSurveyDidOpen() {}
-                @Override public void onSurveyDidClose() { onCpxClosed(); }
-            };
-        }
-        try { cpx.registerListener(cpxListener); } catch (Exception ignored) {}
-        updateCpxEmptyState();
-    }
-
-    private void teardownCpxSurveys() {
-        CPXResearch cpx = getCpx();
-        if (cpx != null && cpxListener != null) {
-            try { cpx.removeListener(cpxListener); } catch (Exception ignored) {}
-        }
-    }
-
-    private void onCpxClosed() {
-        if (isAdded()) {
-            populateBalanceUI();
-            updateCpxEmptyState();
-        }
-    }
-
-    private void updateCpxEmptyState() {
-        CPXResearch cpx = getCpx();
-        boolean empty = (cpx == null) || (cpx.getSurveys() == null) || cpx.getSurveys().isEmpty();
-        if (cpxSurveyEmpty != null) {
-            cpxSurveyEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
-        }
-        if (cpxSurveyContainer != null) {
-            cpxSurveyContainer.setVisibility(empty ? View.GONE : View.VISIBLE);
-        }
     }
 
     @Override
@@ -452,6 +392,8 @@ public class HomeFragment extends Fragment {
         super.onResume();
         // Track last active time for inactivity FOMO engine
         UserRepository.getInstance().setLastActiveAt(System.currentTimeMillis());
+        refreshUnreadBadge();
+        refreshSquadWinnersBadge();
 
         // TIER 1 (Immediate: First-frame rendering in <16ms):
         populateBalanceUI();
@@ -460,6 +402,7 @@ public class HomeFragment extends Fragment {
         updateDailyStreakUI();
         updateWeeklyChallengeUI(WeeklyChallengeManager.getInstance(requireContext()).getCachedStatus());
         updateBoostButtonUI();
+        refreshRewardsHubCard();
         startSessionTimer();
 
         // TIER 2 (Deferred: Post-draw tasks that do not block initial frame draw):
@@ -635,15 +578,14 @@ public class HomeFragment extends Fragment {
         cardNetworkNews = view.findViewById(R.id.cardNetworkNews);
         homeNewsTitle = view.findViewById(R.id.homeNewsTitle);
         homeNewsSummary = view.findViewById(R.id.homeNewsSummary);
+        homeNewsNewBadge = view.findViewById(R.id.homeNewsNewBadge);
+        txtSquadWinnersLivePill = view.findViewById(R.id.txtSquadWinnersLivePill);
         referralJoinHighlightView = view.findViewById(R.id.includeReferralJoinHighlight);
         homeNodeIdPill = view.findViewById(R.id.homeNodeIdPill);
         homeNodeIdText = view.findViewById(R.id.homeNodeIdText);
         homeNodeIdCopyIcon = view.findViewById(R.id.homeNodeIdCopyIcon);
         homeMilestoneRate = view.findViewById(R.id.homeMilestoneRate);
         homeBoostCountdown = view.findViewById(R.id.homeBoostCountdown);
-        homeHalvingLabel = view.findViewById(R.id.homeHalvingLabel);
-        homeHalvingBar = view.findViewById(R.id.homeHalvingBar);
-        homeHalvingSubtitle = view.findViewById(R.id.homeHalvingSubtitle);
         homeBadgePill = view.findViewById(R.id.homeBadgePill);
         homeBadgeIcon = view.findViewById(R.id.homeBadgeIcon);
         homeBadgeTitle = view.findViewById(R.id.homeBadgeTitle);
@@ -730,12 +672,6 @@ public class HomeFragment extends Fragment {
                 claimStreak();
             });
         }
-        if (btnStreakWatchAd2x != null) {
-            btnStreakWatchAd2x.setOnClickListener(v -> {
-                HapticUtil.lightClick(v);
-                claimStreakAdBonus();
-            });
-        }
         checklistStep1 = view.findViewById(R.id.checklistStep1);
         checklistStep2 = view.findViewById(R.id.checklistStep2);
         checklistStep1Icon = view.findViewById(R.id.checklistStep1Icon);
@@ -761,6 +697,14 @@ public class HomeFragment extends Fragment {
         txtStreakClaimedStatus = view.findViewById(R.id.txtStreakClaimedStatus);
         streakLossAversionText = view.findViewById(R.id.streakLossAversionText);
         btnStreakWatchAd2x = view.findViewById(R.id.btnStreakWatchAd2x);
+        // Listener must be attached after the lookup above (it was previously set while the
+        // field was still null, so the "Watch Ad 2x" streak button did nothing).
+        if (btnStreakWatchAd2x != null) {
+            btnStreakWatchAd2x.setOnClickListener(v -> {
+                HapticUtil.lightClick(v);
+                claimStreakAdBonus();
+            });
+        }
 
         // Share My Streak
         shareStreakCard = view.findViewById(R.id.shareStreakCard);
@@ -817,10 +761,6 @@ public class HomeFragment extends Fragment {
         txtWeeklyProgressCount = view.findViewById(R.id.txtWeeklyProgressCount);
         txtWeeklyResetTime = view.findViewById(R.id.txtWeeklyResetTime);
 
-        // CPX Research inline surveys card removed (Surveys now in the Quick Actions card).
-        cpxSurveyContainer = null;
-        cpxSurveyEmpty = null;
-
         // Native ad (Home dashboard)
         nativeAdHomeContainer = view.findViewById(R.id.nativeAdHome);
         nativeAdSecondaryContainer = view.findViewById(R.id.nativeAdHomeSecondary);
@@ -837,7 +777,8 @@ public class HomeFragment extends Fragment {
         if (homeEditProfileIcon != null) {
             homeEditProfileIcon.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
-                startActivity(new android.content.Intent(requireContext(), ProfileEditActivity.class));
+                startActivity(new android.content.Intent(requireContext(), AccountSecurityActivity.class)
+                        .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true));
             });
         }
         if (homeNotificationButton != null) {
@@ -852,13 +793,6 @@ public class HomeFragment extends Fragment {
                 showHomeActionMenu(v);
             });
         }
-        View actionSurveys = view.findViewById(R.id.actionSurveys);
-        if (actionSurveys != null) {
-            actionSurveys.setOnClickListener(v -> {
-                HapticUtil.lightClick(v);
-                startActivity(new android.content.Intent(requireContext(), SurveyActivity.class));
-            });
-        }
         View actionDailyFlip = view.findViewById(R.id.actionDailyFlip);
         if (actionDailyFlip != null) {
             actionDailyFlip.setOnClickListener(v -> {
@@ -866,6 +800,43 @@ public class HomeFragment extends Fragment {
                 DailyFlipBottomSheet.show(getParentFragmentManager());
             });
         }
+        View cardRewardsHub = view.findViewById(R.id.cardRewardsHub);
+        if (cardRewardsHub != null) {
+            cardRewardsHub.setOnClickListener(v -> {
+                HapticUtil.lightClick(v);
+                startActivity(new android.content.Intent(requireContext(), RewardsHubActivity.class));
+            });
+        }
+        cardAnnouncementBanner = view.findViewById(R.id.cardAnnouncementBanner);
+        if (cardAnnouncementBanner != null) {
+            cardAnnouncementBanner.setOnClickListener(v -> openAnnouncements());
+        }
+        View cardSquadWinners = view.findViewById(R.id.cardSquadWinners);
+        if (cardSquadWinners != null) {
+            cardSquadWinners.setOnClickListener(v -> {
+                if (!isAdded()) return;
+                startActivity(new android.content.Intent(requireContext(), SquadLeaderboardActivity.class));
+            });
+        }
+        attachAnnouncementBanner();
+        attachSquadWinnersNewBadge();
+        // Called from onCreateView (getView() is still null), so post on the given root.
+        view.postDelayed(this::maybeStartTutorial, 1500L);
+
+        View btnLbAll = view.findViewById(R.id.btnHomeLeaderboardAll);
+        if (btnLbAll != null) {
+            btnLbAll.setOnClickListener(v -> openLeaderboard(LeaderBoardActivity.TAB_GLOBAL));
+        }
+        View btnLbBadges = view.findViewById(R.id.btnHomeLeaderboardBadges);
+        if (btnLbBadges != null) {
+            btnLbBadges.setOnClickListener(v -> openLeaderboard(LeaderBoardActivity.TAB_BADGES));
+        }
+        View cardLb = view.findViewById(R.id.cardHomeLeaderboard);
+        if (cardLb != null) {
+            cardLb.setOnClickListener(v -> openLeaderboard(LeaderBoardActivity.TAB_GLOBAL));
+        }
+        loadHomeLeaderboard(view);
+
         View actionLedger = view.findViewById(R.id.actionLedger);
         if (actionLedger != null) {
             actionLedger.setOnClickListener(v -> {
@@ -880,11 +851,12 @@ public class HomeFragment extends Fragment {
                 DailySpinBottomSheet.show(getParentFragmentManager());
             });
         }
-        View actionFaqs = view.findViewById(R.id.actionFaqs);
-        if (actionFaqs != null) {
-            actionFaqs.setOnClickListener(v -> {
+        View actionHowItWorks = view.findViewById(R.id.actionHowItWorks);
+        if (actionHowItWorks != null) {
+            actionHowItWorks.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
-                startActivity(new android.content.Intent(requireContext(), FaqsActivity.class));
+                if (!isAdded()) return;
+                startActivity(new android.content.Intent(requireContext(), EconomyGuideActivity.class));
             });
         }
         // Daily Boost Milestone CTA → same voluntary, opt-in 2x boost flow (with ad disclosure)
@@ -923,22 +895,6 @@ public class HomeFragment extends Fragment {
         if (homeNodeIdText != null) {
             homeNodeIdText.setText(UserRepository.getInstance().getShortNodeHexId());
         }
-
-        halvingConfigListener = config -> {
-            if (!isAdded() || homeHalvingBar == null) return;
-            int pct = HalvingProgress.computePercent(config.currentUsersCount, config.nextHalvingAt);
-            homeHalvingBar.setProgress(pct);
-            if (homeHalvingLabel != null) {
-                homeHalvingLabel.setText(String.format(Locale.US, "Pioneer Tier: %,d / %,d",
-                        config.currentUsersCount, config.nextHalvingAt));
-            }
-            if (homeHalvingSubtitle != null) {
-                homeHalvingSubtitle.setText(String.format(Locale.US,
-                        "Base rate halves from %.1f to %.1f LYX/hr at %,d",
-                        config.baseRate, config.baseRate / 2.0, config.nextHalvingAt));
-            }
-        };
-        UserRepository.getInstance().addConfigListener(halvingConfigListener);
         // Badge pill / milestone progress → Season & Badges hub
         if (homeBadgePill != null) {
             homeBadgePill.setOnClickListener(v -> {
@@ -971,7 +927,7 @@ public class HomeFragment extends Fragment {
             btnStartSession.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
                 if (isSessionCurrentlyActive()) {
-                    ToastUtils.showInfo(requireContext(), "24h session is already active!");
+                    ToastUtils.showInfo(requireContext(), "24h session is already active");
                     updateSessionStateUI(true, getSessionRemainingMs());
                     return;
                 }
@@ -1022,11 +978,15 @@ public class HomeFragment extends Fragment {
             shareStreakCard.setOnClickListener(v -> shareMyStreak());
         }
 
-        // Starter Checklist Step 1: Set Your Username (auto-check)
+        // Starter Checklist Step 1: Set Your Username via Account & Security
         if (starterStep1 != null) {
             starterStep1.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
                 markStarterStep(1);
+                if (isAdded()) {
+                    startActivity(new android.content.Intent(requireContext(), AccountSecurityActivity.class)
+                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true));
+                }
             });
         }
         // Starter Checklist Step 2: Start 24h Session
@@ -1102,6 +1062,7 @@ public class HomeFragment extends Fragment {
         // Inline disclosure (no modal) then show the rewarded ad.
         if (txtBoostInlineNote != null) txtBoostInlineNote.setVisibility(View.VISIBLE);
         setBoostButtonLoading(true);
+        final Context boostAppCtx = requireContext().getApplicationContext();
         final boolean[] rewardEarned = {false};
         AdManager.getInstance().showRewardedAd(
                 getActivity(),
@@ -1112,11 +1073,21 @@ public class HomeFragment extends Fragment {
                     }
                     @Override public void onRewardEarned(AdManager.RewardedPlacementType placement, double rewardAmount) {
                         rewardEarned[0] = true;
+                        if (!isAdded() || getContext() == null) {
+                            // Fragment went away during the ad: still grant the earned boost,
+                            // but don't touch fragment UI / requireContext() (would crash).
+                            DailyBoostMilestoneManager.getInstance(boostAppCtx).onBoostCompleted(boostAppCtx);
+                            return;
+                        }
                         activateBoost();
-                        // Count this completed voluntary boost toward the 5/5 milestone.
-                        DailyBoostMilestoneManager.getInstance(requireContext()).onBoostCompleted(requireContext());
-                        updateMilestoneUI();
-                        ToastUtils.showSuccess(requireContext(), "2x Speed Active for 2 Hours!");
+                        // The server grants the boost and counts it toward the 5/5 milestone.
+                        DailyBoostMilestoneManager.getInstance(requireContext()).onBoostCompleted(requireContext(), () -> {
+                            if (!isAdded()) return;
+                            boostExpiresAt = UserRepository.getInstance().getCurrentUser().boostExpiresAt;
+                            updateBoostButtonUI();
+                            updateMilestoneUI();
+                        });
+                        ToastUtils.showSuccess(requireContext(), "2x Speed Active for 2 Hours");
                     }
                     @Override public void onAdDismissed() {
                         setBoostButtonLoading(false);
@@ -1127,7 +1098,7 @@ public class HomeFragment extends Fragment {
                     }
                     @Override public void onAdNotAvailable(String reason) {
                         setBoostButtonLoading(false);
-                        ToastUtils.showInfo(requireContext(), reason);
+                        if (isAdded()) ToastUtils.showInfo(requireContext(), reason);
                     }
                     @Override public void onAdLoading() {
                         setBoostButtonLoading(true);
@@ -1192,10 +1163,9 @@ public class HomeFragment extends Fragment {
         double rateBeforeBoost = computeCurrentEffectiveRate();
         dailyBoostCount++;
         boostCooldownEnd = now + BOOST_COOLDOWN_MS;
-        // Single server-time-correct write path for boostExpiresAt, shared with
-        // MiningFragment's boost button - see UserRepository.activateAd2xBoost().
-        UserRepository.getInstance().activateAd2xBoost(requireContext());
-        boostExpiresAt = UserRepository.getInstance().getCurrentUser().boostExpiresAt;
+        // Optimistic local window for the button; the server (recordBoostAd) writes the real
+        // boostExpiresAt and the user listener corrects this if it differs.
+        boostExpiresAt = Math.max(boostExpiresAt, now + BoostActivator.BOOST_DURATION_MS);
         saveBoostState();
         updateBoostButtonUI();
         startBoostTimer();
@@ -1255,14 +1225,8 @@ public class HomeFragment extends Fragment {
     }
 
     private void saveBoostState() {
-        // boostExpiresAt is written exclusively by UserRepository.activateAd2xBoost() now -
-        // this only persists the Home-local daily ad-watch counter/cooldown bookkeeping.
-        com.google.firebase.auth.FirebaseUser fuser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (fuser != null) {
-            com.google.firebase.database.DatabaseReference uRef = com.google.firebase.database.FirebaseDatabase.getInstance()
-                    .getReference("users").child(fuser.getUid());
-            uRef.child("dailyBoostCount").setValue(dailyBoostCount);
-        }
+        // boostExpiresAt and dailyBoostCount are server-written (economy.js recordBoostAd);
+        // nothing to persist here.
     }
 
     private SharedPreferences getBoostPrefs() {
@@ -1291,7 +1255,7 @@ public class HomeFragment extends Fragment {
             if (boostButtonSubtitle != null) boostButtonSubtitle.setText(formatRemainingTime(boostExpiresAt - now) + " left");
             btnBoostState.setEnabled(false);
             btnBoostState.setAlpha(0.5f);
-            startBoostTimer();
+            if (boostTimerRunnable == null) startBoostTimer();
             return;
         }
 
@@ -1301,7 +1265,7 @@ public class HomeFragment extends Fragment {
             if (boostButtonSubtitle != null) boostButtonSubtitle.setText("Next in " + Math.max(1, (boostCooldownEnd - now) / 1000) + "s");
             btnBoostState.setEnabled(false);
             btnBoostState.setAlpha(0.5f);
-            startBoostTimer();
+            if (boostTimerRunnable == null) startBoostTimer();
             return;
         }
 
@@ -1357,7 +1321,7 @@ public class HomeFragment extends Fragment {
 
             if (btnMilestoneBoost != null) {
                 if (complete) {
-                    btnMilestoneBoost.setText("Milestone Unlocked ✓");
+                    btnMilestoneBoost.setText("Milestone unlocked");
                     btnMilestoneBoost.setEnabled(false);
                     btnMilestoneBoost.setAlpha(0.6f);
                 } else if (cooling || boostActive) {
@@ -1455,15 +1419,19 @@ public class HomeFragment extends Fragment {
                 if (!isUserScrolling) {
                     updateBoostButtonUI();
                 }
-                boostTimerHandler.postDelayed(this, 1000);
+                // updateBoostButtonUI() may have stopped this timer (boost/cooldown over); only
+                // the current runnable may reschedule, or orphaned copies keep ticking forever.
+                if (boostTimerRunnable == this && boostTimerHandler != null) {
+                    boostTimerHandler.postDelayed(this, 1000);
+                }
             }
         };
-        boostTimerHandler.post(boostTimerRunnable);
+        if (boostTimerHandler != null) boostTimerHandler.post(boostTimerRunnable);
     }
 
     private void stopBoostTimer() {
         if (boostTimerRunnable != null) {
-            boostTimerHandler.removeCallbacks(boostTimerRunnable);
+            if (boostTimerHandler != null) boostTimerHandler.removeCallbacks(boostTimerRunnable);
             boostTimerRunnable = null;
         }
     }
@@ -1626,6 +1594,27 @@ public class HomeFragment extends Fragment {
                 updateDailyStreakUI();
                 ToastUtils.showInfo(requireContext(), reason);
             }
+
+            @Override
+            public void onNeedSession(int currentStreak, double reward) {
+                if (!isAdded() || getActivity() == null) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    streakClaimInFlight = false;
+                    updateDailyStreakUI();
+                    SwissDialogs.confirm(requireActivity(), "Start mining first",
+                            "Your streak reward (+" + formatStreakLyx(reward) + " LYX) unlocks once "
+                                    + "today's 24-hour mining session is running.",
+                            "Go to Mining", "Later", true, d -> {
+                                DialogUtils.dismissSafe(d);
+                                android.view.View nav = requireActivity().findViewById(R.id.bottomview);
+                                if (nav instanceof com.google.android.material.bottomnavigation.BottomNavigationView) {
+                                    ((com.google.android.material.bottomnavigation.BottomNavigationView) nav)
+                                            .setSelectedItemId(R.id.navMining);
+                                }
+                            });
+                });
+            }
         });
     }
 
@@ -1661,17 +1650,32 @@ public class HomeFragment extends Fragment {
         return amount == Math.floor(amount) ? String.valueOf((long) amount) : String.valueOf(amount);
     }
 
-    /** Compact Home card: single read of /config/news, falling back to a built-in announcement if empty. */
+    /** Compact Home card: single read of /config/news cached for 30 minutes to minimize RTDB reads. */
     private void loadHomeNetworkNews() {
         if (homeNewsLoaded || getContext() == null) return;
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long cachedAt = prefs.getLong("home_news_cache_at", 0L);
+        if (cachedAt > 0L && (System.currentTimeMillis() - cachedAt) < 30 * 60 * 1000L) {
+            String t = prefs.getString("home_news_cache_title", null);
+            String s = prefs.getString("home_news_cache_summary", null);
+            if (t != null && homeNewsTitle != null) homeNewsTitle.setText(t);
+            if (s != null && homeNewsSummary != null) homeNewsSummary.setText(s);
+            homeNewsLoaded = true;
+            return;
+        }
+        detachHomeNewsListener();
 
-        com.google.firebase.database.FirebaseDatabase.getInstance().getReference("config").child("news")
-                .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+        homeNewsRef = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("config").child("news");
+        homeNewsListener = new com.google.firebase.database.ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-                        if (!isAdded()) return;
+                        if (!isAdded() || getView() == null) return;
                         homeNewsLoaded = true;
-                        if (!snapshot.exists()) return; // keep the built-in fallback text already in the XML
+                        SharedPreferences p = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                        if (!snapshot.exists()) {
+                            p.edit().putLong("home_news_cache_at", System.currentTimeMillis()).apply();
+                            return;
+                        }
 
                         com.google.firebase.database.DataSnapshot latest = null;
                         long latestTime = 0;
@@ -1688,6 +1692,10 @@ public class HomeFragment extends Fragment {
                             Object s = latest.child("summary").getValue();
                             if (t != null && homeNewsTitle != null) homeNewsTitle.setText(t.toString());
                             if (s != null && homeNewsSummary != null) homeNewsSummary.setText(s.toString());
+                            p.edit().putLong("home_news_cache_at", System.currentTimeMillis())
+                                    .putString("home_news_cache_title", t != null ? t.toString() : null)
+                                    .putString("home_news_cache_summary", s != null ? s.toString() : null)
+                                    .apply();
                         }
                     }
 
@@ -1695,7 +1703,16 @@ public class HomeFragment extends Fragment {
                     public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
                         Log.e(TAG, "Home network news load cancelled: " + error.getMessage());
                     }
-                });
+                };
+        homeNewsRef.addListenerForSingleValueEvent(homeNewsListener);
+    }
+
+    private void detachHomeNewsListener() {
+        if (homeNewsRef != null && homeNewsListener != null) {
+            homeNewsRef.removeEventListener(homeNewsListener);
+        }
+        homeNewsRef = null;
+        homeNewsListener = null;
     }
 
     private void showHomeNewsFallback() {
@@ -1715,7 +1732,7 @@ public class HomeFragment extends Fragment {
     private void startSession() {
         if (getContext() != null) {
             if (isSessionCurrentlyActive()) {
-                ToastUtils.showInfo(requireContext(), "24h session is already active!");
+                ToastUtils.showInfo(requireContext(), "24h session is already active");
                 updateSessionStateUI(true, getSessionRemainingMs());
                 return;
             }
@@ -1735,14 +1752,24 @@ public class HomeFragment extends Fragment {
     }
 
     /** Starts the 24h cloud session. Never gated on notification permission. */
+    private boolean sessionStartInFlight = false;
+    // Offline, the start write's callback may not fire until reconnect; don't block taps forever.
+    private long sessionStartInFlightAt = 0L;
+
     private void doStartCloudSession() {
         if (!isAdded() || getContext() == null) return;
+        // Double-tap guard: the session only reads as active after the server write returns,
+        // so a second tap meanwhile started a second session write (double toasts/notifications).
+        if (sessionStartInFlight && System.currentTimeMillis() - sessionStartInFlightAt < 15_000L) return;
+        sessionStartInFlight = true;
+        sessionStartInFlightAt = System.currentTimeMillis();
         double rateForNewSession = computeCurrentEffectiveRate();
         Context appCtx = requireContext().getApplicationContext();
         UserRepository.getInstance().startNewCloudSession(appCtx, rateForNewSession,
                 new UserRepository.SessionStartCallback() {
                     @Override
                     public void onStarted(long newSessionStartAt, long newSessionEndAt, double settledLyx) {
+                        sessionStartInFlight = false;
                         DailyMiningActivationManager.getInstance(appCtx).activateDailyMining();
                         MiningSyncManager.getInstance(appCtx).startMining(
                                 UserRepository.getInstance().getLiveLifetimeBalance(appCtx));
@@ -1754,6 +1781,7 @@ public class HomeFragment extends Fragment {
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() -> {
                             if (!isAdded()) return;
+                            SessionStartGuide.maybeShow(requireActivity());
                             markChecklistStep(1);
                             if (settledLyx > 0) {
                                 ToastUtils.showSuccess(requireContext(), "+"
@@ -1771,9 +1799,12 @@ public class HomeFragment extends Fragment {
 
                     @Override
                     public void onError(Exception e) {
+                        sessionStartInFlight = false;
                         Log.e(TAG, "Failed to start new Cloud Session", e);
                         if (isAdded() && getContext() != null) {
-                            ToastUtils.showError(getContext(), "Could not start session - please try again.");
+                            String msg = e.getMessage();
+                            ToastUtils.showError(getContext(), msg != null && !msg.isEmpty()
+                                    ? msg : "Could not start session - please try again.");
                         }
                     }
                 });
@@ -1826,11 +1857,11 @@ public class HomeFragment extends Fragment {
         if (checklistStep1Icon != null) checklistStep1Icon.setColorFilter(step1Done ? done : pending);
         if (checklistStep2Icon != null) checklistStep2Icon.setColorFilter(step2Done ? done : pending);
         if (checklistStep1Action != null) {
-            checklistStep1Action.setText(step1Done ? "Completed ✓" : "Start →");
+            checklistStep1Action.setText(step1Done ? "Completed" : "Start");
             checklistStep1Action.setTextColor(step1Done ? done : COLOR_LIT);
         }
         if (checklistStep2Action != null) {
-            checklistStep2Action.setText(step2Done ? "Completed ✓" : "Claim →");
+            checklistStep2Action.setText(step2Done ? "Completed" : "Claim");
             checklistStep2Action.setTextColor(step2Done ? done : COLOR_LIT);
         }
     }
@@ -1870,26 +1901,17 @@ public class HomeFragment extends Fragment {
 
     public boolean isSessionCurrentlyActive() {
         if (getContext() == null) return false;
-        boolean dailyActive = DailyMiningActivationManager.getInstance(requireContext()).isSessionActive();
-        boolean syncActive = MiningSyncManager.getInstance(requireContext()).isMiningActive();
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        // sessionEndAt is a server timestamp — compare against server time, not the device's
-        // raw clock, or clock drift makes the UI flip to "expired" early/late independently
-        // of the actual session state in RTDB.
-        long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
-        boolean userActive = user != null && user.isSessionActive && (user.sessionEndAt > serverNow);
-        return dailyActive || syncActive || userActive;
+        return UserRepository.getInstance().isSessionCurrentlyActive(requireContext());
     }
 
+    /**
+     * Single source of truth: the stored server-side sessionEndAt vs server time (see
+     * UserRepository.getSessionRemainingMs). The previous max() over three independently
+     * started timers kept showing "time left" after the real session had already ended.
+     */
     public long getSessionRemainingMs() {
         if (getContext() == null) return 0;
-        long dailyRemaining = DailyMiningActivationManager.getInstance(requireContext()).getSessionRemainingMs();
-        long syncRemaining = MiningSyncManager.getInstance(requireContext()).getRemainingTime();
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
-        long userRemaining = (user != null && user.isSessionActive && user.sessionEndAt > serverNow)
-                ? (user.sessionEndAt - serverNow) : 0;
-        return Math.max(syncRemaining, Math.max(dailyRemaining, userRemaining));
+        return UserRepository.getInstance().getSessionRemainingMs(requireContext());
     }
 
     private void updateSessionStateUI(boolean isActive, long remainingMs) {
@@ -1909,7 +1931,7 @@ public class HomeFragment extends Fragment {
         lastSessionUiState = stateKey;
 
         if (active) {
-            btnStartSession.setText("Active ✓");
+            btnStartSession.setText("Active");
             btnStartSession.setEnabled(false);
             int activeColor = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.success_color);
             int cardBg = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.cardBackground);
@@ -1939,6 +1961,38 @@ public class HomeFragment extends Fragment {
                 sessionCardDescription.setText("Start your 24h rewards session for free, or watch an ad to double your speed to 2x.");
             }
         }
+    }
+
+    /** Home "Rewards & leagues" card: cached summary now, server refresh at most every 2 min. */
+    private void refreshRewardsHubCard() {
+        refreshRewardsHubCard(true);
+    }
+
+    private void refreshRewardsHubCard(boolean fetch) {
+        if (!isAdded() || getView() == null) return;
+        android.content.Context ctx = requireContext();
+        TextView summary = getView().findViewById(R.id.txtRewardsHubSummary);
+        TextView badge = getView().findViewById(R.id.txtRewardsHubBadge);
+        String text = EngagementCache.summary(ctx);
+        if (summary != null && text != null) summary.setText(text);
+        TextView hubTitle = getView().findViewById(R.id.txtRewardsHubTitle);
+        String level = EngagementCache.levelLabel(ctx);
+        if (hubTitle != null && level != null) hubTitle.setText(level + " · Rewards");
+        if (badge != null) badge.setVisibility(EngagementCache.hasSomethingToClaim(ctx) ? View.VISIBLE : View.GONE);
+        if (!fetch || EngagementCache.isFresh(ctx)) return;
+        EconomyApi.call("getEngagement", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull java.util.Map<String, Object> result) {
+                if (!isAdded()) return;
+                EngagementCache.save(requireContext(), result);
+                refreshRewardsHubCard(false);
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                Log.w(TAG, "getEngagement failed: " + message);
+            }
+        });
     }
 
     private void startSessionTimer() {
@@ -1998,12 +2052,12 @@ public class HomeFragment extends Fragment {
                             // 1000, sometimes 800" symptom. effectiveRatePerHour above (today's live rate)
                             // is still shown separately in the rate label, which legitimately reflects
                             // "your rate right now" rather than "this session's locked-in payout."
-                            double sessionAccrued = user.sessionEffectiveRate > 0
-                                    ? Math.max(0.0, Math.min((elapsedMs / 3_600_000.0) * user.sessionEffectiveRate, MAX_SESSION_EARNING))
-                                    : Math.max(0.0, Math.min(effectiveRatePerHour * (elapsedMs / 3_600_000.0), MAX_SESSION_EARNING));
+                            double sessionAccrued = UserRepository.getInstance().getLiveSessionAccrued(requireContext());
 
                             if (homeMilestoneRate != null) {
-                                String rateStr = String.format(Locale.US, "%.2f/h", effectiveRatePerHour);
+                                double sessionRate = UserRepository.getInstance().getCurrentSessionRate(requireContext());
+                                String rateStr = String.format(Locale.US, "%.2f/h",
+                                        sessionRate > 0 ? sessionRate : effectiveRatePerHour);
                                 if (!rateStr.equals(lastHomeMilestoneRateText)) {
                                     homeMilestoneRate.setText(rateStr);
                                     lastHomeMilestoneRateText = rateStr;
@@ -2027,7 +2081,9 @@ public class HomeFragment extends Fragment {
                                 }
                                 updateBadgeProgress();
                             }
-                            String subStr = String.format(Locale.US, "Resets in %02d:%02d:%02d • +%.3f LYX", hours, mins, secs, sessionAccrued);
+                            String subStr = UserRepository.getInstance().isSessionMaxReached(getContext())
+                                    ? String.format(Locale.US, "Resets in %02d:%02d:%02d • +%.0f LYX (session max reached)", hours, mins, secs, sessionAccrued)
+                                    : String.format(Locale.US, "Resets in %02d:%02d:%02d • +%.3f LYX", hours, mins, secs, sessionAccrued);
                             if (!subStr.equals(lastTimerSubText)) {
                                 setSafeText(sessionTimerSubtitle, subStr);
                                 lastTimerSubText = subStr;
@@ -2041,15 +2097,37 @@ public class HomeFragment extends Fragment {
                         }
                     }
                 } else {
-                    setSafeText(sessionTimer, "00:00:00");
-                    setSafeText(sessionTimerSubtitle, "Session complete — start a new 24h session");
-                    UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-                    if (user != null && user.isSessionActive && user.sessionStartAt > 0) {
-                        claimSessionRewards(user.sessionStartAt);
+                    if (!"00:00".equals(lastTimerText)) {
+                        setSafeText(sessionTimer, "00:00");
+                        lastTimerText = "00:00";
+                    }
+                    String doneStr = "Session complete — start a new 24h session";
+                    if (!doneStr.equals(lastTimerSubText)) {
+                        setSafeText(sessionTimerSubtitle, doneStr);
+                        lastTimerSubText = doneStr;
+                    }
+                    // Auto-credit the finished session (no-op unless ended & unsettled).
+                    claimSessionRewards(0L);
+                    // Keep the balance hero live after the session ends too (it used to only
+                    // refresh inside the active branch, freezing at the last pre-end value).
+                    if (!isUserScrolling && timerTick % 5 == 0 && getContext() != null) {
+                        String lifeStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveLifetimeBalance(getContext()));
+                        if (homeBalanceLifetime != null && !lifeStr.equals(lastLifetimeBalanceText)) {
+                            setSafeText(homeBalanceLifetime, lifeStr);
+                            lastLifetimeBalanceText = lifeStr;
+                        }
+                        String seaStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveSeasonCoins(getContext()));
+                        if (homeBalanceSeason != null && !seaStr.equals(lastSeasonBalanceText)) {
+                            setSafeText(homeBalanceSeason, seaStr);
+                            lastSeasonBalanceText = seaStr;
+                        }
                     }
                 }
 
-                if (!isUserScrolling) {
+                // The active->ended transition must flip the card even if the user happens to
+                // be scrolling at that second; otherwise only skip the per-tick repaint.
+                boolean stateFlipped = (lastSessionUiState != 0) != isActive;
+                if (!isUserScrolling || stateFlipped) {
                     updateSessionStateUI(isActive, remaining);
                 }
                 if (timerHandler != null) {
@@ -2064,7 +2142,7 @@ public class HomeFragment extends Fragment {
 
     private void stopSessionTimer() {
         if (timerRunnable != null) {
-            timerHandler.removeCallbacks(timerRunnable);
+            if (timerHandler != null) timerHandler.removeCallbacks(timerRunnable);
             timerRunnable = null;
         }
     }
@@ -2088,189 +2166,37 @@ public class HomeFragment extends Fragment {
      *
      * EffectiveRate = BaseRate * (1 + OG_Boost + CoreCircle_Boost + ActiveSquad_Boost) * Ad2xMultiplier
      */
-    private void claimSessionRewards(long expectedStartAt) {
+    private void claimSessionRewards(long ignoredExpectedStartAt) {
         if (getContext() == null) return;
-
-        com.google.firebase.auth.FirebaseUser fuser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (fuser == null) return;
-
-        if (expectedStartAt <= 0) {
-            // No session to claim; just reset state
-            resetSessionState();
-            return;
-        }
-
-        String uid = fuser.getUid();
-        long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
-
-        if (serverNow - expectedStartAt <= 0) {
-            resetSessionState();
-            return;
-        }
-
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        if (user == null) return;
-
-        // Shared earning formula: EffectiveRate = BaseRate * (1 + boosts) * Ad2xMultiplier
-        double baseRatePerHour = EarningFormula.resolveBaseRate(UserRepository.getInstance().getCurrentConfig());
-        double ogBoost = user.isOgLegend ? EarningFormula.OG_BOOST : 0.0;
-        double coreCircleBoost = 0.0; // TODO: wire from CoreCircleManager when available
-        int maxSquad = user.isAmbassador ? 50 : 10;
-        int activeSquad = Math.max(0, Math.min(maxSquad, user.verifiedReferrals));
-        double activeSquadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER; // capped at 10 (or 50 for ambassadors)
-        double trustCircleBoost = UserRepository.getInstance().getTrustCircleBoost(); // +4% per verified circle member, max +20%
-
-        // Ad2xMultiplier: 2x if boost active and not expired
-        double ad2xMultiplier = EarningFormula.isAd2xActive(user.boostExpiresAt, serverNow) ? 2.0 : 1.0;
-        // Same milestone multiplier the live preview and the session-start snapshot both apply -
-        // the fallback branch below used to omit this entirely, underpaying any pre-migration
-        // session (sessionEffectiveRate <= 0) that had the Daily Pro milestone boost active.
-        double milestoneMultiplier = DailyBoostMilestoneManager.getInstance(requireContext())
-                .getMultiplier(requireContext(), serverNow);
-
-        // Prefer the rate captured at session-start time (sessionEffectiveRate) so a session's
-        // payout doesn't retroactively change if the user's boosts changed mid-session; fall
-        // back to decomposing from current boosts only for sessions started before this field
-        // existed (sessionEffectiveRate <= 0).
-        double finalEarnedLyx = user.sessionEffectiveRate > 0
-                ? SessionEarningsCalculator.computeAccruedFromStoredRate(expectedStartAt, serverNow, SESSION_MS,
-                        user.sessionEffectiveRate, MAX_SESSION_EARNING)
-                : SessionEarningsCalculator.computeSessionEarnedLyx(expectedStartAt, serverNow, SESSION_MS,
-                        baseRatePerHour, ogBoost, coreCircleBoost, activeSquadBoost, trustCircleBoost, ad2xMultiplier,
-                        milestoneMultiplier, MAX_SESSION_EARNING);
-
-        if (finalEarnedLyx <= 0) {
-            resetSessionState();
-            return;
-        }
-
-        com.google.firebase.database.DatabaseReference uRef = com.google.firebase.database.FirebaseDatabase.getInstance()
-                .getReference("users").child(uid);
-
-        // Scoped CAS transaction on sessionStartAt only (never root /users/{uid}), so concurrent
-        // child writes (dailyActivation, lastActive, mining, etc.) never abort it.
-        uRef.child("sessionStartAt").runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData currentData) {
-                long serverStartAt = UserDataSanitizer.coerceLong(currentData.getValue(), 0L);
-                if (serverStartAt != expectedStartAt) {
-                    return com.google.firebase.database.Transaction.abort();
-                }
-                currentData.setValue(0L);
-                return com.google.firebase.database.Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(@Nullable com.google.firebase.database.DatabaseError error, boolean committed,
-                                    @Nullable com.google.firebase.database.DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Failed to claim session rewards", error.toException());
-                    try {
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                                .setCustomKey("operation", "claim_session_rewards");
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                    } catch (Exception ignored) {}
-                    return;
-                }
-                if (!committed) {
-                    // Another device already claimed this session, or a new one already started.
-                    return;
-                }
-
-                java.util.Map<String, Object> closeUpdates = new java.util.HashMap<>();
-                closeUpdates.put("isSessionActive", false);
-                closeUpdates.put("sessionEndAt", serverNow);
-                closeUpdates.put("lastActive", serverNow);
-                closeUpdates.put("lastSettledSessionStartTime", expectedStartAt);
-                closeUpdates.put("session/isSessionActive", false);
-                closeUpdates.put("session/sessionEndAt", serverNow);
-                uRef.updateChildren(closeUpdates);
-
-                if (getContext() != null) {
-                    try {
-                        WalletManager.getInstance(requireContext()).addTokens(
-                                finalEarnedLyx, "session", "24h Session Reward");
-                    } catch (Exception ignored) {}
-                }
-
-                // Update local UserRepository cache immediately
-                user.balance += finalEarnedLyx;
-                user.seasonCoins += finalEarnedLyx;
-                user.isSessionActive = false;
-                user.sessionStartAt = 0L;
-                user.sessionEndAt = serverNow;
-                user.lastSettledSessionStartTime = expectedStartAt;
-                UserRepository.getInstance().notifyUserDataChanged();
-                if (getContext() == null) return;
-                // This session is credited and closed - cancel the 24h-delayed SessionEndWorker
-                // armed at session start so it can't fire a redundant/stale "session complete"
-                // notification for a session that's already been claimed through this path.
-                SessionNotificationScheduler.cancelSessionEnd(requireContext());
-                AnalyticsManager.getInstance(requireContext()).logSessionClaim(finalEarnedLyx);
-                if (activationController != null) activationController.onFirstSessionClaimed(finalEarnedLyx);
-                // Itemized ledger + one-time grants (guarded server-side by flags).
-                LedgerManager.getInstance().writeEntry(uid, LedgerManager.TYPE_SESSION_CLAIM,
-                        finalEarnedLyx, "Mining session claim");
-                LedgerManager.getInstance().maybeGrantInviteBonus(uid);
-                LedgerManager.getInstance().maybeGrantWelcomeGrant(uid);
-                WeeklyChallengeManager.getInstance(requireContext()).recordCompletedSession(uid,
-                        (status, justRewarded) -> {
-                            if (isAdded() && getActivity() != null) {
-                                getActivity().runOnUiThread(() -> {
-                                    updateWeeklyChallengeUI(status);
-                                    if (justRewarded) {
-                                        ToastUtils.showSuccess(getContext(), "Weekly Challenge Completed! +15.0 LYX & Badge Awarded!");
-                                        populateBalanceUI();
-                                    }
-                                });
-                            }
-                        });
-                if (isAdded() && getContext() != null) {
-                    ToastUtils.showSuccess(getContext(), "+" + String.format(java.util.Locale.US, "%.2f", finalEarnedLyx) + " LYX auto-credited!");
-                    InAppReviewHelper.requestReviewIfEligible(getActivity(), "session_claim");
-                    populateBalanceUI();
-                    updateBoostButtonUI();
-                    if (getView() != null) {
-                        com.google.android.material.snackbar.Snackbar.make(getView(),
-                                        "Session complete — share your rate card?", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-                                .setAction("Share", v -> {
-                                    if (getActivity() == null || getContext() == null) return;
-                                    ShareCardGenerator.share(getContext(), ShareCardGenerator.buildRateCardData(getContext()));
-                                })
-                                .show();
+        // Delegates to the single authoritative, exactly-once settlement path. It's a cheap
+        // no-op unless the stored session has ended and hasn't been credited yet, and it also
+        // runs without this screen (user snapshot listener / MiningSyncManager expiry), so the
+        // credit no longer depends on Home being open or on starting a new session.
+        UserRepository.getInstance().settleExpiredSessionIfDue(requireContext(), (sessionStart, creditedLyx) -> {
+            if (!isAdded() || getContext() == null) return;
+            if (activationController != null) activationController.onFirstSessionClaimed(creditedLyx);
+            com.google.firebase.auth.FirebaseUser cu = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+            if (cu != null) {
+                WeeklyChallengeManager.getInstance(requireContext()).syncFromFirebase(cu.getUid(), (status, justRewarded) -> {
+                    if (isAdded() && getActivity() != null) {
+                        getActivity().runOnUiThread(() -> updateWeeklyChallengeUI(status));
                     }
-                }
+                });
+            }
+            ToastUtils.showSuccess(getContext(), "+" + String.format(java.util.Locale.US, "%.2f", creditedLyx) + " LYX auto-credited");
+            InAppReviewHelper.requestReviewIfEligible(getActivity(), "session_claim");
+            populateBalanceUI();
+            updateBoostButtonUI();
+            if (getView() != null) {
+                com.google.android.material.snackbar.Snackbar.make(getView(),
+                                "Session complete — share your rate card?", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                        .setAction("Share", v -> {
+                            if (getActivity() == null || getContext() == null) return;
+                            ShareCardGenerator.share(getContext(), ShareCardGenerator.buildRateCardData(getContext()));
+                        })
+                        .show();
             }
         });
-    }
-
-    private void resetSessionState() {
-        com.google.firebase.auth.FirebaseUser fuser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        long endNow = getContext() != null ? AntiCheatValidator.getInstance(getContext()).getServerTime() : System.currentTimeMillis();
-        if (fuser != null) {
-            com.google.firebase.database.DatabaseReference uRef = com.google.firebase.database.FirebaseDatabase.getInstance()
-                    .getReference("users").child(fuser.getUid());
-            // Single atomic multi-path update: a crash between two sequential setValue() calls
-            // could otherwise leave isSessionActive=false with a stale/missing sessionEndAt,
-            // which other screens reading both fields together would misinterpret.
-            java.util.Map<String, Object> updates = new java.util.HashMap<>();
-            updates.put("isSessionActive", false);
-            updates.put("sessionEndAt", endNow);
-            uRef.updateChildren(updates).addOnFailureListener(e -> {
-                Log.e(TAG, "Failed to reset session state", e);
-                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e);
-            });
-        }
-        UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
-        user.isSessionActive = false;
-        user.sessionEndAt = endNow;
-        UserRepository.getInstance().notifyUserDataChanged();
-        updateBoostButtonUI();
-        // The 24h-delayed SessionEndWorker armed in scheduleSessionEnd() has nothing left to
-        // report once the session is reset here - cancel it so it can't fire a stale
-        // "session complete" notification later for a session that's no longer active.
-        if (getContext() != null) SessionNotificationScheduler.cancelSessionEnd(requireContext());
     }
 
     private void switchTab(int itemId) {
@@ -2313,12 +2239,9 @@ public class HomeFragment extends Fragment {
     private void updateBadgeProgress() {
         if (!isAdded() || homeBadgeTitle == null) return;
         double t = UserRepository.getInstance().getLiveLifetimeBalance();
-        String[] titles = {"Seedling", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Legend"};
-        double[] th = {0, 100, 500, 1000, 5000, 10000, 25000};
-        int[] icons = {R.drawable.ic_badge_tier_bronze, R.drawable.ic_badge_tier_bronze,
-                R.drawable.ic_badge_tier_silver, R.drawable.ic_badge_tier_gold,
-                R.drawable.ic_badge_tier_platinum, R.drawable.ic_badge_tier_diamond,
-                R.drawable.ic_badge_tier_legend};
+        String[] titles = BadgeTiers.TITLES;
+        double[] th = BadgeTiers.THRESHOLDS;
+        int[] icons = BadgeTiers.ICONS;
 
         int cur = 0;
         for (int i = 0; i < th.length; i++) if (t >= th[i]) cur = i;
@@ -2374,29 +2297,426 @@ public class HomeFragment extends Fragment {
         if (homeMilestoneBar != null) homeMilestoneBar.setProgress(pct);
     }
 
+    // ── Announcements banner + unread badge ──────────────────────────────────────────────
+
+    private void openAnnouncements() {
+        if (!isAdded() || getActivity() == null) return;
+        startActivity(new android.content.Intent(requireContext(), AnnouncementsActivity.class));
+    }
+
+    private void attachAnnouncementBanner() {
+        if (cardAnnouncementBanner == null || announcementBannerListener != null) return;
+        announcementBannerRef = com.google.firebase.database.FirebaseDatabase.getInstance()
+                .getReference("announcements").child("banner");
+        announcementBannerListener = new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
+                if (!isAdded() || getView() == null || cardAnnouncementBanner == null) return;
+                boolean enabled = Boolean.TRUE.equals(snap.child("enabled").getValue(Boolean.class));
+                Object title = snap.child("title").getValue();
+                if (!enabled || title == null) {
+                    if (BuildConfig.DEBUG) {
+                        showDebugTestBanner();
+                    } else {
+                        cardAnnouncementBanner.setVisibility(View.GONE);
+                    }
+                    return;
+                }
+                Object tag = snap.child("tag").getValue();
+                Object sub = snap.child("subtitle").getValue();
+                long updatedAt = AnnouncementStore.toLong(snap.child("updatedAt").getValue());
+                announcementBannerUpdatedAt = updatedAt;
+                TextView tTag = cardAnnouncementBanner.findViewById(R.id.announcementBannerTag);
+                TextView tTitle = cardAnnouncementBanner.findViewById(R.id.announcementBannerTitle);
+                TextView tSub = cardAnnouncementBanner.findViewById(R.id.announcementBannerSubtitle);
+                View dot = cardAnnouncementBanner.findViewById(R.id.announcementBannerDot);
+                tTag.setText(tag != null ? tag.toString() : "Season 2");
+                tTitle.setText(title.toString());
+                tSub.setText(sub != null ? sub.toString() : "Tap to read community updates");
+                tSub.setVisibility(View.VISIBLE);
+                dot.setVisibility(updatedAt > AnnouncementStore.getLastSeen(requireContext()) ? View.VISIBLE : View.GONE);
+                cardAnnouncementBanner.setVisibility(View.VISIBLE);
+                refreshUnreadBadge();
+        refreshSquadWinnersBadge();
+            }
+
+            @Override
+            public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
+                Log.w(TAG, "Announcement banner unavailable: " + error.getMessage());
+                if (cardAnnouncementBanner != null) cardAnnouncementBanner.setVisibility(View.GONE);
+            }
+        };
+        announcementBannerRef.addValueEventListener(announcementBannerListener);
+    }
+
+    private void showDebugTestBanner() {
+        if (!isAdded() || cardAnnouncementBanner == null) return;
+        TextView tTag = cardAnnouncementBanner.findViewById(R.id.announcementBannerTag);
+        TextView tTitle = cardAnnouncementBanner.findViewById(R.id.announcementBannerTitle);
+        TextView tSub = cardAnnouncementBanner.findViewById(R.id.announcementBannerSubtitle);
+        View dot = cardAnnouncementBanner.findViewById(R.id.announcementBannerDot);
+        if (tTag != null) tTag.setText("Season 2");
+        if (tTitle != null) tTitle.setText("Season 2 Community Events & Winners");
+        if (tSub != null) {
+            tSub.setText("Tap to view official updates on X & Telegram");
+            tSub.setVisibility(View.VISIBLE);
+        }
+        if (dot != null) dot.setVisibility(View.VISIBLE);
+        cardAnnouncementBanner.setVisibility(View.VISIBLE);
+    }
+
+    private void detachAnnouncementBanner() {
+        if (announcementBannerRef != null && announcementBannerListener != null) {
+            announcementBannerRef.removeEventListener(announcementBannerListener);
+        }
+        announcementBannerRef = null;
+        announcementBannerListener = null;
+    }
+
+    /** Unread notifications + new announcements -> Home bell count and bottom-nav Home badge. */
+    void refreshUnreadBadge() {
+        if (!isAdded() || getContext() == null) return;
+        // The banner dot uses the same "last seen" value, which the Announcements page updates.
+        if (cardAnnouncementBanner != null) {
+            View dot = cardAnnouncementBanner.findViewById(R.id.announcementBannerDot);
+            if (dot != null) {
+                dot.setVisibility(announcementBannerUpdatedAt > AnnouncementStore.getLastSeen(requireContext())
+                        ? View.VISIBLE : View.GONE);
+            }
+        }
+        AnnouncementStore.countUnread(requireContext(), unread -> {
+            if (!isAdded() || getView() == null) return;
+            if (homeNotificationBadge != null) {
+                homeNotificationBadge.setText(unread > 9 ? "9+" : String.valueOf(unread));
+                homeNotificationBadge.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
+            }
+            if (homeNewsNewBadge != null) {
+                homeNewsNewBadge.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
+            }
+            if (cardAnnouncementBanner != null) {
+                View dot = cardAnnouncementBanner.findViewById(R.id.announcementBannerDot);
+                if (dot != null) {
+                    boolean showNew = unread > 0 || announcementBannerUpdatedAt > AnnouncementStore.getLastSeen(requireContext());
+                    dot.setVisibility(showNew ? View.VISIBLE : View.GONE);
+                }
+            }
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).setHomeBadgeCount(unread);
+            }
+        });
+    }
+
+    private void attachSquadWinnersNewBadge() {
+        if (txtSquadWinnersLivePill == null || getContext() == null) return;
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long checkedAt = prefs.getLong("squad_meta_checked_at", 0L);
+        if (checkedAt > 0L && (System.currentTimeMillis() - checkedAt) < 10 * 60 * 1000L) {
+            latestSquadPublishedAt = Math.max(latestSquadPublishedAt, prefs.getLong("squad_meta_latest_ts", 0L));
+            refreshSquadWinnersBadge();
+            return;
+        }
+        detachSquadWinnersNewBadge();
+        squadWeeklyMetaQuery = com.google.firebase.database.FirebaseDatabase.getInstance()
+                .getReference("leaderboard").child("weekly")
+                .orderByChild("publishedAt").limitToLast(1);
+        squadWeeklyMetaListener = createSquadPublishedListener();
+        squadWeeklyMetaQuery.addListenerForSingleValueEvent(squadWeeklyMetaListener);
+
+        squadMonthlyMetaQuery = com.google.firebase.database.FirebaseDatabase.getInstance()
+                .getReference("leaderboard").child("monthly")
+                .orderByChild("publishedAt").limitToLast(1);
+        squadMonthlyMetaListener = createSquadPublishedListener();
+        squadMonthlyMetaQuery.addListenerForSingleValueEvent(squadMonthlyMetaListener);
+    }
+
+    private com.google.firebase.database.ValueEventListener createSquadPublishedListener() {
+        return new com.google.firebase.database.ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
+                if (!isAdded() || getView() == null || getContext() == null) return;
+                for (com.google.firebase.database.DataSnapshot p : snap.getChildren()) {
+                    long ts = AnnouncementStore.toLong(p.child("publishedAt").getValue());
+                    if (ts > latestSquadPublishedAt) {
+                        latestSquadPublishedAt = ts;
+                    }
+                }
+                requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                        .putLong("squad_meta_checked_at", System.currentTimeMillis())
+                        .putLong("squad_meta_latest_ts", latestSquadPublishedAt)
+                        .apply();
+                refreshSquadWinnersBadge();
+            }
+
+            @Override
+            public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {}
+        };
+    }
+
+    private void refreshSquadWinnersBadge() {
+        if (!isAdded() || getContext() == null || txtSquadWinnersLivePill == null) return;
+        boolean hasNew = latestSquadPublishedAt > AnnouncementStore.getSquadLastSeen(requireContext());
+        txtSquadWinnersLivePill.setText(hasNew ? "NEW" : "LIVE");
+    }
+
+    private void detachSquadWinnersNewBadge() {
+        if (squadWeeklyMetaQuery != null && squadWeeklyMetaListener != null) {
+            squadWeeklyMetaQuery.removeEventListener(squadWeeklyMetaListener);
+        }
+        if (squadMonthlyMetaQuery != null && squadMonthlyMetaListener != null) {
+            squadMonthlyMetaQuery.removeEventListener(squadMonthlyMetaListener);
+        }
+        squadWeeklyMetaQuery = null;
+        squadWeeklyMetaListener = null;
+        squadMonthlyMetaQuery = null;
+        squadMonthlyMetaListener = null;
+    }
+
+    // ── First-run spotlight tour ──────────────────────────────────────────────────────────
+
+    private void scheduleTutorial(long delayMs) {
+        View root = getView();
+        if (root == null) return;
+        root.postDelayed(this::maybeStartTutorial, delayMs);
+    }
+
+    private void maybeStartTutorial() {
+        if (!isAdded() || getView() == null || getActivity() == null || spotlightTour != null) return;
+        if (isHidden() || isStateSaved()) return;
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (prefs.getBoolean(PREF_TUTORIAL_DONE, false)) return;
+        // Wait (bounded) for the loading skeleton to go away so targets have real positions.
+        if (homeSkeletonOverlay != null && homeSkeletonOverlay.getVisibility() == View.VISIBLE
+                && tutorialAttempts++ < 10) {
+            scheduleTutorial(800L);
+            return;
+        }
+
+        final android.app.Activity act = requireActivity();
+        java.util.List<SpotlightTourView.Step> steps = new java.util.ArrayList<>();
+        steps.add(new SpotlightTourView.Step(
+                () -> act.findViewById(R.id.navMining),
+                "Start your 24h session",
+                "Tap the Mining tab to start your 24h session & earn LYX all day.",
+                null));
+        steps.add(new SpotlightTourView.Step(
+                () -> getView() != null ? getView().findViewById(R.id.cardDailyStreak) : null,
+                "Daily streak",
+                "Claim your daily streak while your session is active.",
+                () -> scrollHomeTo(R.id.cardDailyStreak)));
+        steps.add(new SpotlightTourView.Step(
+                () -> act.findViewById(R.id.navSquad),
+                "Build your squad",
+                "Invite active friends to boost your LYX rate.",
+                null));
+        steps.add(new SpotlightTourView.Step(
+                () -> {
+                    if (getView() == null) return null;
+                    View banner = getView().findViewById(R.id.cardAnnouncementBanner);
+                    return banner != null && banner.getVisibility() == View.VISIBLE
+                            ? banner : getView().findViewById(R.id.homeNotificationButton);
+                },
+                "Announcements",
+                "Check Season 2 events & community updates here.",
+                () -> { if (homeScrollView != null) homeScrollView.smoothScrollTo(0, 0); }));
+
+        spotlightTour = SpotlightTourView.show(act, steps, skipped -> {
+            spotlightTour = null;
+            if (getContext() != null) {
+                getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit().putBoolean(PREF_TUTORIAL_DONE, true).apply();
+            }
+            if (isAdded() && homeScrollView != null) homeScrollView.smoothScrollTo(0, 0);
+        });
+    }
+
+    private void scrollHomeTo(int viewId) {
+        if (homeScrollView == null || getView() == null) return;
+        View target = getView().findViewById(viewId);
+        if (target == null) return;
+        // Offset relative to the scroll content, centring the target on screen.
+        int y = 0;
+        View v = target;
+        while (v != null && v != homeScrollView) {
+            y += v.getTop();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        int centred = Math.max(0, y - (homeScrollView.getHeight() - target.getHeight()) / 2);
+        homeScrollView.smoothScrollTo(0, centred);
+    }
+
+    private void openLeaderboard(int tab) {
+        if (!isAdded() || getActivity() == null) return;
+        startActivity(new android.content.Intent(requireContext(), LeaderBoardActivity.class)
+                .putExtra(LeaderBoardActivity.EXTRA_TAB, tab));
+    }
+
+    /** Home leaderboard card: top 3 all-time miners with a 10-minute local TTL cache. */
+    private void loadHomeLeaderboard(View root) {
+        final android.widget.LinearLayout rows = root.findViewById(R.id.homeLeaderboardRows);
+        final TextView loading = root.findViewById(R.id.homeLeaderboardLoading);
+        if (rows == null || getContext() == null) return;
+
+        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        long cachedAt = prefs.getLong("home_lb_cache_at", 0L);
+        String cachedJson = prefs.getString("home_lb_cache_json", null);
+        if (cachedJson != null && (System.currentTimeMillis() - cachedAt) < 10 * 60 * 1000L) {
+            try {
+                org.json.JSONArray arr = new org.json.JSONArray(cachedJson);
+                rows.removeAllViews();
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject o = arr.getJSONObject(i);
+                    rows.addView(buildHomeLeaderboardRow(i + 1, o.getString("n"), o.getDouble("c")));
+                }
+                if (loading != null) loading.setVisibility(arr.length() == 0 ? View.VISIBLE : View.GONE);
+                return;
+            } catch (Exception ignored) {}
+        }
+
+        detachHomeLeaderboardListener();
+        homeLeaderboardQuery = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("publicProfiles")
+                .orderByChild("totalcoins").limitToLast(20);
+        homeLeaderboardListener = new com.google.firebase.database.ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
+                        if (!isAdded() || getContext() == null || getView() == null) return;
+                        java.util.List<Object[]> list = new java.util.ArrayList<>();
+                        java.util.Set<String> seenUids = new java.util.HashSet<>();
+                        for (com.google.firebase.database.DataSnapshot u : snap.getChildren()) {
+                            String uid = u.getKey();
+                            if (uid == null || !seenUids.add(uid)) continue;
+                            double total = readDouble(u.child("totalcoins").getValue());
+                            double legacy = readDouble(u.child("legacyCoinsSnapshot").getValue());
+                            double season = readDouble(u.child("seasonCoins").getValue());
+                            if (season <= 0) season = readDouble(u.child("seasonLyx").getValue());
+                            double c = Math.max(total, legacy + season);
+                            if (c <= 0) continue;
+                            String name = u.child("username").getValue(String.class);
+                            if (name == null || name.isEmpty()) name = "Lynx Member";
+                            list.add(new Object[]{name, c});
+                        }
+                        java.util.Collections.sort(list, (a, b) -> Double.compare((double) b[1], (double) a[1]));
+                        rows.removeAllViews();
+                        org.json.JSONArray cacheArr = new org.json.JSONArray();
+                        int n = Math.min(3, list.size());
+                        for (int i = 0; i < n; i++) {
+                            String nm = (String) list.get(i)[0];
+                            double val = (double) list.get(i)[1];
+                            rows.addView(buildHomeLeaderboardRow(i + 1, nm, val));
+                            try {
+                                cacheArr.put(new org.json.JSONObject().put("n", nm).put("c", val));
+                            } catch (Exception ignored) {}
+                        }
+                        requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                                .putLong("home_lb_cache_at", System.currentTimeMillis())
+                                .putString("home_lb_cache_json", cacheArr.toString())
+                                .apply();
+                        if (loading != null) {
+                            if (n == 0) loading.setText("No miners yet. Start mining to take #1.");
+                            loading.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+                        }
+                    }
+
+                    private double readDouble(Object raw) {
+                        if (raw instanceof Number) return ((Number) raw).doubleValue();
+                        if (raw != null) {
+                            try { return Double.parseDouble(raw.toString()); } catch (Exception ignored) {}
+                        }
+                        return 0.0;
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
+                        if (loading != null && isAdded()) loading.setText("Leaderboard unavailable. Tap View all.");
+                    }
+                };
+        homeLeaderboardQuery.addListenerForSingleValueEvent(homeLeaderboardListener);
+    }
+
+    private void detachHomeLeaderboardListener() {
+        if (homeLeaderboardQuery != null && homeLeaderboardListener != null) {
+            homeLeaderboardQuery.removeEventListener(homeLeaderboardListener);
+        }
+        homeLeaderboardQuery = null;
+        homeLeaderboardListener = null;
+    }
+
+    private View buildHomeLeaderboardRow(int rank, String name, double coins) {
+        android.content.Context ctx = requireContext();
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, (int) (8 * d), 0, (int) (8 * d));
+
+        TextView rankTv = new TextView(ctx);
+        rankTv.setText("#" + rank);
+        rankTv.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, rank == 1 ? R.color.colorPrimary : R.color.textSecondary));
+        rankTv.setTextSize(13);
+        rankTv.setLayoutParams(new android.widget.LinearLayout.LayoutParams((int) (32 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(rankTv);
+
+        ImageView badge = new ImageView(ctx);
+        int tier = BadgeTiers.tierFor(coins);
+        badge.setImageResource(BadgeTiers.ICONS[tier]);
+        badge.setImageTintList(androidx.core.content.ContextCompat.getColorStateList(ctx, R.color.colorPrimary));
+        badge.setContentDescription(BadgeTiers.TITLES[tier] + " badge");
+        android.widget.LinearLayout.LayoutParams bLp = new android.widget.LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d));
+        bLp.setMarginEnd((int) (8 * d));
+        badge.setLayoutParams(bLp);
+        row.addView(badge);
+
+        TextView nameTv = new TextView(ctx);
+        nameTv.setText("@" + name);
+        nameTv.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.textPrimary));
+        nameTv.setTextSize(14);
+        nameTv.setSingleLine(true);
+        nameTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        android.widget.LinearLayout.LayoutParams nameLp = new android.widget.LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        nameLp.setMarginEnd((int) (6 * d));
+        nameTv.setLayoutParams(nameLp);
+        row.addView(nameTv);
+
+        TextView tierTv = new TextView(ctx);
+        tierTv.setText(BadgeTiers.TITLES[tier]);
+        tierTv.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.textSecondary));
+        tierTv.setTextSize(11);
+        android.widget.LinearLayout.LayoutParams tierLp = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tierLp.setMarginEnd((int) (8 * d));
+        tierTv.setLayoutParams(tierLp);
+        row.addView(tierTv);
+
+        TextView coinsTv = new TextView(ctx);
+        coinsTv.setText(LeaderBoardAdapter.formatNumber(coins) + " LYX");
+        coinsTv.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.textPrimary));
+        coinsTv.setTextSize(13);
+        row.addView(coinsTv);
+        return row;
+    }
+
     private void showHomeActionMenu(View anchor) {
         try {
             android.widget.PopupMenu popup = new android.widget.PopupMenu(requireContext(), anchor);
-            popup.getMenu().add(0, 1, 0, "Leaderboard");
-            popup.getMenu().add(0, 2, 1, "Earn LYX (Surveys)");
+            popup.getMenu().add(0, 9, 1, "Announcements");
+            popup.getMenu().add(0, 10, 1, "Squad Leaderboard & Winners");
             popup.getMenu().add(0, 3, 2, "LYX Wallet");
             popup.getMenu().add(0, 7, 3, "My Ledger");
             popup.getMenu().add(0, 6, 4, "Seasons");
             popup.getMenu().add(0, 8, 5, "Whitepaper & Roadmap");
             popup.getMenu().add(0, 4, 6, "Refresh");
-            popup.getMenu().add(0, 5, 7, "How LYX Works");
+            popup.getMenu().add(0, 5, 7, "How It Works & Features");
             popup.setOnMenuItemClickListener(item -> {
                 if (!isAdded() || isDetached() || isStateSaved()
                         || getActivity() == null || getActivity().isFinishing() || getActivity().isDestroyed()) {
                     return false;
                 }
                 switch (item.getItemId()) {
-                    case 1:
-                        startActivity(new android.content.Intent(requireContext(), LeaderBoardActivity.class));
+                    case 9:
+                        openAnnouncements();
                         return true;
-                    case 2:
-                        AnalyticsManager.getInstance(requireContext()).logSurveyWallOpened();
-                        startActivity(new android.content.Intent(requireContext(), SurveyActivity.class));
+                    case 10:
+                        startActivity(new android.content.Intent(requireContext(), SquadLeaderboardActivity.class));
                         return true;
                     case 3:
                         startActivity(new android.content.Intent(requireContext(), WalletActivity.class));
@@ -2408,7 +2728,7 @@ public class HomeFragment extends Fragment {
                         ExternalLinkHelper.showComingSoonDialog(
                                 getActivity(),
                                 "Whitepaper & Roadmap",
-                                "Coming soon! Our official Whitepaper, Litepaper, and Roadmap will be published here shortly.");
+                                "Coming soon. Our official Whitepaper, Litepaper, and Roadmap will be published here shortly.");
                         return true;
                     case 6:
                         startActivity(new android.content.Intent(requireContext(), SeasonHubActivity.class));
@@ -2451,11 +2771,26 @@ public class HomeFragment extends Fragment {
             }
         }
         final String displayName = username.trim();
-        homeProfileName.setText(displayName);
+        // Full name from the sign-in account (e.g. "Vikram Somai") when it differs from the
+        // username; the @handle line below always shows the username.
+        String fullName = fuser != null ? fuser.getDisplayName() : null;
+        boolean useFull = fullName != null && !fullName.trim().isEmpty()
+                && !fullName.trim().equalsIgnoreCase(displayName);
+        homeProfileName.setText(useFull ? capitalizeWords(fullName.trim()) : displayName);
         String cleanHandle = displayName.toLowerCase(Locale.US).replaceAll("\\s+", "_");
         homeProfileHandle.setText("@" + cleanHandle);
         String initial = displayName.isEmpty() ? "L" : displayName.substring(0, 1).toUpperCase(Locale.US);
         homeAvatarInitial.setText(initial);
+    }
+
+    private static String capitalizeWords(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : s.split("\\s+")) {
+            if (w.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return sb.toString();
     }
 
     private void populateBalanceUI() {
@@ -2468,6 +2803,9 @@ public class HomeFragment extends Fragment {
         if (homeBalanceSeason != null) {
             homeBalanceSeason.setText(String.format(Locale.US, "%.2f LYX", liveSeason));
         }
+        // Keep the timer's redundant-setText caches in sync with what's now on screen.
+        lastLifetimeBalanceText = String.format(Locale.US, "%.2f LYX", liveLifetime);
+        lastSeasonBalanceText = String.format(Locale.US, "%.2f LYX", liveSeason);
         boolean verified = user != null && user.emailVerified;
         com.google.firebase.auth.FirebaseUser fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if (fbUser != null && fbUser.isEmailVerified()) {
@@ -2478,16 +2816,16 @@ public class HomeFragment extends Fragment {
             homeEmailVerifyBanner.setVisibility(verified ? View.GONE : View.VISIBLE);
         }
         if (txtStatusVerified != null) {
-            txtStatusVerified.setText(verified ? "VERIFIED" : "UNVERIFIED");
-            txtStatusVerified.setTextColor(verified ? android.graphics.Color.parseColor("#FFFFFF") : android.graphics.Color.parseColor("#9CA3AF"));
-            txtStatusVerified.setBackgroundResource(verified ? R.drawable.chip_swiss_active : R.drawable.chip_swiss_inactive);
+            txtStatusVerified.setText(verified ? "Verified" : "Unverified");
+            txtStatusVerified.setTextColor(androidx.core.content.ContextCompat.getColor(txtStatusVerified.getContext(),
+                    verified ? R.color.textPrimary : R.color.textTertiary));
+            // Quiet hairline tag for both states; coral stays reserved for the key figure.
+            txtStatusVerified.setBackgroundResource(R.drawable.chip_swiss_inactive);
         }
         updateSquadBoostIndicator(user);
         updateSessionStateUI(isSessionCurrentlyActive(), getSessionRemainingMs());
-        // Option C: Auto-credit completed session rewards immediately
-        if (user != null && user.isSessionActive && user.sessionStartAt > 0 && getSessionRemainingMs() <= 0) {
-            claimSessionRewards(user.sessionStartAt);
-        }
+        // Option C: Auto-credit completed session rewards immediately (no-op if not due)
+        if (getSessionRemainingMs() <= 0) claimSessionRewards(0L);
     }
 
     /**
@@ -2547,6 +2885,10 @@ public class HomeFragment extends Fragment {
                 return;
             }
             populateProfileHeader();
+            // Badge tier is derived from lifetime LYX: refresh it when the real account data
+            // arrives (the timer only re-ran it on balance ticks, so a capped session kept the
+            // tier computed from the half-loaded startup profile, e.g. "Bronze" instead of Gold).
+            updateBadgeProgress();
             if (homeNodeIdText != null) {
                 homeNodeIdText.setText(UserRepository.getInstance().getShortNodeHexId());
             }
@@ -2581,6 +2923,8 @@ public class HomeFragment extends Fragment {
             if (homeBalanceSeason != null) {
                 homeBalanceSeason.setText(String.format(Locale.US, "%.2f LYX", liveSeason));
             }
+            lastLifetimeBalanceText = String.format(Locale.US, "%.2f LYX", liveLifetime);
+            lastSeasonBalanceText = String.format(Locale.US, "%.2f LYX", liveSeason);
             if (homeEmailVerifyBanner != null) {
                 boolean verified = user.emailVerified;
                 com.google.firebase.auth.FirebaseUser fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
@@ -2596,18 +2940,18 @@ public class HomeFragment extends Fragment {
                 if (fbUser != null && fbUser.isEmailVerified()) {
                     verified = true;
                 }
-                txtStatusVerified.setText(verified ? "VERIFIED" : "UNVERIFIED");
-                txtStatusVerified.setTextColor(verified ? android.graphics.Color.parseColor("#FFFFFF") : android.graphics.Color.parseColor("#9CA3AF"));
-                txtStatusVerified.setBackgroundResource(verified ? R.drawable.chip_swiss_active : R.drawable.chip_swiss_inactive);
+                txtStatusVerified.setText(verified ? "Verified" : "Unverified");
+                txtStatusVerified.setTextColor(androidx.core.content.ContextCompat.getColor(txtStatusVerified.getContext(),
+                        verified ? R.color.textPrimary : R.color.textTertiary));
+                // Quiet hairline tag for both states; coral stays reserved for the key figure.
+                txtStatusVerified.setBackgroundResource(R.drawable.chip_swiss_inactive);
             }
             // Update squad boost indicator reactively from verified active referrals
             updateSquadBoostIndicator(user);
             // Update session active state reactively
             updateSessionStateUI(isSessionCurrentlyActive(), getSessionRemainingMs());
-            // Option C: Auto-credit completed session rewards immediately on data sync
-            if (user != null && user.isSessionActive && user.sessionStartAt > 0 && getSessionRemainingMs() <= 0) {
-                claimSessionRewards(user.sessionStartAt);
-            }
+            // Option C: Auto-credit completed session rewards immediately on data sync (no-op if not due)
+            if (getSessionRemainingMs() <= 0) claimSessionRewards(0L);
             // Update boost state from live Firebase data
             dailyBoostCount = user.dailyBoostCount;
             boostExpiresAt = user.boostExpiresAt;
@@ -2676,7 +3020,8 @@ public class HomeFragment extends Fragment {
             txtStreakClaimAmount.setText("+" + formatStreakLyx(claimableNow) + " LYX");
         }
         if (txtStreakPreview != null) {
-            txtStreakPreview.setText("Tomorrow: +" + formatStreakLyx(tomorrowPreview) + " LYX");
+            txtStreakPreview.setText((onCooldown ? "Next claim: +" + formatStreakLyx(claimableNow)
+                    + " LYX, then +" : "Tomorrow: +") + formatStreakLyx(tomorrowPreview) + " LYX");
         }
 
         if (btnClaimStreak != null) {
@@ -2689,7 +3034,12 @@ public class HomeFragment extends Fragment {
                 btnClaimStreak.setEnabled(false);
                 btnClaimStreak.setAlpha(0.6f);
             } else {
-                btnClaimStreak.setText("Claim +" + formatStreakLyx(claimableNow) + " LYX");
+                // The server pays the streak only while today's session runs; say so up front.
+                // Still tappable: the tap explains and offers to open Mining.
+                boolean sessionOn = UserRepository.getInstance().getSessionRemainingMs(getContext()) > 0;
+                btnClaimStreak.setText(sessionOn
+                        ? "Claim +" + formatStreakLyx(claimableNow) + " LYX"
+                        : "Start mining to unlock +" + formatStreakLyx(claimableNow) + " LYX");
                 btnClaimStreak.setEnabled(true);
                 btnClaimStreak.setAlpha(1.0f);
             }
@@ -2711,12 +3061,10 @@ public class HomeFragment extends Fragment {
             @Override
             public void run() {
                 if (!isAdded()) return;
+                // updateDailyStreakUI() already re-arms a fresh ticker while still on cooldown;
+                // reposting `this` as well left an orphaned runnable that stopStreakCooldownTicker()
+                // could no longer remove (ticks doubled every second and survived onPause/hide).
                 updateDailyStreakUI();
-                long remaining = currentStreakState.cooldownRemainingMs(
-                        AntiCheatValidator.getInstance(requireContext()).getServerTime());
-                if (remaining > 0) {
-                    streakCooldownHandler.postDelayed(this, 1000);
-                }
             }
         };
         streakCooldownHandler.postDelayed(streakCooldownTicker, 1000);
@@ -2931,11 +3279,12 @@ public class HomeFragment extends Fragment {
             btnClaim.setAlpha(currentStreak >= milestone.daysRequired ? 1.0f : 0.5f);
 
             // Check if already claimed (idempotent)
-            userRef.child("claimed_milestones").child(String.valueOf(milestone.daysRequired))
-                    .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+            userRef.addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
                         @Override
                         public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
-                            boolean alreadyClaimed = snapshot.exists();
+                            String key = String.valueOf(milestone.daysRequired);
+                            boolean alreadyClaimed = snapshot.child("claimedStreakMilestones").child(key).exists()
+                                    || snapshot.child("claimed_milestones").child(key).exists();
                             btnClaim.setEnabled(!alreadyClaimed && currentStreak >= milestone.daysRequired);
                             btnClaim.setText(alreadyClaimed ? "Claimed" : "Claim");
                             btnClaim.setAlpha(alreadyClaimed ? 0.5f : 1.0f);
@@ -2960,8 +3309,9 @@ public class HomeFragment extends Fragment {
             textContainer.setOrientation(LinearLayout.VERTICAL);
             textContainer.setLayoutParams(new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-            textContainer.addView(title);
-            textContainer.addView(subtitle);
+            // title/subtitle are children of the inflated two-line `row`; adding them directly
+            // threw IllegalStateException ("child already has a parent") and crashed the sheet.
+            textContainer.addView(row);
 
             rowContainer.addView(textContainer);
             rowContainer.addView(btnClaim);
@@ -2971,70 +3321,33 @@ public class HomeFragment extends Fragment {
         showDialogSafely(dialog);
     }
 
+    /** Streak milestones are paid by the server (claimStreakMilestones), once each. */
     private void claimMilestone(MiningStreakManager.StreakMilestone milestone, String uid,
                                  com.google.firebase.database.DatabaseReference userRef,
                                  com.google.android.material.button.MaterialButton btnClaim) {
-        // Idempotent: transaction ensures single claim
-        userRef.child("claimed_milestones").child(String.valueOf(milestone.daysRequired))
-                .runTransaction(new com.google.firebase.database.Transaction.Handler() {
-                    @NonNull
-                    @Override
-                    public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData currentData) {
-                        if (currentData.getValue() != null) {
-                            return com.google.firebase.database.Transaction.abort();
-                        }
-                        currentData.setValue(System.currentTimeMillis());
-                        return com.google.firebase.database.Transaction.success(currentData);
+        btnClaim.setEnabled(false);
+        EconomyApi.call("claimStreakMilestones", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                btnClaim.setText("Claimed");
+                btnClaim.setAlpha(0.5f);
+                double credited = EconomyApi.d(r, "credited");
+                if (isAdded() && getContext() != null) {
+                    if (credited > 0) {
+                        ToastUtils.showSuccess(getContext(), "+" + (long) credited + " LYX claimed");
+                        try { WalletManager.getInstance(getContext()).refreshBalance(); } catch (Exception ignored) {}
+                    } else {
+                        ToastUtils.showInfo(getContext(), "Milestone already claimed");
                     }
+                }
+            }
 
-                    @Override
-                    public void onComplete(@Nullable com.google.firebase.database.DatabaseError error, boolean committed,
-                                           @Nullable com.google.firebase.database.DataSnapshot snapshot) {
-                        if (committed && error == null && milestone.bonusTokens > 0) {
-                            userRef.child("totalcoins").runTransaction(new com.google.firebase.database.Transaction.Handler() {
-                                @NonNull
-                                @Override
-                                public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData currentData) {
-                                    Object raw = currentData.getValue();
-                                    double current = 0.0;
-                                    if (raw instanceof Number) current = ((Number) raw).doubleValue();
-                                    currentData.setValue(current + milestone.bonusTokens);
-                                    return com.google.firebase.database.Transaction.success(currentData);
-                                }
-
-                    @Override
-                    public void onComplete(@Nullable com.google.firebase.database.DatabaseError error2, boolean committed2, @Nullable com.google.firebase.database.DataSnapshot snapshot2) {
-                        if (committed2 && error2 == null) {
-                            // Also credit seasonCoins atomically
-                            userRef.child("seasonCoins").runTransaction(new com.google.firebase.database.Transaction.Handler() {
-                                @NonNull
-                                @Override
-                                public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData currentData) {
-                                    Object raw = currentData.getValue();
-                                    double current = 0.0;
-                                    if (raw instanceof Number) current = ((Number) raw).doubleValue();
-                                    currentData.setValue(current + milestone.bonusTokens);
-                                    return com.google.firebase.database.Transaction.success(currentData);
-                                }
-
-                                @Override
-                                public void onComplete(@Nullable com.google.firebase.database.DatabaseError error3, boolean committed3, @Nullable com.google.firebase.database.DataSnapshot snapshot3) {
-                                    if (committed3 && error3 == null) {
-                                        btnClaim.setText("Claimed");
-                                        btnClaim.setEnabled(false);
-                                        btnClaim.setAlpha(0.5f);
-                                        if (isAdded() && getContext() != null) {
-                                            ToastUtils.showSuccess(getContext(), "+" + milestone.bonusTokens + " LYX claimed");
-                                        }
-                                    }
-                                }
-                            });
-                        }
-                    }
-                            });
-                        }
-                    }
-                });
+            @Override
+            public void onError(@NonNull String message) {
+                btnClaim.setEnabled(true);
+                if (isAdded() && getContext() != null) ToastUtils.showInfo(getContext(), message);
+            }
+        });
     }
 
     private void loadStarterChecklist() {
@@ -3080,6 +3393,7 @@ public class HomeFragment extends Fragment {
                         .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
                             @Override
                             public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snapshot) {
+                                if (!isAdded() || getView() == null) return;
                                 int count = 0;
                                 if (snapshot.exists()) {
                                     for (com.google.firebase.database.DataSnapshot child : snapshot.getChildren()) {
@@ -3157,10 +3471,10 @@ public class HomeFragment extends Fragment {
         if (starterStep3Icon != null) starterStep3Icon.setColorFilter(step3 ? emerald : pending);
         if (starterStep4Icon != null) starterStep4Icon.setColorFilter(step4 ? emerald : pending);
 
-        if (starterStep1Subtitle != null) starterStep1Subtitle.setText(step1 ? "Username set ✓" : "Personalize your profile");
-        if (starterStep2Subtitle != null) starterStep2Subtitle.setText(step2 ? "Session started ✓" : "Begin cloud session");
-        if (starterStep3Subtitle != null) starterStep3Subtitle.setText(step3 ? "Community joined ✓" : "Telegram & X updates");
-        if (starterStep4Subtitle != null) starterStep4Subtitle.setText(step4 ? "3 friends invited ✓" : "Build your squad");
+        if (starterStep1Subtitle != null) starterStep1Subtitle.setText(step1 ? "Username set" : "Personalize your profile");
+        if (starterStep2Subtitle != null) starterStep2Subtitle.setText(step2 ? "Session started" : "Begin cloud session");
+        if (starterStep3Subtitle != null) starterStep3Subtitle.setText(step3 ? "Community joined" : "Telegram & X updates");
+        if (starterStep4Subtitle != null) starterStep4Subtitle.setText(step4 ? "3 friends invited" : "Build your squad");
     }
 
     private void openCommunityLinks() {
@@ -3172,16 +3486,10 @@ public class HomeFragment extends Fragment {
                 .setItems(options, (d, which) -> {
                     if (which == 0) {
                         // Telegram
-                        Uri uri = Uri.parse("https://t.me/lynxnetwork");
-                        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
+                        openUrlSafely("https://t.me/lynxnetwork");
                     } else {
                         // X
-                        Uri uri = Uri.parse("https://x.com/lynxnetwork");
-                        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
+                        openUrlSafely("https://x.com/lynxnetwork");
                     }
                     markStarterStep(3);
                 })
@@ -3189,11 +3497,30 @@ public class HomeFragment extends Fragment {
         showDialogSafely(dialog);
     }
 
+    /** Opens a URL without crashing when no browser/app can handle it. */
+    private void openUrlSafely(String url) {
+        if (!isAdded() || getContext() == null) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            ToastUtils.showInfo(requireContext(), "No browser found to open " + url);
+        }
+    }
+
 
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        detachAnnouncementBanner();
+        detachSquadWinnersNewBadge();
+        detachHomeLeaderboardListener();
+        detachHomeNewsListener();
+        homeNewsLoaded = false;
+        if (spotlightTour != null) { spotlightTour.dismissSilently(); spotlightTour = null; }
+        if (liveFeed != null) { liveFeed.stop(); liveFeed = null; }
         stopSessionTimer();
         stopBoostTimer();
         stopStreakCooldownTicker();
@@ -3208,10 +3535,6 @@ public class HomeFragment extends Fragment {
         if (userDataListener != null) {
             UserRepository.getInstance().removeUserDataListener(userDataListener);
             userDataListener = null;
-        }
-        if (halvingConfigListener != null) {
-            UserRepository.getInstance().removeConfigListener(halvingConfigListener);
-            halvingConfigListener = null;
         }
         if (nodeIdCopyResetRunnable != null) {
             nodeIdCopyResetHandler.removeCallbacks(nodeIdCopyResetRunnable);

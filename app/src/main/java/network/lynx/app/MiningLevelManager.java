@@ -97,7 +97,7 @@ public class MiningLevelManager {
             new LevelMilestone(35, "★", "Legend"),
             new LevelMilestone(40, "★", "King"),
             new LevelMilestone(45, "◆", "Diamond"),
-            new LevelMilestone(50, "🔱", "Supreme Miner"),
+            new LevelMilestone(50, "★", "Supreme Miner"),
     };
 
     public static class LevelMilestone {

@@ -262,46 +262,13 @@ public class MiningStreakManager {
         }
 
         userRef.child("miningStreak").setValue(streakData);
-        userRef.child("streakCount").setValue(currentStreak);
+        // streakCount is server-written (claimDailyStreak).
     }
 
+    /** Milestone bonuses are paid by the server (economy.js claimStreakMilestones), once each. */
     private void awardMilestoneBonus(StreakMilestone milestone) {
-        if (userRef == null || milestone.bonusTokens <= 0) return;
-
-        // currentStreak/lastMiningDate live only in local SharedPreferences, so clearing app
-        // data (or reinstalling) resets them to zero and would re-trigger this same milestone
-        // on the next mining session. Gate the actual payout on a server-side "already claimed"
-        // record so a local-state reset can't re-pay a milestone already credited server-side.
-        final DatabaseReference milestoneRef = userRef.child("claimedStreakMilestones")
-                .child(String.valueOf(milestone.daysRequired));
-
-        milestoneRef.runTransaction(new Transaction.Handler() {
-            @NonNull
-            @Override
-            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                if (currentData.getValue() != null) {
-                    return Transaction.abort(); // already claimed - don't overwrite, don't pay again
-                }
-                currentData.setValue(ServerValue.TIMESTAMP);
-                return Transaction.success(currentData);
-            }
-
-            @Override
-            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
-                if (error != null || !committed) {
-                    Log.d(TAG, "Milestone " + milestone.daysRequired + " already claimed server-side, skipping bonus.");
-                    return;
-                }
-
-                // Credit totalcoins, seasonCoins, and bonusEarnings atomically via WalletManager
-                try {
-                    WalletManager.getInstance(context).addTokens(milestone.bonusTokens, "bonus", milestone.title + " Milestone");
-                    Log.d(TAG, "Awarded " + milestone.bonusTokens + " LYX for reaching " + milestone.title + " milestone!");
-                } catch (Exception e) {
-                    Log.e(TAG, "Error awarding milestone bonus via WalletManager", e);
-                }
-            }
-        });
+        if (milestone.bonusTokens <= 0) return;
+        EconomyApi.fire("claimStreakMilestones");
     }
 
     public static float getMultiplierForStreak(int streak) {

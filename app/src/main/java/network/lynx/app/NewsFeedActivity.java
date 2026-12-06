@@ -52,6 +52,11 @@ public class NewsFeedActivity extends AppCompatActivity {
             EdgeToEdge.enable(this);
         } catch (Throwable ignored) {}
         setContentView(R.layout.activity_news_feed);
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+            androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+            return insets;
+        });
 
         initializeViews();
         setupRecyclerView();
@@ -61,6 +66,10 @@ public class NewsFeedActivity extends AppCompatActivity {
 
     private void initializeViews() {
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
+        View btnAnnouncements = findViewById(R.id.btnNewsAnnouncements);
+        if (btnAnnouncements != null) {
+            btnAnnouncements.setOnClickListener(v -> startActivity(new Intent(this, AnnouncementsActivity.class)));
+        }
 
         emptyStateLayout = findViewById(R.id.emptyStateLayout);
         recyclerView = findViewById(R.id.newsRecyclerView);
@@ -150,7 +159,14 @@ public class NewsFeedActivity extends AppCompatActivity {
                     if (snapshot.exists()) {
                         List<NewsItem> liveArticles = new ArrayList<>();
                         for (DataSnapshot ds : snapshot.getChildren()) {
-                            NewsItem item = ds.getValue(NewsItem.class);
+                            NewsItem item;
+                            try {
+                                // A malformed node (non-object child, or e.g. a numeric "date")
+                                // throws DatabaseException on the main thread and crashed the screen.
+                                item = ds.getValue(NewsItem.class);
+                            } catch (Exception e) {
+                                continue;
+                            }
                             if (item != null) {
                                 if (item.getImageRes() == 0) {
                                     item.setImageRes(R.drawable.img_news_placeholder);
@@ -172,13 +188,16 @@ public class NewsFeedActivity extends AppCompatActivity {
                     // Fallback to curated articles silently
                 }
             };
-            newsRef.addValueEventListener(newsListener);
+            newsRef.limitToLast(30).addListenerForSingleValueEvent(newsListener);
         } catch (Exception ignored) {}
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
+    protected void onDestroy() {
+        super.onDestroy();
+        // Removed in onDestroy (not onStop): the listener is only added in onCreate, so
+        // removing it on onStop (e.g. opening the share sheet) killed live news for the
+        // rest of the visit.
         // newsRef.addValueEventListener() used to have no matching removeEventListener anywhere
         // in this class - every visit to this screen stacked another live listener that
         // Firebase's SDK holds forever (implicitly retaining this Activity and its views via
@@ -246,7 +265,7 @@ public class NewsFeedActivity extends AppCompatActivity {
                         "• Seamless token migration for all preserved season vault balances.\n" +
                         "• Tier-1 Decentralized (DEX) and Centralized (CEX) exchange listings.\n\n" +
                         "---\n\n" +
-                        "Maintain your daily check-in streak—Season 2 pioneers hold verified Genesis status when Phase 2 unlocks!",
+                        "Maintain your daily check-in streak—Season 2 pioneers hold verified Genesis status when Phase 2 unlocks",
                 "Nov 27, 2026",
                 "5 min read",
                 R.drawable.img_news_roadmap,
@@ -256,15 +275,15 @@ public class NewsFeedActivity extends AppCompatActivity {
         items.add(new NewsItem(
                 "ANNOUNCEMENT",
                 "Lynx Blockchain: Roadmap, Public Testnet & Governance",
-                "Development for Lynx Network's high-speed Layer-1 blockchain has officially entered Phase 2! Optimized for instant micro-rewards and decentralized mobile mining.",
-                "We are thrilled to unveil the updated Lynx Blockchain Development Roadmap!\n\n" +
+                "Development for Lynx Network's high-speed Layer-1 blockchain has officially entered Phase 2. Optimized for instant micro-rewards and decentralized mobile mining.",
+                "We are thrilled to unveil the updated Lynx Blockchain Development Roadmap\n\n" +
                         "Key Highlights:\n" +
                         "• Ultra-fast sub-second block finality inspired by Solana & Aptos.\n" +
                         "• Proof-of-Engagement (PoE) consensus rewarding active mobile pioneers.\n" +
                         "• Zero gas fees for in-network peer-to-peer LYX transfers.\n\n" +
                         "Public Testnet Beta Launch:\n" +
                         "The testnet validator nodes are scheduled to go live in Mid-2026. All active pioneers on Lynx Network will receive early beta invitations with exclusive Genesis NFT badges and boosted airdrops.\n\n" +
-                        "Stay active, keep your sessions synced daily, and invite your squad to increase your Genesis tier standing!",
+                        "Stay active, keep your sessions synced daily, and invite your squad to increase your Genesis tier standing",
                 "Nov 20, 2026",
                 "4 min read",
                 R.drawable.img_news_placeholder,
@@ -293,13 +312,13 @@ public class NewsFeedActivity extends AppCompatActivity {
                 "UPDATE",
                 "Mobile App Release: Squad Boost System",
                 "The new release brings deterministic reward mechanics and real-time balance synchronization.",
-                "Version 2.4 is now available across all platforms!\n\n" +
+                "Version 2.4 is now available across all platforms\n\n" +
                         "What's New:\n" +
                         "• Redesigned Squad Boost: Earn bonuses based on verified squad activity.\n" +
                         "• Progressive Daily Bonus: Win up to 100+ LYX on any daily claim.\n" +
                         "• Offline Earning Mode: Continue earning tokens even when disconnected from the internet.\n" +
                         "• Instant Balance Sync: Real-time atomic transactions connected to your Lynx account.\n\n" +
-                        "Update your app today and claim your daily bonus in the Rewards section!",
+                        "Update your app today and claim your daily bonus in the Rewards section",
                 "Nov 15, 2026",
                 "3 min read",
                 R.drawable.img_news_placeholder,
@@ -342,7 +361,7 @@ public class NewsFeedActivity extends AppCompatActivity {
         TextView contentText = view.findViewById(R.id.readerContent);
         ImageView coverImage = view.findViewById(R.id.readerImage);
 
-        categoryBadge.setText(item.getCategory().toUpperCase());
+        categoryBadge.setText(NewsAdapter.sentenceCase(item.getCategory()));
         titleText.setText(item.getTitle());
         authorText.setText(item.getAuthor());
         dateText.setText(item.getDate());
@@ -367,7 +386,7 @@ public class NewsFeedActivity extends AppCompatActivity {
     }
 
     private void shareArticle(NewsItem item) {
-        String shareText = "📖 " + item.getTitle() + "\n\n"
+        String shareText = item.getTitle() + "\n\n"
                 + item.getDescription() + "\n\n"
                 + "Read more and start mining LYX on Lynx Network:\n"
                 + "https://lynx.network/blog";

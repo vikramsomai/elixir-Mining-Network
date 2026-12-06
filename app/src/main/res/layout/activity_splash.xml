@@ -18,11 +18,14 @@
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
+        android:paddingTop="64dp"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@+id/splashBottomGroup"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintVertical_bias="0.44">
+        app:layout_constraintVertical_bias="0.5">
+        <!-- paddingTop = height of the name + tagline below the logo, so the LOGO (not the
+             whole block) sits at screen centre, exactly where the system splash drew it. -->
 
         <!-- Crisp geometric brand vector without flattening tint -->
         <ImageView
@@ -38,12 +41,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="LYNX NETWORK"
+            android:text="Lynx Network"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="22sp"
-            android:textStyle="bold"
+            android:textSize="24sp"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.08"
             android:includeFontPadding="false" />
 
         <!-- Ecosystem Subtitle / Category Label -->
@@ -52,11 +53,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="LOYALTY REWARDS ECOSYSTEM"
+            android:text="Loyalty rewards ecosystem"
             android:textColor="@color/textTertiary"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:fontFamily="sans-serif"
-            android:letterSpacing="0.16"
             android:includeFontPadding="false" />
 
     </LinearLayout>
@@ -81,12 +81,11 @@
             android:id="@+id/splashCaption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:text="PREPARING SESSION"
+            android:layout_marginBottom="8dp"
+            android:text="Preparing session"
             android:textColor="@color/textTertiary"
-            android:textSize="10sp"
+            android:textSize="12sp"
             android:fontFamily="sans-serif"
-            android:letterSpacing="0.14"
             android:includeFontPadding="false" />
 
         <!-- Refined, compact Swiss progress line -->

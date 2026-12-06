@@ -24,7 +24,7 @@
         <ImageView
             android:id="@+id/newsImage"
             android:layout_width="match_parent"
-            android:layout_height="170dp"
+            android:layout_height="168dp"
             android:scaleType="centerCrop"
             android:src="@drawable/img_news_placeholder"
             android:contentDescription="Blog cover image"/>
@@ -41,17 +41,16 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginBottom="10dp">
+                android:layout_marginBottom="8dp">
 
                 <TextView
                     android:id="@+id/newsCategory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ANNOUNCEMENT"
+                    android:text="Announcement"
                     android:textColor="@color/white"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
                     android:background="@drawable/chip_selected"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"/>
@@ -65,10 +64,11 @@
                     android:id="@+id/newsReadTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⏱ 3 min read"
+                    android:text="3 min read"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"/>
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
             </LinearLayout>
 
             <!-- Title -->
@@ -76,28 +76,27 @@
                 android:id="@+id/newsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Article Title"
+                android:text="Article title"
                 android:textColor="@color/textPrimary"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"
-                android:textStyle="bold"
                 android:lineSpacingExtra="3dp"
                 android:maxLines="2"
                 android:ellipsize="end"
-                android:layout_marginBottom="6dp"/>
+                android:layout_marginBottom="8dp"/>
 
             <!-- Excerpt Description -->
             <TextView
                 android:id="@+id/newsDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Article description excerpt goes here..."
+                android:text="Article description"
                 android:textColor="@color/textSecondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:maxLines="3"
                 android:ellipsize="end"
                 android:lineSpacingExtra="3dp"
-                android:layout_marginBottom="14dp"/>
+                android:layout_marginBottom="16dp"/>
 
             <!-- Divider Line -->
             <View
@@ -114,8 +113,8 @@
                 android:gravity="center_vertical">
 
                 <ImageView
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
                     android:src="@drawable/ic_clock"
                     app:tint="@color/textTertiary"
                     android:contentDescription="Date"/>
@@ -125,7 +124,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="8dp"
                     android:text="Nov 27, 2026"
                     android:textColor="@color/textTertiary"
                     android:textSize="12sp"
@@ -135,11 +134,10 @@
                     android:id="@+id/readMoreButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Read Article →"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textStyle="bold"/>
+                    android:text="Read article →"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -149,116 +149,45 @@ public class AchievementManager {
         });
     }
 
-    public void checkAchievements(double totalCoins, int referrals, int streak, int spins) {
-        checkAndUnlock(AchievementType.FIRST_SESSION, totalCoins >= 1);
-        checkAndUnlock(AchievementType.SESSION_NOVICE, totalCoins >= 100);
-        checkAndUnlock(AchievementType.SESSION_APPRENTICE, totalCoins >= 500);
-        checkAndUnlock(AchievementType.SESSION_EXPERT, totalCoins >= 2000);
-        checkAndUnlock(AchievementType.SESSION_MASTER, totalCoins >= 10000);
-        checkAndUnlock(AchievementType.STREAK_STARTER, streak >= 3);
-        checkAndUnlock(AchievementType.STREAK_KEEPER, streak >= 7);
-        checkAndUnlock(AchievementType.STREAK_CHAMPION, streak >= 30);
-        checkAndUnlock(AchievementType.FIRST_REFERRAL, referrals >= 1);
-        checkAndUnlock(AchievementType.REFERRAL_STAR, referrals >= 5);
-        checkAndUnlock(AchievementType.LUCKY_SPINNER, spins >= 10);
-    }
-
-    private void checkAndUnlock(AchievementType type, boolean condition) {
-        if (!condition) return;
-        if (isAchievementUnlocked(type)) return;
-        unlockAchievement(type);
-    }
-
-    private boolean isAchievementUnlocked(AchievementType type) {
-        for (Achievement a : unlockedAchievements) {
-            if (a.getType() == type && a.isUnlocked()) {
-                return true;
-            }
-        }
-        return prefs.getBoolean(type.getId() + "_unlocked", false);
-    }
+    private long lastServerCheckMs = 0L;
 
     /**
-     * checkAndUnlock()'s isAchievementUnlocked() check (in-memory list + local prefs) and this
-     * method used to be a plain check-then-act: two near-simultaneous calls to
-     * checkAchievements() (e.g. a UI callback racing a Firebase listener) could both observe
-     * "not unlocked" before either write landed, and each would independently run its own
-     * totalcoins transaction - the arithmetic itself was atomic, but the ELIGIBILITY decision
-     * wasn't, so the reward got added twice. Gating on a transaction over the achievement
-     * record itself (instead of a plain setValue()) makes the unlock-or-not decision atomic:
-     * only the call that actually wins the transaction (finds the record still absent) goes on
-     * to credit the reward; a losing concurrent call sees committed=false and stops.
+     * The server (economy.js checkAchievements) evaluates every condition from its own data
+     * and pays each newly unlocked achievement exactly once. The arguments are ignored; they
+     * only mark that progress may have changed. Throttled to one call per minute.
      */
-    private void unlockAchievement(AchievementType type) {
-        if (userRef == null) return;
-        final long now = System.currentTimeMillis();
-
-        DatabaseReference achievementRef = userRef.child("achievements").child(type.getId());
-        achievementRef.runTransaction(new Transaction.Handler() {
-            @NonNull
+    public void checkAchievements(double totalCoins, int referrals, int streak, int spins) {
+        if (userRef == null || prefs == null) return;
+        long nowMs = android.os.SystemClock.elapsedRealtime();
+        if (nowMs - lastServerCheckMs < 60_000L) return;
+        lastServerCheckMs = nowMs;
+        EconomyApi.call("checkAchievements", new EconomyApi.Callback() {
             @Override
-            public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                if (currentData.getValue() != null) {
-                    return Transaction.abort(); // already unlocked server-side
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                Object raw = r.get("unlocked");
+                if (!(raw instanceof java.util.List) || ((java.util.List<?>) raw).isEmpty()) return;
+                long now = System.currentTimeMillis();
+                for (Object idObj : (java.util.List<?>) raw) {
+                    String id = String.valueOf(idObj);
+                    for (AchievementType type : AchievementType.values()) {
+                        if (!type.getId().equals(id)) continue;
+                        prefs.edit().putBoolean(id + "_unlocked", true).putLong(id + "_time", now).apply();
+                        Achievement achievement = new Achievement(type, true, now);
+                        for (int i = 0; i < unlockedAchievements.size(); i++) {
+                            if (unlockedAchievements.get(i).getType() == type) {
+                                unlockedAchievements.set(i, achievement);
+                                break;
+                            }
+                        }
+                        notifyAchievementUnlocked(achievement);
+                    }
                 }
-                Map<String, Object> achievementData = new HashMap<>();
-                achievementData.put("unlockedAt", now);
-                achievementData.put("tokenReward", type.getTokenReward());
-                achievementData.put("boostBonus", type.getBoostBonus());
-                currentData.setValue(achievementData);
-                return Transaction.success(currentData);
+                try { WalletManager.getInstance(context).refreshBalance(); } catch (Exception ignored) {}
             }
 
             @Override
-            public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
-                if (error != null) {
-                    Log.e(TAG, "Achievement unlock transaction failed", error.toException());
-                    try {
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                                .setCustomKey("operation", "achievement_unlock");
-                        com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                    } catch (Exception ignored) {}
-                    return;
-                }
-                if (!committed) {
-                    Log.d(TAG, "Achievement " + type.getId() + " already unlocked server-side, skipping duplicate credit.");
-                    return;
-                }
-
-                prefs.edit()
-                        .putBoolean(type.getId() + "_unlocked", true)
-                        .putLong(type.getId() + "_time", now)
-                        .apply();
-
-                userRef.child("totalcoins").runTransaction(new Transaction.Handler() {
-                    @NonNull
-                    @Override
-                    public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                        double currentCoins = UserDataSanitizer.coerceDouble(currentData.getValue(), 0.0);
-                        currentData.setValue(currentCoins + type.getTokenReward());
-                        return Transaction.success(currentData);
-                    }
-
-                    @Override
-                    public void onComplete(@Nullable DatabaseError coinError, boolean coinCommitted, @Nullable DataSnapshot coinSnapshot) {
-                        if (coinCommitted) {
-                            try {
-                                WalletManager.getInstance(context).refreshBalance();
-                            } catch (Exception ignored) {}
-                        }
-                    }
-                });
-
-                Achievement achievement = new Achievement(type, true, now);
-                for (int i = 0; i < unlockedAchievements.size(); i++) {
-                    if (unlockedAchievements.get(i).getType() == type) {
-                        unlockedAchievements.set(i, achievement);
-                        break;
-                    }
-                }
-
-                notifyAchievementUnlocked(achievement);
-                Log.d(TAG, "Achievement unlocked: " + type.getTitle() + " | Reward: " + type.getTokenReward() + " LYX");
+            public void onError(@NonNull String message) {
+                Log.w(TAG, "checkAchievements failed: " + message);
             }
         });
     }

@@ -76,9 +76,16 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
             }
         }
 
-        // Subtitle (Season tickets / OG Vault / Active status)
+        // Subtitle (Season 1 / Season 2 / Badge Tier / Active status)
         if (holder.subtitle != null) {
-            if (model.isSeasonMode()) {
+            if ("Season 1".equals(model.getBadgeTitle())) {
+                holder.subtitle.setText("Season 1 • Completed");
+            } else if ("Season 2".equals(model.getBadgeTitle())) {
+                holder.subtitle.setText("Season 2 • Active");
+            } else if (model.getBadgeTitle() != null) {
+                holder.subtitle.setText(model.getBadgeTitle() + " Badge"
+                        + (model.isOg() ? " • OG Founder" : " • Miner"));
+            } else if (model.isSeasonMode()) {
                 if (model.getSeasonTickets() > 0) {
                     holder.subtitle.setText(model.getSeasonTickets() + " Tickets • Season Entry");
                 } else {
@@ -141,10 +148,10 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
         boolean isCurrentUser = model.getUid() != null && model.getUid().equals(currentUid);
         if (holder.itemCard != null) {
             if (isCurrentUser) {
-                holder.itemCard.setCardBackgroundColor(Color.parseColor("#FFF5F1"));
+                holder.itemCard.setCardBackgroundColor(ContextCompat.getColor(context, R.color.surfaceVariant));
                 holder.itemCard.setStrokeColor(ContextCompat.getColor(context, R.color.colorPrimary));
                 holder.itemCard.setStrokeWidth((int) (1.5f * context.getResources().getDisplayMetrics().density));
-                holder.itemCard.setCardElevation(3f * context.getResources().getDisplayMetrics().density);
+                holder.itemCard.setCardElevation(0f);
             } else {
                 holder.itemCard.setCardBackgroundColor(ContextCompat.getColor(context, R.color.cardBackground));
                 holder.itemCard.setStrokeColor(ContextCompat.getColor(context, R.color.borderColor));
@@ -173,7 +180,9 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
 
             @Override
             public boolean areItemsTheSame(int oldItemPosition, int newItemPosition) {
-                return items.get(oldItemPosition).getUid().equals(newItems.get(newItemPosition).getUid());
+                return java.util.Objects.equals(
+                        items.get(oldItemPosition).getUid(),
+                        newItems.get(newItemPosition).getUid());
             }
 
             @Override
@@ -187,14 +196,10 @@ public class LeaderBoardAdapter extends RecyclerView.Adapter<LeaderBoardViewHold
     }
 
     public static String formatNumber(Double number) {
-        if (number == null) return "0.0";
-        DecimalFormat decimalFormat = new DecimalFormat("#.#");
+        if (number == null) return "0.00";
         if (number >= 1_000_000) {
-            return decimalFormat.format(number / 1_000_000.0) + "M";
-        } else if (number >= 1_000) {
-            return decimalFormat.format(number / 1_000.0) + "K";
-        } else {
-            return decimalFormat.format(number);
+            return String.format(java.util.Locale.US, "%.2fM", number / 1_000_000.0);
         }
+        return String.format(java.util.Locale.US, "%,.2f", number);
     }
 }

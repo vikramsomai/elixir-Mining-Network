@@ -96,6 +96,8 @@ public class ProfileFragment extends Fragment {
     private TextView profileEligibilityBalance;
     // Season & Badges nav card
     private View profileSeasonHubCard;
+    private View profileAnnouncementsCard;
+    private View profileHowItWorksCard;
     private TextView profileSeasonHubSubtitle;
     // Pioneer verification checklist
     private LinearLayout profileVerificationRows;
@@ -216,7 +218,18 @@ public class ProfileFragment extends Fragment {
         profileVerifiedBadge = view.findViewById(R.id.profileVerifiedBadge);
         profileVerifyEmailCard = view.findViewById(R.id.profileVerifyEmailCard);
         profileSeasonHubCard = view.findViewById(R.id.profileSeasonHubCard);
+        profileAnnouncementsCard = view.findViewById(R.id.profileAnnouncementsCard);
+        profileHowItWorksCard = view.findViewById(R.id.profileHowItWorksCard);
         profileSeasonHubSubtitle = view.findViewById(R.id.profileSeasonHubSubtitle);
+        profileActiveSeasonRow = view.findViewById(R.id.profileActiveSeasonRow);
+        profileActiveSeasonLabel = view.findViewById(R.id.profileActiveSeasonLabel);
+        profileActiveSeasonRange = view.findViewById(R.id.profileActiveSeasonRange);
+        profileActiveSeasonCoins = view.findViewById(R.id.profileActiveSeasonCoins);
+        profileActiveSeasonCountdown = view.findViewById(R.id.profileActiveSeasonCountdown);
+        profileLegacySeasonRow = view.findViewById(R.id.profileLegacySeasonRow);
+        profileLegacySeasonLabel = view.findViewById(R.id.profileLegacySeasonLabel);
+        profileLegacySeasonPill = view.findViewById(R.id.profileLegacySeasonPill);
+        profileLegacySeasonCoins = view.findViewById(R.id.profileLegacySeasonCoins);
 
         TextView profileVersion = view.findViewById(R.id.profileVersion);
         if (profileVersion != null) {
@@ -422,11 +435,11 @@ public class ProfileFragment extends Fragment {
 
         if (profileVerifyEmailStatusPill != null) {
             if (isEmailVerified) {
-                profileVerifyEmailStatusPill.setText("VERIFIED NODE");
+                profileVerifyEmailStatusPill.setText("Verified node");
                 profileVerifyEmailStatusPill.setTextColor(android.graphics.Color.parseColor("#10B981"));
                 profileVerifyEmailStatusPill.setBackground(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.bg_badge_pill_verified));
             } else {
-                profileVerifyEmailStatusPill.setText("UNVERIFIED");
+                profileVerifyEmailStatusPill.setText("Unverified");
                 profileVerifyEmailStatusPill.setTextColor(android.graphics.Color.parseColor("#EF4444"));
                 profileVerifyEmailStatusPill.setBackground(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.bg_badge_pill_unverified));
             }
@@ -571,22 +584,25 @@ public class ProfileFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        // Tap the name / handle to edit the username (with reserved-word validation).
+        // Tap the name / handle / security card to open Account & Security (where username edit is hosted).
         if (profileName != null) {
             profileName.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), ProfileEditActivity.class)));
+                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
+                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
         }
         if (profileUsername != null) {
             profileUsername.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), ProfileEditActivity.class)));
+                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
+                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
         }
         if (profileEditIcon != null) {
             profileEditIcon.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), ProfileEditActivity.class)));
+                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
+                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
         }
         if (profileAccountSecurityCard != null) {
             profileAccountSecurityCard.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), ProfileEditActivity.class)));
+                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)));
         }
         if (profileNodeIdPill != null) {
             profileNodeIdPill.setOnClickListener(v -> copyNodeIdToClipboard());
@@ -616,7 +632,7 @@ public class ProfileFragment extends Fragment {
                 ExternalLinkHelper.showComingSoonDialog(
                         a,
                         "Whitepaper & Roadmap",
-                        "Coming soon! Our official Whitepaper, Litepaper, and Roadmap will be published here shortly.");
+                        "Coming soon. Our official Whitepaper, Litepaper, and Roadmap will be published here shortly.");
             });
         }
 
@@ -660,6 +676,16 @@ public class ProfileFragment extends Fragment {
         if (profileVerifyEmailCard != null) {
             profileVerifyEmailCard.setOnClickListener(v ->
                     EmailVerificationHelper.showVerificationDialog(requireContext(), this::refreshUserInfo));
+        }
+
+        if (profileAnnouncementsCard != null) {
+            profileAnnouncementsCard.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), AnnouncementsActivity.class)));
+        }
+
+        if (profileHowItWorksCard != null) {
+            profileHowItWorksCard.setOnClickListener(v ->
+                    startActivity(new Intent(requireContext(), EconomyGuideActivity.class)));
         }
 
         if (profileSeasonHubCard != null) {
@@ -790,7 +816,11 @@ public class ProfileFragment extends Fragment {
             profileActiveSeasonCoins.setText(String.format(Locale.US, "%,.2f LYX", initialLiveCoins));
         }
 
-        seasonTimeHelper = new SeasonTimeHelper(requireContext());
+        // Reuse the helper: populateUserInfo() runs several times per onResume, and a fresh
+        // helper each time orphaned the previous one's 1s ticker (onPause only stopped the last).
+        if (seasonTimeHelper == null) {
+            seasonTimeHelper = new SeasonTimeHelper(requireContext());
+        }
 
         // Active season row — season label uses computed currentSeason (not hardcoded)
         // Uses UserRepository live season coins so it matches HomeFragment real-time session accrual
@@ -827,17 +857,26 @@ public class ProfileFragment extends Fragment {
             }
         }, 1000L);
 
-        // Season 1 Legacy Vault — only show if user has legacy balance
+        // Season 1 Balance — always visible in the list:
+        // Completed + real balance for old users; Not Completed + 0.00 LYX for new users.
+        if (profileLegacySeasonRow != null) {
+            profileLegacySeasonRow.setVisibility(View.VISIBLE);
+        }
         if (legacyTotalCoins > 0) {
-            if (profileLegacySeasonRow != null) {
-                profileLegacySeasonRow.setVisibility(View.VISIBLE);
+            if (profileLegacySeasonPill != null) {
+                profileLegacySeasonPill.setText("Completed");
+                profileLegacySeasonPill.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.success));
             }
             if (profileLegacySeasonCoins != null) {
                 profileLegacySeasonCoins.setText(String.format(Locale.US, "%,.2f LYX", legacyTotalCoins));
             }
         } else {
-            if (profileLegacySeasonRow != null) {
-                profileLegacySeasonRow.setVisibility(View.GONE);
+            if (profileLegacySeasonPill != null) {
+                profileLegacySeasonPill.setText("Not Completed");
+                profileLegacySeasonPill.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.textTertiary));
+            }
+            if (profileLegacySeasonCoins != null) {
+                profileLegacySeasonCoins.setText("0.00 LYX");
             }
         }
 

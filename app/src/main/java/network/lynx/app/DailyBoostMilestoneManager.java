@@ -7,18 +7,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.MutableData;
-import com.google.firebase.database.ServerValue;
-import com.google.firebase.database.Transaction;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Voluntary Daily Boost Milestone (0/5 -> 5/5).
@@ -64,7 +53,9 @@ public final class DailyBoostMilestoneManager {
         String today = DailyBoostMilestoneLogic.todayUtc(now);
         String storedDay = p.getString(KEY_DAY, "");
         if (!today.equals(storedDay)) {
-            return new DailyBoostMilestoneLogic.State(0, false, 0L);
+            // Counters reset per UTC day, but the 24h +15% boost must survive midnight:
+            // dropping boostUntil here ended a boost earned at 22:00 UTC after only 2h.
+            return new DailyBoostMilestoneLogic.State(0, false, p.getLong(KEY_BOOST_UNTIL, 0L));
         }
         return new DailyBoostMilestoneLogic.State(
                 p.getInt(KEY_WATCHED, 0),
@@ -82,80 +73,43 @@ public final class DailyBoostMilestoneManager {
     }
 
     /**
-     * Call ONLY after a rewarded ad's onUserEarnedReward fires (never on early
-     * close or load failure). Applies progression and grants the milestone once.
+     * Call ONLY after a rewarded 2x-boost ad's onRewardEarned fires (never on early close or
+     * load failure). The server (economy.js recordBoostAd) extends the 2x window, counts the
+     * day's boosts and grants the 5/5 milestone exactly once; this only mirrors its answer
+     * locally for the progress UI.
      */
     public void onBoostCompleted(@Nullable Context ctx) {
-        if (ctx == null) return;
-        long now = AntiCheatValidator.getInstance(ctx).getServerTime();
-        String today = DailyBoostMilestoneLogic.todayUtc(now);
-
-        DailyBoostMilestoneLogic.State state = loadState(ctx, now);
-        DailyBoostMilestoneLogic.Result result = DailyBoostMilestoneLogic.onBoostCompleted(state, now);
-        saveState(ctx, today, result);
-
-        mirrorToFirebase(ctx, today, result);
-
-        if (result.milestoneGranted) {
-            // currentStreak/watched/claimed above all live only in local SharedPreferences, so
-            // clearing app data (or reinstalling) resets "claimed_today" to false and would
-            // re-trigger this same milestone the next time 5 ads are watched that day. Gate the
-            // actual +25 LYX payout on a server-side "already claimed for this UTC day" record,
-            // same pattern as MiningStreakManager's milestone bonus, so a local-state reset
-            // can't re-pay a milestone already credited server-side.
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user == null) return;
-            DatabaseReference claimRef = FirebaseDatabase.getInstance().getReference("users")
-                    .child(user.getUid()).child("claimedDailyBoostMilestones").child(today);
-
-            claimRef.runTransaction(new Transaction.Handler() {
-                @NonNull
-                @Override
-                public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                    if (currentData.getValue() != null) {
-                        return Transaction.abort(); // already claimed server-side for this day
-                    }
-                    currentData.setValue(ServerValue.TIMESTAMP);
-                    return Transaction.success(currentData);
-                }
-
-                @Override
-                public void onComplete(@Nullable DatabaseError error, boolean committed, @Nullable DataSnapshot snapshot) {
-                    if (error != null) {
-                        Log.e(TAG, "Daily boost milestone claim transaction failed", error.toException());
-                        return;
-                    }
-                    if (!committed) {
-                        Log.d(TAG, "Daily boost milestone for " + today + " already claimed server-side, skipping duplicate credit.");
-                        return;
-                    }
-
-                    // Atomically credit +250 LYX to totalcoins AND seasonCoins.
-                    WalletManager.getInstance(ctx).addTokens(
-                            DailyBoostMilestoneLogic.REWARD_LYX,
-                            "daily_milestone_5",
-                            "Daily Boost Milestone (5/5)");
-                    ToastUtils.showSuccess(ctx, "Milestone unlocked! +250 LYX and +15% rate for 24h");
-                    Log.d(TAG, "Milestone granted: +250 LYX, +15% for 24h");
-                }
-            });
-        }
+        onBoostCompleted(ctx, null);
     }
 
-    private void mirrorToFirebase(Context ctx, String today, DailyBoostMilestoneLogic.Result r) {
-        try {
-            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-            if (user == null) return;
-            DatabaseReference ref = FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("lastBoostMilestoneDay", today);
-            updates.put("dailyBoostAdsWatched", r.watched);
-            updates.put("dailyMilestone5Claimed", r.claimed);
-            updates.put("dailyMilestoneBoostUntil", r.boostUntil);
-            ref.updateChildren(updates);
-        } catch (Exception e) {
-            Log.w(TAG, "mirrorToFirebase error: " + e.getMessage());
-        }
+    public void onBoostCompleted(@Nullable Context ctx, @Nullable Runnable onUpdated) {
+        if (ctx == null) return;
+        final Context app = ctx.getApplicationContext();
+        EconomyApi.call("recordBoostAd", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                long now = AntiCheatValidator.getInstance(app).getServerTime();
+                int watched = (int) EconomyApi.l(r, "watched");
+                boolean granted = EconomyApi.b(r, "milestoneGranted");
+                long boostUntil = EconomyApi.l(r, "milestoneBoostUntil");
+                boolean claimed = watched >= DailyBoostMilestoneLogic.TARGET;
+                saveState(app, DailyBoostMilestoneLogic.todayUtc(now),
+                        new DailyBoostMilestoneLogic.Result(watched, claimed, boostUntil, granted));
+                UserRepository.getInstance().applyServerBoostExpiry(EconomyApi.l(r, "boostExpiresAt"));
+                if (granted) {
+                    try { WalletManager.getInstance(app).refreshBalance(); } catch (Exception ignored) {}
+                    ToastUtils.showSuccess(app, "Milestone unlocked · +250 LYX and +15% rate for 24h");
+                }
+                if (onUpdated != null) onUpdated.run();
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                Log.w(TAG, "recordBoostAd failed: " + message);
+                ToastUtils.showInfo(app, message);
+                if (onUpdated != null) onUpdated.run();
+            }
+        });
     }
 
     public int getWatchedToday(@Nullable Context ctx) {

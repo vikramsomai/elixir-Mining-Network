@@ -14,7 +14,6 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.method.HideReturnsTransformationMethod;
 import android.text.method.PasswordTransformationMethod;
-import android.util.Base64;
 import android.util.Log;
 import android.util.Patterns;
 import android.view.LayoutInflater;
@@ -95,6 +94,14 @@ public class LoginActivity extends AppCompatActivity {
         // Check both local preference AND Firebase authentication state to prevent stale session redirect loop
         boolean forceShowLogin = getIntent().getBooleanExtra("force_show_login", false);
         if (!forceShowLogin && userId != null && mAuth.getCurrentUser() != null) {
+            // Accounts created via SignupActivity never got a SessionManager session, so Splash
+            // routed them here on every cold start. Create it once so Splash goes straight to Main.
+            SessionManager sessionManager = SessionManager.getInstance(this);
+            if (sessionManager.getUserId() == null) {
+                FirebaseUser fu = mAuth.getCurrentUser();
+                sessionManager.createSession(fu.getUid(), fu.getEmail(), fu.getDisplayName(),
+                        generateReferralCode(fu.getUid()));
+            }
             startActivity(new Intent(LoginActivity.this, MainActivity.class));
             finish();
             return;
@@ -108,6 +115,7 @@ public class LoginActivity extends AppCompatActivity {
         password = findViewById(R.id.password);
         loginBtn = findViewById(R.id.loginbtn);
         googleSignInBtn = findViewById(R.id.googleSignUpBtn);
+        ExternalLinkHelper.linkLegalText(findViewById(R.id.googleLegalNote));
         login = findViewById(R.id.loginid);
 
         // Password visibility toggle
@@ -153,6 +161,10 @@ public class LoginActivity extends AppCompatActivity {
                 emailBox.setError("Please enter your email");
                 return;
             }
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                emailBox.setError("Enter a valid email address");
+                return;
+            }
             if (TextUtils.isEmpty(pass)) {
                 password.setError("Please enter your password");
                 return;
@@ -171,18 +183,7 @@ public class LoginActivity extends AppCompatActivity {
                                 finish();
                             }
                         } else {
-                            String errorMsg = "Login failed. Please check your credentials.";
-                            if (task.getException() != null && task.getException().getMessage() != null) {
-                                String ex = task.getException().getMessage();
-                                if (ex.contains("no user record") || ex.contains("user-not-found")) {
-                                    errorMsg = "No account found with this email.";
-                                } else if (ex.contains("password is invalid") || ex.contains("wrong-password")) {
-                                    errorMsg = "Incorrect password. Please try again.";
-                                } else if (ex.contains("network")) {
-                                    errorMsg = "Network error. Please check your connection.";
-                                }
-                            }
-                            ToastUtils.showError(this, errorMsg);
+                            ToastUtils.showError(this, AuthErrors.forLogin(task.getException()));
                         }
                     });
         });
@@ -330,8 +331,13 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void signInWithGoogle() {
-        Intent signInIntent = googleSignInClient.getSignInIntent();
-        startActivityForResult(signInIntent, RC_SIGN_IN);
+        // Clear any remembered account first so the account picker always shows (otherwise
+        // the last Google account is reused silently and you can't switch accounts).
+        googleSignInBtn.setEnabled(false);
+        googleSignInClient.signOut().addOnCompleteListener(this, t -> {
+            googleSignInBtn.setEnabled(true);
+            startActivityForResult(googleSignInClient.getSignInIntent(), RC_SIGN_IN);
+        });
     }
 
     @Override
@@ -341,8 +347,8 @@ public class LoginActivity extends AppCompatActivity {
         if (requestCode == RC_SIGN_IN) {
             // BUG FIX: Add null check for data
             if (data == null) {
-                Log.e(TAG, "Google Sign-in returned null data");
-                ToastUtils.showError(this, "Google Sign-in failed: No data returned");
+                // The account picker was dismissed: nothing to report.
+                Log.w(TAG, "Google Sign-in returned null data");
                 return;
             }
             Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
@@ -358,7 +364,11 @@ public class LoginActivity extends AppCompatActivity {
             }
         } catch (ApiException e) {
             Log.w(TAG, "Google sign in failed", e);
-            ToastUtils.showInfo(this, "Google Sign-in failed: " + e.getMessage());
+            // 12501 = the user closed the account picker: not an error worth a toast.
+            if (e.getStatusCode() == 12501) return;
+            ToastUtils.showInfo(this, e.getStatusCode() == 7
+                    ? "No connection. Check your internet and try again."
+                    : "Google sign-in failed (code " + e.getStatusCode() + "). Please try again.");
         }
     }
 
@@ -377,11 +387,7 @@ public class LoginActivity extends AppCompatActivity {
                 updateUI(user);
             } else {
                 Log.e("FirebaseAuth", "Firebase sign-in failed", task.getException());
-                String errorMsg = "Sign-in failed.";
-                if (task.getException() != null && task.getException().getMessage() != null) {
-                    errorMsg = task.getException().getMessage();
-                }
-                ToastUtils.showError(this, errorMsg);
+                ToastUtils.showError(this, AuthErrors.forLogin(task.getException()));
             }
         });
     }
@@ -408,6 +414,8 @@ public class LoginActivity extends AppCompatActivity {
                 if (snapshot.exists()) {
                     // Existing user
                     startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                    // Without finish() Login stayed under MainActivity; Back returned to it.
+                    finish();
                 } else {
                     // New user, store info and go to ReferralActivity
                     Map<String, Object> updates = new HashMap<>();
@@ -417,6 +425,8 @@ public class LoginActivity extends AppCompatActivity {
                     }
                     final String finalUsername = effectiveUsername;
                     updates.put("username", finalUsername);
+                    updates.put("usernameEditCount", 0);
+                    updates.put("autoAssignedUsername", true);
                     updates.put("email", email);
                     updates.put("profilePicUrl",profilePicUrl);
                     updates.put("referralCode", referralCode);
@@ -439,7 +449,12 @@ public class LoginActivity extends AppCompatActivity {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-//                Toast.makeText(LoginActivity.this, "Database error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                // Previously silent: the user was signed in but left on the login screen with
+                // no feedback. Sign out so the next attempt starts clean, and tell them.
+                Log.e(TAG, "Profile lookup failed: " + error.getMessage());
+                mAuth.signOut();
+                if (isFinishing() || isDestroyed()) return;
+                ToastUtils.showError(LoginActivity.this, "Sign-in failed. Please try again.");
             }
         });
     }
@@ -477,7 +492,6 @@ public class LoginActivity extends AppCompatActivity {
                 MiningSyncManager.resetInstance();
                 MiningStreakManager.resetInstance();
                 AchievementManager.resetInstance();
-                HourlyBonusManager.resetInstance();
             } catch (Exception e) {
                 Log.e(TAG, "Error resetting managers during user switch", e);
             }
@@ -547,17 +561,9 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     public static String generateReferralCode(String userId) {
-        try {
-            String encoded = Base64.encodeToString(userId.getBytes(), Base64.NO_WRAP);
-            String cleaned = encoded.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
-            if (cleaned.length() >= 6) {
-                return cleaned.substring(0, 6);
-            } else {
-                return cleaned + String.valueOf(Math.abs(userId.hashCode()) % 10000);
-            }
-        } catch (Exception e) {
-            return "LYX" + String.valueOf(Math.abs(userId.hashCode()) % 100000);
-        }
+        // Single locale-safe implementation (a default-locale toUpperCase() turned "i" into
+        // a dotted "İ" on Turkish phones, giving codes nobody could type).
+        return ReferralUtils.generateReferralCode(userId);
     }
 }
                     

@@ -11,6 +11,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -65,6 +66,7 @@ public class WalletActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_wallet);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
@@ -108,7 +110,7 @@ public class WalletActivity extends AppCompatActivity {
             syncPill.setOnClickListener(v -> ExternalLinkHelper.showComingSoonDialog(
                     this,
                     "LYX Wallet",
-                    "Coming soon! On-chain wallet features, transfers, and claims will unlock in an upcoming release."));
+                    "Coming soon. On-chain wallet features, transfers, and claims will unlock in an upcoming release."));
         }
 
         View comingSoonCard = findViewById(R.id.walletComingSoonCard);
@@ -116,7 +118,7 @@ public class WalletActivity extends AppCompatActivity {
             comingSoonCard.setOnClickListener(v -> ExternalLinkHelper.showComingSoonDialog(
                     this,
                     "LYX Wallet",
-                    "Coming soon! On-chain wallet features, transfers, and claims will unlock in an upcoming release."));
+                    "Coming soon. On-chain wallet features, transfers, and claims will unlock in an upcoming release."));
         }
 
         View whitepaperCard = findViewById(R.id.walletWhitepaperCard);
@@ -124,7 +126,7 @@ public class WalletActivity extends AppCompatActivity {
             whitepaperCard.setOnClickListener(v -> ExternalLinkHelper.showComingSoonDialog(
                     this,
                     "Whitepaper & Roadmap",
-                    "Coming soon! Our official Whitepaper, Litepaper, and Roadmap will be published here shortly."));
+                    "Coming soon. Our official Whitepaper, Litepaper, and Roadmap will be published here shortly."));
         }
 
         if (walletNodeIdSubtitle != null) {

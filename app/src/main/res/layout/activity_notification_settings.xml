@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/cardBackground"
-        android:elevation="4dp"
+        android:elevation="0dp"
         app:titleTextColor="@color/textPrimary" />
 
     <ScrollView
@@ -29,9 +29,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/cardBackground">
+                app:cardCornerRadius="0dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/surfaceVariant">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -54,9 +54,9 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Daily Notifications"
-                                android:textSize="18sp"
-                                android:textStyle="bold"
+                                android:text="Daily notifications"
+                                android:textSize="20sp"
+                                android:fontFamily="sans-serif-medium"
                                 android:textColor="@color/textPrimary" />
 
                             <TextView
@@ -86,9 +86,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/cardBackground">
+                app:cardCornerRadius="0dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/surfaceVariant">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -99,9 +99,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Notification Types"
+                        android:text="Notification types"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:textColor="@color/textPrimary"
                         android:layout_marginBottom="16dp" />
 
@@ -117,7 +117,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Session Reminders"
+                            android:text="Session reminders"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -141,7 +141,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Streak Notifications"
+                            android:text="Streak notifications"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -165,7 +165,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Referral Updates"
+                            android:text="Referral updates"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -189,7 +189,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Boost Alerts"
+                            android:text="Boost alerts"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -212,7 +212,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Weekly Challenges"
+                            android:text="Weekly challenges"
                             android:textSize="16sp"
                             android:textColor="@color/textPrimary" />
 
@@ -232,9 +232,9 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/cardBackground">
+                app:cardCornerRadius="0dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/surfaceVariant">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -245,9 +245,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Preferred Time"
+                        android:text="Preferred time"
                         android:textSize="16sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:textColor="@color/textPrimary"
                         android:layout_marginBottom="8dp" />
 

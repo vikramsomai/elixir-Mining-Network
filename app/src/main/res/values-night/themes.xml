@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ============================================ -->
-    <!-- BITGET-STYLE MODERN THEME - DARK MODE -->
+    <!-- SWISS LEDGER THEME - DARK MODE -->
     <!-- ============================================ -->
 
     <!-- Base Application Theme - Dark Mode -->
@@ -14,29 +14,20 @@
         <item name="colorOnSecondary">@color/white</item>
 
         <!-- Surface & Background - Dark -->
-        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:navigationBarColor">@color/backgroundColor</item>
         <item name="android:windowBackground">@color/backgroundColor</item>
         <item name="colorSurface">@color/cardBackground</item>
         <item name="colorOnSurface">@color/textPrimary</item>
+
+        <item name="textAppearanceButton">@style/TextAppearance.Patra.Button</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Patra.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Patra.AlertDialog</item>
     </style>
 
     <style name="Theme.Patra" parent="Base.Theme.Patra"/>
 
     <!-- Transparent Status Bar Theme -->
-    <style name="Theme.Patra.TransparentStatusBar" parent="Theme.Patra">
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
 
     <!-- Dark Theme Variant -->
-    <style name="Theme.Patra.Dark" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@color/backgroundColor</item>
-        <item name="android:navigationBarColor">@color/backgroundColor</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
-        <item name="android:windowBackground">@color/backgroundColor</item>
-    </style>
 
 </resources>

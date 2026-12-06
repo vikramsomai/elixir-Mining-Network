@@ -138,8 +138,9 @@ public class DialogUtils {
             if (dialog.isShowing()) {
                 Context context = dialog.getContext();
                 Activity activity = getActivityFromContext(context);
-                if (activity != null && !isActivityAlive(activity)) {
-                    // Activity already destroyed, dismissing would throw IllegalArgumentException
+                if (activity != null && activity.isDestroyed()) {
+                    // Activity already destroyed, dismissing would throw IllegalArgumentException.
+                    // (A merely *finishing* activity must still dismiss, or the window leaks.)
                     return;
                 }
                 dialog.dismiss();

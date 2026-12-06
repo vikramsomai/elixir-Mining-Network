@@ -20,7 +20,7 @@
             android:layout_height="@dimen/icon_md"
             android:layout_gravity="center"
             android:src="@drawable/ic_gift"
-            app:tint="@color/gold"
+            app:tint="@color/textSecondary"
             android:contentDescription="Reward"/>
     </FrameLayout>
 
@@ -28,9 +28,8 @@
         android:id="@+id/consentDialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Watch Ad for Reward?"
+        android:text="Watch ad for reward?"
         android:textSize="@dimen/text_title"
-        android:textStyle="bold"
         android:textColor="@color/textPrimary"
         android:gravity="center"
         android:fontFamily="sans-serif-medium"
@@ -40,7 +39,7 @@
         android:id="@+id/consentDialogMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Watch a short ad to unlock your reward!"
+        android:text="Watch a short ad to get your reward"
         android:textSize="@dimen/text_body_small"
         android:textColor="@color/textSecondary"
         android:gravity="center"
@@ -53,13 +52,13 @@
         android:orientation="vertical">
 
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/watchAdButton"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height_lg"
-            android:text="Watch Ad"
+            android:text="Watch ad"
             android:textColor="@color/white"
             android:textSize="@dimen/text_body"
-            android:textStyle="bold"
             android:textAllCaps="false"
             android:fontFamily="sans-serif-medium"
             android:insetTop="0dp"
@@ -73,11 +72,12 @@
             app:iconTint="@color/white"/>
 
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/skipButton"
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height_md"
             android:layout_marginTop="@dimen/spacing_sm"
-            android:text="Continue Without Ad"
+            android:text="Continue without ad"
             android:textColor="@color/textSecondary"
             android:textSize="@dimen/text_body_small"
             android:textAllCaps="false"

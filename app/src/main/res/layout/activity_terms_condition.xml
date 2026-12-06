@@ -8,7 +8,6 @@
 
     <!-- Toolbar -->
     <LinearLayout
-        android:layout_marginTop="20dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
@@ -22,7 +21,7 @@
             android:layout_height="36dp"
             android:src="@drawable/baseline_arrow_back_ios_new_24"
             app:tint="@color/textPrimary"
-            android:padding="6dp"
+            android:padding="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"/>
 
@@ -31,9 +30,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Terms &amp; Conditions"
+            android:text="Terms &amp; conditions"
             android:textSize="20sp"
-            android:textStyle="bold"
             android:textColor="@color/textPrimary"
             android:fontFamily="sans-serif-medium"/>
     </LinearLayout>
@@ -48,7 +46,8 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="16dp"
             android:paddingBottom="24dp"
-            android:text="@string/terms_conditions"
+            android:id="@+id/legalText"
+            android:textIsSelectable="false"
             android:textColor="@color/textSecondary"
             android:textSize="14sp"
             android:lineSpacingExtra="4dp"/>

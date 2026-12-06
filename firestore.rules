@@ -54,6 +54,15 @@ service cloud.firestore {
       }
     }
 
+    // Push tokens: each user may only write their own token document.
+    match /fcmTokens/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.userId == userId
+        && request.resource.data.token is string
+        && request.resource.data.token.size() < 4096;
+    }
+
     // Read-only system configs
     match /config/{document=**} {
       allow read: if true;

@@ -5,7 +5,7 @@
     android:id="@+id/cardNotification"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="8dp"
     app:cardCornerRadius="0dp"
     app:cardBackgroundColor="@color/cardBackground"
     app:cardElevation="0dp"
@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -27,17 +27,17 @@
             <!-- Category Icon (Swiss: flat neutral tile) -->
             <FrameLayout
                 android:id="@+id/categoryIconBg"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_notif_icon_swiss">
 
                 <ImageView
                     android:id="@+id/categoryIcon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_zap"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Category Icon"/>
             </FrameLayout>
 
@@ -60,13 +60,12 @@
                         android:id="@+id/categoryBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="SQUAD PING"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.06"
+                        android:text="Squad ping"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
                         android:background="@drawable/bg_tag_swiss"
-                        android:paddingHorizontal="6dp"
+                        android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"/>
 
                     <View
@@ -80,7 +79,8 @@
                         android:layout_height="wrap_content"
                         android:text="5m ago"
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"/>
+                        android:textSize="12sp"
+                        android:fontFeatureSettings="tnum"/>
 
                     <!-- Unread Glowing Dot -->
                     <View
@@ -93,13 +93,13 @@
                     <!-- Delete / Dismiss Button -->
                     <ImageView
                         android:id="@+id/btnDelete"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:layout_marginStart="8dp"
                         android:src="@drawable/ic_close"
                         app:tint="@color/textSecondary"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
-                        android:padding="3dp"
+                        android:padding="4dp"
                         android:contentDescription="Dismiss Notification"/>
                 </LinearLayout>
 
@@ -109,10 +109,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Session Reminder"
+                    android:text="Session reminder"
                     android:textColor="@color/textPrimary"
                     android:textSize="14sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"/>
 
                 <!-- Message Body -->
@@ -121,21 +120,22 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Your squad mate CryptoLynx is reminding you to start your daily session!"
+                    android:text="Your squad mate CryptoLynx is reminding you to start your daily session"
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
                     android:lineSpacingExtra="2dp"/>
 
                 <!-- Deep-Link Action Button (if applicable) -->
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                     android:id="@+id/btnAction"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
                     android:layout_marginTop="8dp"
-                    android:text="Mine Now"
+                    android:text="Mine"
                     android:textColor="@color/white"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
                     android:textAllCaps="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"

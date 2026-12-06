@@ -87,11 +87,11 @@ public class ToastUtils {
 
     // Overload for common toast types with thread safety
     public static void showSuccess(Context context, String message) {
-        showCustomToast(context, "✓ " + message);
+        showCustomToast(context, message);
     }
 
     public static void showError(Context context, String message) {
-        showCustomToast(context, "✗ " + message);
+        showCustomToast(context, message);
     }
 
     public static void showInfo(Context context, String message) {

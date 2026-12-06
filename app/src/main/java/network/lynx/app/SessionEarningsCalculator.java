@@ -21,6 +21,25 @@ public final class SessionEarningsCalculator {
     /** Shared per-session earning cap, previously duplicated as a private constant in both
      *  HomeFragment and MiningFragment. */
     public static final double MAX_SESSION_EARNING = 500.0;
+    /** Season 2 model (economy.js): fixed 500 LYX base per 24h session + bonus capped at 250. */
+    public static final double BASE_SESSION_LYX = 500.0;
+    public static final double SESSION_BONUS_CAP = 250.0;
+    public static final double MAX_SESSION_TOTAL = BASE_SESSION_LYX + SESSION_BONUS_CAP;
+
+    /**
+     * Splits what a session has earned into {base, bonus}, exactly as economy.js settleInto:
+     * base = min(500, hours x baseRate); bonus = min(cap, everything above that). A session
+     * without a stored base rate (started before the split) pays min(500, earned) as base.
+     */
+    public static double[] splitBaseBonus(double earned, double elapsedHours, double baseRatePerHour,
+                                          double bonusCap) {
+        if (baseRatePerHour <= 0) return new double[]{Math.max(0, Math.min(MAX_SESSION_EARNING, earned)), 0};
+        double baseRaw = elapsedHours * baseRatePerHour;
+        double base = Math.max(0, Math.min(BASE_SESSION_LYX, baseRaw));
+        double cap = bonusCap > 0 ? bonusCap : SESSION_BONUS_CAP;
+        double bonus = Math.max(0, Math.min(cap, earned - baseRaw));
+        return new double[]{base, bonus};
+    }
 
     /**
      * Settles a *previous* session using the flat rate that was stored when that session

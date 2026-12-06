@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
+        android:paddingHorizontal="16dp"
         android:paddingTop="16dp"
         android:paddingBottom="96dp">
 
@@ -42,11 +42,11 @@
                 android:foreground="?attr/selectableItemBackgroundBorderless">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_info"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Rate calculator" />
             </FrameLayout>
 
@@ -56,13 +56,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="16dp"
                 android:layout_toEndOf="@id/btnMiningHeaderAction"
                 android:fontFamily="sans-serif-medium"
-                android:text="Mining Session"
+                android:text="Mining session"
                 android:textColor="@color/textPrimary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textSize="20sp" />
 
             <!-- Active Status Pill -->
             <LinearLayout
@@ -75,25 +74,24 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp">
+                android:paddingVertical="8dp">
 
                 <View
                     android:id="@+id/dotMiningStatus"
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
                     android:background="@drawable/bg_circle_outline"
-                    android:backgroundTint="#10B981" />
+                    android:backgroundTint="@color/success_color" />
 
                 <TextView
                     android:id="@+id/txtMiningStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="8dp"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Mining Active"
+                    android:text="Mining active"
                     android:textColor="@color/textSecondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </RelativeLayout>
 
@@ -101,11 +99,11 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="24dp"
             android:gravity="center_horizontal"
             android:orientation="vertical">
 
-            <!-- Giant Balance Number -->
+            <!-- Live balance: the one coral figure on Mining -->
             <TextView
                 android:id="@+id/txtMiningBalance"
                 android:layout_width="wrap_content"
@@ -113,9 +111,8 @@
                 android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 android:text="0.00"
-                android:textColor="@color/textPrimary"
-                android:textSize="52sp"
-                android:textStyle="bold"
+                android:textColor="@color/colorPrimary"
+                android:textSize="48sp"
                 tools:text="81.05" />
 
             <!-- Secondary Rate Line (LYX • Rate/h) -->
@@ -132,17 +129,16 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="LYX"
                     android:textColor="@color/textSecondary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:textSize="16sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginHorizontal="8dp"
                     android:text="•"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/textTertiary"
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium" />
 
                 <TextView
                     android:id="@+id/txtMiningRatePerHour"
@@ -151,9 +147,8 @@
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     android:text="1.25/h"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="16sp"
                     tools:text="1.25/h" />
             </LinearLayout>
 
@@ -167,8 +162,21 @@
                 android:fontFeatureSettings="tnum"
                 android:text="+0.0000 LYX"
                 android:textColor="@color/textTertiary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 tools:text="+5.7102 LYX" />
+
+            <!-- Base vs bonus for this session (economy.js: 500 base + up to 250 bonus) -->
+            <TextView
+                android:id="@+id/txtMiningBreakdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/textTertiary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="312.40 base + 85.25 bonus"
+                tools:visibility="visible" />
 
             <!-- Session Time Remaining -->
             <TextView
@@ -187,18 +195,18 @@
         <!-- Tap to Start / Active Action Button — kept directly under the hero number so the
              one primary action never requires scrolling past decorative content first. -->
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
             android:id="@+id/btnMiningAction"
             style="@style/Widget.MaterialComponents.Button"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             android:backgroundTint="@color/colorPrimary"
             android:fontFamily="sans-serif-medium"
-            android:text="Watch Ad to Start Mining"
+            android:text="Watch ad to start mining"
             android:textAllCaps="false"
             android:textColor="@color/on_primary"
-            android:textSize="15sp"
-            android:textStyle="bold"
+            android:textSize="16sp"
             app:cornerRadius="0dp"
             app:elevation="0dp" />
 
@@ -207,113 +215,8 @@
             android:id="@+id/nativeAdMining"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             layout="@layout/component_native_ad" />
-
-        <!-- Network Pulse & Activity Chart Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/cardBackground"
-            app:cardCornerRadius="0dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/borderColor"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="14dp">
-
-                <!-- Header Row -->
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:id="@+id/txtActiveMinersCount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="18,201 miners active now"
-                        android:textColor="@color/textSecondary"
-                        android:textSize="12sp"
-                        tools:text="18,201 miners active now" />
-
-                    <TextView
-                        android:id="@+id/txtTotalMinedSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:fontFamily="sans-serif-medium"
-                        android:fontFeatureSettings="tnum"
-                        android:text="1.6M LYX mined"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        tools:text="1.6M LYX mined" />
-                </RelativeLayout>
-
-                <!-- Pulse Wave Line Chart -->
-                <network.lynx.app.MiningPulseChartView
-                    android:id="@+id/miningPulseChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp" />
-
-                <!-- Time Scale Axis -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="sans-serif"
-                        android:text="12am"
-                        android:textColor="@color/textTertiary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:text="8am"
-                        android:textColor="@color/textTertiary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="sans-serif"
-                        android:gravity="center"
-                        android:text="4pm"
-                        android:textColor="@color/textTertiary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="sans-serif-medium"
-                        android:gravity="end"
-                        android:text="Now"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
         <!-- Centerpiece Mining Network Orb — the signature visual of this screen: live
              security-circle nodes, connections, and energy waves around the earning core. -->
@@ -333,7 +236,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
@@ -342,7 +245,7 @@
                 android:id="@+id/cardNodeHashrate"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 app:cardBackgroundColor="@color/cardBackground"
                 app:cardCornerRadius="0dp"
@@ -360,7 +263,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif"
-                        android:text="Session Progress"
+                        android:text="Session progress"
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp" />
 
@@ -374,7 +277,6 @@
                         android:text="100%"
                         android:textColor="@color/textPrimary"
                         android:textSize="20sp"
-                        android:textStyle="bold"
                         tools:text="19.0%" />
 
                     <TextView
@@ -383,10 +285,11 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans-serif"
-                        android:text="Session Paused"
+                        android:text="Session paused"
                         android:textColor="@color/textTertiary"
-                        android:textSize="11sp"
-                        tools:text="19.0% Complete" />
+                        android:textSize="12sp"
+                        tools:text="19.0% Complete"
+                        android:fontFeatureSettings="tnum" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -395,7 +298,7 @@
                 android:id="@+id/cardMiningStreak"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:layout_weight="1"
                 app:cardBackgroundColor="@color/cardBackground"
                 app:cardCornerRadius="0dp"
@@ -413,7 +316,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif"
-                        android:text="Mining Streak"
+                        android:text="Mining streak"
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp" />
 
@@ -422,7 +325,7 @@
                         android:layout_height="16dp"
                         android:layout_alignParentEnd="true"
                         android:src="@drawable/ic_fire"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Streak Flame" />
 
                     <LinearLayout
@@ -443,7 +346,6 @@
                             android:text="1 day"
                             android:textColor="@color/textPrimary"
                             android:textSize="20sp"
-                            android:textStyle="bold"
                             tools:text="1 day" />
                     </LinearLayout>
 
@@ -455,9 +357,10 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans-serif-medium"
                         android:text="+0%"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="11sp"
-                        tools:text="+0%" />
+                        android:textColor="@color/textTertiary"
+                        android:textSize="12sp"
+                        tools:text="+0%"
+                        android:fontFeatureSettings="tnum" />
 
                 </RelativeLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -470,7 +373,8 @@
             android:id="@+id/cardMiningBoost"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="16dp"
             app:cardBackgroundColor="@color/cardBackground"
             app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
@@ -493,10 +397,9 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Daily Boost"
+                        android:text="Daily boost"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
                         android:fontFamily="sans-serif-medium"/>
 
                     <TextView
@@ -504,38 +407,36 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="0/5"
-                        android:textColor="@color/colorPrimary"
+                        android:textColor="@color/textTertiary"
                         android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:fontFeatureSettings="tnum"
-                        android:background="@drawable/bg_tag_swiss"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"/>
+                        android:fontFeatureSettings="tnum"/>
                 </LinearLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Watch 5 ads today to unlock +250 LYX and a +15% rate boost for 24h."
+                    android:text="Watch 5 ads today to earn +250 LYX and a +15% rate boost for 24h."
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
                     android:lineSpacingExtra="1dp"/>
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="6dp"
+                    android:layout_height="8dp"
                     android:orientation="horizontal"
                     android:layout_marginTop="12dp">
 
-                    <View android:id="@+id/miningBoostSeg1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_notif_icon_swiss"/>
+                    <View android:id="@+id/miningBoostSeg1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="2dp" android:background="@drawable/bg_notif_icon_swiss"/>
                     <View android:id="@+id/miningBoostSeg2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:background="@drawable/bg_notif_icon_swiss"/>
                     <View android:id="@+id/miningBoostSeg3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:background="@drawable/bg_notif_icon_swiss"/>
                     <View android:id="@+id/miningBoostSeg4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:background="@drawable/bg_notif_icon_swiss"/>
-                    <View android:id="@+id/miningBoostSeg5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/bg_notif_icon_swiss"/>
+                    <View android:id="@+id/miningBoostSeg5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="2dp" android:background="@drawable/bg_notif_icon_swiss"/>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
                     android:id="@+id/btnMiningBoost"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
@@ -543,16 +444,17 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="4dp"
-                    android:text="Watch Ad • Boost"
-                    android:textColor="@color/white"
+                    android:text="Watch ad • boost"
+                    android:textColor="@color/textPrimary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
+                    android:fontFamily="sans-serif-medium"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     app:cornerRadius="0dp"
-                    app:strokeWidth="0dp"
-                    app:backgroundTint="@color/colorPrimary"/>
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/borderColor"
+                    app:backgroundTint="@color/cardBackground"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

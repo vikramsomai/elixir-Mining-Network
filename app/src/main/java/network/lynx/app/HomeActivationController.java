@@ -172,6 +172,13 @@ public final class HomeActivationController {
                 public void onError(String reason) {
                     // Offline or not signed in yet - non-fatal, no user-facing noise.
                 }
+
+                @Override
+                public void onNeedSession(int currentStreak, double reward) {
+                    // No session yet: allow the auto-claim to run again once one has started.
+                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                            .edit().putBoolean(KEY_DAY1_STREAK_AUTO_CLAIMED, false).apply();
+                }
             });
         } catch (Exception e) {
             com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e);

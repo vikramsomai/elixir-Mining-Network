@@ -58,7 +58,9 @@ public class MonthlySquadStandingsManager {
         DatabaseReference ref = FirebaseDatabase.getInstance().getReference("monthly_squad_standings")
                 .child(seasonId);
 
-        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+        // get() asks the server first; a single-value listener would return the offline cache
+        // (persistence is on), which showed stale rows after the server rebuilt the month.
+        ValueEventListener listener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 List<StandingsEntry> entries = new ArrayList<>();
@@ -75,6 +77,8 @@ public class MonthlySquadStandingsManager {
                         if (verifiedInvites == null) verifiedInvites = 0;
                         Double lyxContribution = child.child("lyxContribution").getValue(Double.class);
                         if (lyxContribution == null) lyxContribution = 0.0;
+                        // Rows from the old job carried no data (0 invites, 0 LYX): skip them.
+                        if (verifiedInvites == 0 && lyxContribution == 0.0) continue;
                         Integer rank = child.child("rank").getValue(Integer.class);
                         if (rank == null) rank = entries.size() + 1;
 
@@ -112,6 +116,9 @@ public class MonthlySquadStandingsManager {
                         : null;
                 callback.onLoaded(new ArrayList<>(), ownEntry);
             }
-        });
+        };
+        ref.get()
+                .addOnSuccessListener(listener::onDataChange)
+                .addOnFailureListener(e -> listener.onCancelled(DatabaseError.fromException(e)));
     }
 }

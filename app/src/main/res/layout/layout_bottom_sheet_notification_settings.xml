@@ -11,10 +11,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/spacing_lg"
-        android:text="Notification Settings"
+        android:text="Notification settings"
         android:textColor="@color/textPrimary"
         android:textSize="@dimen/text_headline"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"/>
 
     <TextView
@@ -84,6 +83,8 @@
         android:layout_height="@dimen/spacing_xxl"/>
 
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
         android:id="@+id/btnNotifClose"
         android:layout_width="match_parent"
         android:layout_height="@dimen/button_height_md"

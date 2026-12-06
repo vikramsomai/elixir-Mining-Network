@@ -24,7 +24,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_lynx_logo_swiss"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Lynx Network" />
         </FrameLayout>
 
@@ -33,11 +33,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="12dp"
-            android:text="LYNX NETWORK 2.0 · PIONEER ACCESS"
-            android:textColor="@color/colorPrimary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06"
+            android:text="Lynx Network 2.0 · pioneer access"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp"
             android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
@@ -47,10 +45,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Welcome to Lynx Network"
+        android:text="How Lynx Network works"
         android:textColor="@color/textPrimary"
-        android:textSize="22sp"
-        android:textStyle="bold"
+        android:textSize="24sp"
         android:lineSpacingMultiplier="1.05"
         android:fontFamily="sans-serif-medium" />
 
@@ -69,10 +66,10 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_swiss_card"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -81,34 +78,34 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:src="@drawable/ic_timer"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="24h Cloud Sessions" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="24h Cloud Sessions"
+                    android:text="24h cloud sessions"
                     android:textColor="@color/textPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium" />
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Tap once daily — zero battery or hardware drain"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -125,26 +122,25 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:src="@drawable/ic_rocket"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Pioneer Rate and Halving" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Pioneer Rate &amp; Halving"
+                    android:text="Pioneer rate &amp; halving"
                     android:textColor="@color/textPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
+                    android:textSize="14sp"
                     android:fontFamily="sans-serif-medium" />
 
                 <TextView
@@ -152,7 +148,7 @@
                     android:layout_height="wrap_content"
                     android:text="Earn early base rates before the 10K user halving"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -169,26 +165,25 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:src="@drawable/ic_users"
-                app:tint="@color/colorPrimary"
+                app:tint="@color/textSecondary"
                 android:contentDescription="Squad Multiplier" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Squad Multiplier"
+                    android:text="Squad multiplier"
                     android:textColor="@color/textPrimary"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
+                    android:textSize="14sp"
                     android:fontFamily="sans-serif-medium" />
 
                 <TextView
@@ -196,7 +191,8 @@
                     android:layout_height="wrap_content"
                     android:text="+5% rate boost for every active verified teammate"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp"
+                    android:fontFeatureSettings="tnum" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -205,47 +201,46 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_pill_coral_soft"
         android:fontFamily="sans-serif-medium"
         android:fontFeatureSettings="tnum"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
+        android:paddingVertical="8dp"
         android:text="+10 LYX on your first session"
-        android:textColor="@color/colorPrimary"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:textColor="@color/textSecondary"
+        android:textSize="12sp" />
 
     <!-- Display name (preserved field - existing submit logic in HomeActivationController) -->
     <EditText
         android:id="@+id/onboardingUsername"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_swiss_input"
         android:padding="12dp"
         android:textColor="@color/textPrimary"
         android:textColorHint="@color/textTertiary"
-        android:textSize="15sp"
+        android:textSize="16sp"
         android:inputType="text"
         android:maxLines="1"
         android:hint="Pick a display name (optional)" />
 
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
         android:id="@+id/onboardingStartButton"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="16dp"
-        android:text="Start 24h Session"
-        android:textColor="#FFFFFF"
+        android:text="Start 24h session"
+        android:textColor="@color/white"
         android:textSize="14sp"
-        android:textStyle="bold"
         android:textAllCaps="false"
         android:fontFamily="sans-serif-medium"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         app:backgroundTint="@color/colorPrimary"
-        app:cornerRadius="12dp"
+        app:cornerRadius="0dp"
         app:elevation="0dp" />
 </LinearLayout>

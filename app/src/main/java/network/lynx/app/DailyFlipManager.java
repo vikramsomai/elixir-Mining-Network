@@ -147,8 +147,10 @@ public final class DailyFlipManager {
                         String dayKey = snapshot.child("lastFlipDayUtc").getValue(String.class);
                         boolean sameDay = today.equals(dayKey);
                         long serverFlipsUsed = sameDay ? UserDataSanitizer.getLongSafe(snapshot, "flipsUsedToday", 0L) : 0L;
-                        int flipsUsed = Math.max((int) serverFlipsUsed, localFlipsUsed);
-                        onLoaded.accept(new State(flipsUsed));
+                        // Server count only: it is incremented by the claim transaction, i.e. only
+                        // for flips that actually landed. The local ad counter also counts watched
+                        // ads whose flip claim failed, which silently used up the user's flips.
+                        onLoaded.accept(new State((int) serverFlipsUsed));
                     }
 
                     @Override
@@ -198,63 +200,31 @@ public final class DailyFlipManager {
                 });
     }
 
+    /** The server (economy.js claimFlip) rolls the card, enforces 4/day and credits it. */
     private void claim(@NonNull Context context, int cardIndex, @NonNull FlipCallback callback) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             callback.onError(cardIndex, "Not signed in");
             return;
         }
-
-        final int rolledIndex = rollWeightedIndex();
-        final double rolledAmount = REWARD_AMOUNTS[rolledIndex];
-        final boolean isBoostJackpot = rolledIndex == BOOST_JACKPOT_INDEX;
-        final String today = serverUtcDayKey(context);
-        final long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-
-        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
-        userRef.addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
+        final Context app = context.getApplicationContext();
+        EconomyApi.call("claimFlip", new EconomyApi.Callback() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                String serverDayKey = snapshot.child("lastFlipDayUtc").getValue(String.class);
-                long serverFlipsUsed = UserDataSanitizer.getLongSafe(snapshot, "flipsUsedToday", 0L);
-
-                Decision decision = decide(serverDayKey, today, (int) serverFlipsUsed);
-                if (!decision.allowed || !isValidReward(rolledIndex, rolledAmount)) {
-                    callback.onRejected(cardIndex, "No flips remaining today.");
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                if (!"OK".equals(EconomyApi.s(r, "status"))) {
+                    String msg = EconomyApi.s(r, "message");
+                    callback.onRejected(cardIndex, msg != null ? msg : "No flips remaining today.");
                     return;
                 }
-
-                Map<String, Object> updates = new HashMap<>();
-                updates.put("lastFlipDayUtc", today);
-                updates.put("flipsUsedToday", decision.newFlipsUsedToday);
-
-                userRef.updateChildren(updates, (error, ref) -> {
-                    if (error != null) {
-                        android.util.Log.e("DailyFlipManager", "Flip update failed", error.toException());
-                        try {
-                            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                                    .setCustomKey("operation", "daily_flip_claim");
-                            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                        } catch (Exception ignored) {}
-                        callback.onError(cardIndex, "Sync delayed - please try again");
-                        return;
-                    }
-
-                    if (isBoostJackpot) {
-                        UserRepository.getInstance().activateAd2xBoost(context);
-                    } else if (rolledAmount > 0) {
-                        WalletManager.getInstance(context).addTokens(rolledAmount, "flip", "Daily Flip Reward");
-                    }
-                    try {
-                        WalletManager.getInstance(context).refreshBalance();
-                    } catch (Exception ignored) {}
-                    callback.onFlipResult(cardIndex, rolledIndex, rolledAmount, isBoostJackpot);
-                });
+                int index = (int) EconomyApi.l(r, "index");
+                double amount = EconomyApi.d(r, "amount");
+                boolean boost = EconomyApi.b(r, "boost");
+                try { WalletManager.getInstance(app).refreshBalance(); } catch (Exception ignored) {}
+                callback.onFlipResult(cardIndex, index, boost ? 0 : amount, boost);
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                callback.onError(cardIndex, "Sync delayed - please try again");
+            public void onError(@NonNull String message) {
+                callback.onError(cardIndex, message);
             }
         });
     }

@@ -16,7 +16,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="16dp"
         android:paddingVertical="12dp"
         android:gravity="center_vertical">
 
@@ -29,19 +29,18 @@
             android:text="#4"
             android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold"
             android:fontFeatureSettings="tnum"
             android:fontFamily="sans-serif-medium"/>
 
         <!-- Profile Image / Avatar -->
         <FrameLayout
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginStart="8dp">
 
             <androidx.cardview.widget.CardView
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 app:cardCornerRadius="0dp"
                 app:cardElevation="0dp">
 
@@ -86,7 +85,6 @@
                 android:text="Username"
                 android:textColor="@color/textPrimary"
                 android:textSize="14sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:ellipsize="end" />
@@ -99,18 +97,18 @@
                 android:gravity="center_vertical">
 
                 <View
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
                     android:background="@drawable/circle_glow_green" />
 
                 <TextView
                     android:id="@+id/lead_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:text="Active Miner"
+                    android:layout_marginStart="4dp"
+                    android:text="Active miner"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"/>
+                    android:textSize="12sp"/>
             </LinearLayout>
         </LinearLayout>
 
@@ -128,7 +126,6 @@
                 android:text="0.0"
                 android:textColor="@color/textPrimary"
                 android:textSize="14sp"
-                android:textStyle="bold"
                 android:fontFeatureSettings="tnum"
                 android:fontFamily="sans-serif-medium" />
 
@@ -136,9 +133,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="LYX"
-                android:textColor="@color/colorPrimary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
     </LinearLayout>

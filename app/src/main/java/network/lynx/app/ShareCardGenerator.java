@@ -174,30 +174,41 @@ public final class ShareCardGenerator {
 
     /**
      * Builds the card, writes it to cache/shared_cards, and shares via ACTION_SEND.
-     * Returns the content Uri, or null on failure.
+     * The 1080x1350 render + PNG encode + disk write run on a background thread (they took
+     * hundreds of ms on the main thread from click handlers on budget devices); the chooser is
+     * launched back on the main thread. Always returns null (callers ignore the result).
      */
     public static Uri share(Context ctx, CardData data) {
-        try {
-            Bitmap bmp = build(data);
-            File dir = new File(ctx.getCacheDir(), "shared_cards");
-            if (!dir.exists()) dir.mkdirs();
-            File out = new File(dir, "lynx_milestone_" + System.currentTimeMillis() + ".png");
-            try (FileOutputStream fos = new FileOutputStream(out)) {
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
-            }
-            bmp.recycle();
+        if (ctx == null || data == null) return null;
+        final Context appCtx = ctx.getApplicationContext();
+        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(() -> {
+            try {
+                Bitmap bmp = build(data);
+                File dir = new File(appCtx.getCacheDir(), "shared_cards");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, "lynx_milestone_" + System.currentTimeMillis() + ".png");
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                }
+                bmp.recycle();
 
-            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
-            Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("image/png");
-            send.putExtra(Intent.EXTRA_STREAM, uri);
-            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(send, "Share milestone card");
-            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(chooser);
-            return uri;
-        } catch (Exception e) {
-            return null;
-        }
+                Uri uri = FileProvider.getUriForFile(appCtx, appCtx.getPackageName() + ".fileprovider", out);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(send, "Share milestone card");
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                main.post(() -> {
+                    try {
+                        appCtx.startActivity(chooser);
+                    } catch (Exception ignored) {}
+                });
+            } catch (Throwable ignored) {
+                // OOM / IO failure: sharing is best-effort, never crash the caller.
+            }
+        }, "ShareCardGenerator").start();
+        return null;
     }
 }

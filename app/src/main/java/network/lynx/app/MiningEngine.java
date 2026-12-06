@@ -78,7 +78,7 @@ public class MiningEngine {
     public static final long MINING_DURATION_MS = 24 * 60 * 60 * 1000L;
 
     /** Maximum allowed single-session earning (anti-cheat cap) */
-    public static final double MAX_SESSION_EARNING = 500.0;
+    public static final double MAX_SESSION_EARNING = SessionEarningsCalculator.MAX_SESSION_TOTAL; // 500 base + 250 bonus
 
     // ==================== BOOST TYPE IDENTIFIERS ====================
 
@@ -373,42 +373,6 @@ public class MiningEngine {
         } catch (Exception e) {
             // Spin boost prefs not available
         }
-
-        // 12. Security Circle boost (+10% per active circle member, max 50%)
-        try {
-            SecurityCircleManager securityMgr = SecurityCircleManager.getInstance(context);
-            if (securityMgr != null) {
-                float circleBoost = securityMgr.getBoostMultiplier();
-                if (circleBoost > 1.0f) {
-                    rate *= circleBoost;
-                    activeBoostTypes.add(BOOST_SECURITY_CIRCLE);
-                }
-            }
-        } catch (Exception ignored) {}
-
-        // 13. Team Mining boost
-        try {
-            TeamMiningManager teamMgr = TeamMiningManager.getInstance(context);
-            if (teamMgr != null && teamMgr.hasTeam()) {
-                float teamBoost = teamMgr.getTeamBoost();
-                if (teamBoost > 1.0f) {
-                    rate *= teamBoost;
-                    activeBoostTypes.add(BOOST_TEAM);
-                }
-            }
-        } catch (Exception ignored) {}
-
-        // 14. Mining Phase multiplier (early adopter bonus)
-        try {
-            MiningPhaseManager phaseMgr = MiningPhaseManager.getInstance(context);
-            if (phaseMgr != null) {
-                float phaseMultiplier = phaseMgr.getTotalPhaseMultiplier();
-                if (phaseMultiplier > 1.0f) {
-                    rate *= phaseMultiplier;
-                    activeBoostTypes.add(BOOST_PHASE);
-                }
-            }
-        } catch (Exception ignored) {}
 
         // 15. Event multiplier (flash events, happy hour, etc.)
         // Events removed in zero-payout model

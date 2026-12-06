@@ -5,6 +5,13 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.view.View;
+import android.widget.TextView;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -35,8 +42,36 @@ public final class ExternalLinkHelper {
                     DialogUtils::dismissSafe);
         } catch (Exception e) {
             Log.w(TAG, "Failed to show coming soon dialog", e);
-            ToastUtils.showInfo(activity, title + " — Coming soon!");
+            ToastUtils.showInfo(activity, title + " — Coming soon");
         }
+    }
+
+    /** Makes the words "Terms" and "Privacy Policy" in {@code tv} open the in-app legal screens. */
+    public static void linkLegalText(@Nullable TextView tv) {
+        if (tv == null) return;
+        String full = tv.getText().toString();
+        SpannableString span = new SpannableString(full);
+        addLink(tv, span, full, "Terms", TermsConditionActivity.class);
+        addLink(tv, span, full, "Privacy Policy", PrivacyPolicyActivity.class);
+        tv.setText(span);
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
+    }
+
+    private static void addLink(TextView tv, SpannableString span, String full, String word, Class<?> screen) {
+        int at = full.indexOf(word);
+        if (at < 0) return;
+        span.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(@androidx.annotation.NonNull View w) {
+                w.getContext().startActivity(new Intent(w.getContext(), screen));
+            }
+
+            @Override
+            public void updateDrawState(@androidx.annotation.NonNull TextPaint ds) {
+                ds.setColor(ContextCompat.getColor(tv.getContext(), R.color.colorPrimary));
+                ds.setUnderlineText(true);
+            }
+        }, at, at + word.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     public static boolean openUrlSafely(@Nullable Context context, @Nullable String rawUrl) {

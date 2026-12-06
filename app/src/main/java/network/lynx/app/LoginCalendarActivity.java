@@ -7,7 +7,10 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -47,7 +50,14 @@ public class LoginCalendarActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_login_calendar);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+            androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+            return insets;
+        });
 
         engagementManager = EngagementFeaturesManager.getInstance(this);
         adManager = AdManager.getInstance();
@@ -115,7 +125,7 @@ public class LoginCalendarActivity extends AppCompatActivity {
 
         if (calendarStatus.totalWeeksCompleted > 0) {
             totalWeeksText.setText(String.format(Locale.US,
-                "%d weeks completed!", calendarStatus.totalWeeksCompleted));
+                "%d weeks completed", calendarStatus.totalWeeksCompleted));
             totalWeeksText.setVisibility(View.VISIBLE);
         }
 
@@ -177,7 +187,7 @@ public class LoginCalendarActivity extends AppCompatActivity {
                 "Claim Day %d (+%.0f LYX)", todayDay.dayNumber, todayDay.reward));
         } else {
             claimTodayBtn.setEnabled(false);
-            claimTodayBtn.setText("Come Back Tomorrow!");
+            claimTodayBtn.setText("Come Back Tomorrow");
         }
     }
 
@@ -202,8 +212,11 @@ public class LoginCalendarActivity extends AppCompatActivity {
 
                         @Override
                         public void onAdShowFailed(String error) {
-                            // Still grant reward on ad failure
-                            performClaim();
+                            // The claim is ad-gated (consent dialog + rewarded ad); a failed ad
+                            // is not a watched ad, so don't grant - let the user retry.
+                            ToastUtils.showInfo(LoginCalendarActivity.this,
+                                    "Ad couldn't be shown. Please try again shortly.");
+                            updateClaimButton();
                         }
 
                         @Override
@@ -213,7 +226,9 @@ public class LoginCalendarActivity extends AppCompatActivity {
 
                         @Override
                         public void onAdNotAvailable() {
-                            performClaim();
+                            ToastUtils.showInfo(LoginCalendarActivity.this,
+                                    "Ad is not ready right now. Please try again shortly.");
+                            updateClaimButton();
                         }
 
                         @Override

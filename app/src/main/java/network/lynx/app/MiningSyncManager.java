@@ -478,9 +478,9 @@ public class MiningSyncManager {
     }
 
     /**
-     * Complete mining session locally and atomically reconcile with server.
-     * - Works 100% offline: credits tokens to local balance immediately so user can proceed.
-     * - Multi-Device Safe: Uses Firebase transaction to prevent double crediting.
+     * Complete the mining mirror locally and reconcile the mining node with the server.
+     * Does NOT credit LYX - that is UserRepository.settleExpiredSessionIfDue()'s job (exactly
+     * once per sessionStartAt), which this method triggers.
      */
     public synchronized void completeMiningLocally(long actualStartTime) {
         if (actualStartTime <= 0) {
@@ -501,10 +501,12 @@ public class MiningSyncManager {
         long elapsed = Math.min(Math.max(0, serverNow() - actualStartTime), MINING_DURATION_MS);
         double minedTokens = calculateMinedTokens(elapsed);
 
-        // 1. Credit tokens to local balance immediately (offline resilience)
+        // 1. Mark the mining mirror completed. Crediting is NOT done here any more: the single
+        // authoritative, exactly-once settlement is UserRepository.settleExpiredSessionIfDue()
+        // (CAS on lastSettledSessionStartTime keyed on users/{uid}/sessionStartAt). Crediting
+        // here too paid the same 24h session twice (this path + the session settlement).
         isMiningActive = false;
         miningStartTime = 0;
-        cachedTotalCoins += minedTokens;
 
         prefs.edit()
                 .putBoolean("isMiningActive", false)
@@ -518,30 +520,14 @@ public class MiningSyncManager {
         saveCachedState();
         notifyCurrentState();
 
-        for (MiningSyncListener l : listeners) {
-            try {
-                l.onTotalCoinsUpdated(cachedTotalCoins);
-            } catch (Exception ignored) {}
-        }
+        Log.d(TAG, "Mining mirror completed for session " + actualStartTime + " - triggering session settlement");
 
+        // Credit (plus referral commission, ledger, notification) happens exactly once in the
+        // authoritative settlement path; this is a cheap no-op if it's not due / already done.
         try {
-            WalletManager.getInstance(context).refreshBalance();
-        } catch (Exception ignored) {}
-
-        Log.d(TAG, "Mining completed locally: +" + minedTokens + " tokens. Total: " + cachedTotalCoins);
-
-        // Distribute referral commission and check achievements on THIS path too — this is
-        // the PRIMARY completion path (used whenever a MiningSyncManager instance exists,
-        // i.e. for virtually every logged-in user), so skipping these here (as the previous
-        // code did) meant commissions/achievements silently never fired for real users.
-        try {
-            String minerId = FirebaseAuth.getInstance().getCurrentUser() != null
-                    ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
-            if (minerId != null) {
-                ReferralCommissionManager.distributeMiningCommission(minerId, minedTokens);
-            }
+            UserRepository.getInstance().settleExpiredSessionIfDue(context, null);
         } catch (Exception e) {
-            Log.w(TAG, "Failed to distribute mining commission", e);
+            Log.w(TAG, "Failed to trigger session settlement", e);
         }
 
         try {
@@ -560,8 +546,8 @@ public class MiningSyncManager {
     }
 
     /**
-     * Multi-device atomic transaction on `users/{userId}`:
-     * - Guarantees exactly-once token payout even across multiple devices simultaneously.
+     * Multi-device atomic transaction on `users/{userId}` that only closes the mining node
+     * (no credit - see completeMiningLocally()).
      */
     private void syncCompletedSessionToServer(final long sessionStartTime, final double rawMinedTokens) {
         // Defensive clamp at the actual write boundary: minedTokens may also arrive here
@@ -575,16 +561,15 @@ public class MiningSyncManager {
         double justifiedTokens = calculateMinedTokens(justifiedElapsed);
         final double minedTokens = Math.min(Math.max(rawMinedTokens, 0),
                 Math.min(MiningEngine.MAX_SESSION_EARNING, justifiedTokens));
-        userRef.runTransaction(new Transaction.Handler() {
+        // Only the app-owned "mining" child: the rules refuse transactions on the whole user
+        // node (balances are server-only).
+        userRef.child("mining").runTransaction(new Transaction.Handler() {
             @NonNull
             @Override
             public Transaction.Result doTransaction(@NonNull MutableData currentData) {
-                MutableData mining = currentData.child("mining");
+                MutableData mining = currentData;
                 Long serverStartTime = mining.child("startTime").getValue(Long.class);
-                Long lastClaimedSessionStart = currentData.child("lastClaimedSessionStart").getValue(Long.class);
-                if (lastClaimedSessionStart == null) {
-                    lastClaimedSessionStart = mining.child("lastCompletedSession").getValue(Long.class);
-                }
+                Long lastClaimedSessionStart = mining.child("lastCompletedSession").getValue(Long.class);
                 Boolean serverActive = mining.child("isMiningActive").getValue(Boolean.class);
 
                 // Anti-Double-Minting: Check if session was already completed & credited
@@ -607,29 +592,12 @@ public class MiningSyncManager {
                     mining.child("startTime").setValue(0L);
                 }
                 mining.child("lastCompletedSession").setValue(sessionStartTime);
-                currentData.child("lastClaimedSessionStart").setValue(sessionStartTime);
                 mining.child("completedAt").setValue(ServerValue.TIMESTAMP);
                 mining.child("lastEarned").setValue(minedTokens);
-
-                // Add tokens to totalcoins atomically with safe number deserialization
-                Object rawCoins = currentData.child("totalcoins").getValue();
-                double currentCoins = 0.0;
-                if (rawCoins instanceof Number) {
-                    currentCoins = ((Number) rawCoins).doubleValue();
-                } else if (rawCoins != null) {
-                    try { currentCoins = Double.parseDouble(String.valueOf(rawCoins)); } catch (Exception ignored) {}
-                }
-                currentData.child("totalcoins").setValue(currentCoins + minedTokens);
-
-                // Also credit seasonCoins atomically
-                Object rawSeason = currentData.child("seasonCoins").getValue();
-                double currentSeason = 0.0;
-                if (rawSeason instanceof Number) {
-                    currentSeason = ((Number) rawSeason).doubleValue();
-                } else if (rawSeason != null) {
-                    try { currentSeason = Double.parseDouble(String.valueOf(rawSeason)); } catch (Exception ignored) {}
-                }
-                currentData.child("seasonCoins").setValue(currentSeason + minedTokens);
+                // NOTE: no totalcoins/seasonCoins credit and no top-level lastClaimedSessionStart
+                // write here any more - UserRepository.settleExpiredSessionIfDue() is the single
+                // exactly-once credit path (and treats lastClaimedSessionStart as a legacy
+                // "already paid by the old MiningSyncManager path" marker).
 
                 return Transaction.success(currentData);
             }
@@ -644,21 +612,8 @@ public class MiningSyncManager {
                             .remove("pendingOfflineSessionStartTime")
                             .remove("pendingOfflineTokens")
                             .apply();
-
-                    if (snapshot != null) {
-                        Object rawFinal = snapshot.child("totalcoins").getValue();
-                        if (rawFinal instanceof Number) {
-                            cachedTotalCoins = ((Number) rawFinal).doubleValue();
-                            saveCachedState();
-                            mainHandler.post(() -> {
-                                for (MiningSyncListener l : listeners) {
-                                    try {
-                                        l.onTotalCoinsUpdated(cachedTotalCoins);
-                                    } catch (Exception ignored) {}
-                                }
-                            });
-                        }
-                    }
+                    // The balance itself updates through the live totalcoins listener once
+                    // the server settles the session.
                 }
             }
         });

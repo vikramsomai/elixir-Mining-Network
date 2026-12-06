@@ -120,7 +120,15 @@ public final class DailyStreakManager {
         void onClaimed(double reward, int newStreak, double nextReward, long nextClaimAt, long expiresAt);
         void onCooldown(int currentStreak, double nextReward, long nextClaimAt);
         void onError(String reason);
+
+        /** Server refused: today's 24h session isn't running yet (claimDailyStreak NEED_SESSION). */
+        default void onNeedSession(int currentStreak, double reward) {
+            onError(NEED_SESSION_MESSAGE);
+        }
     }
+
+    public static final String NEED_SESSION_MESSAGE =
+            "Start today's mining session to unlock your streak reward.";
 
     /** Calls the claimDailyStreak Callable first, with RTDB fallback if the server
      *  transaction aborts (e.g. legacy null lastStreakClaimAt or App Check / function failure). */
@@ -133,7 +141,7 @@ public final class DailyStreakManager {
                 .addOnSuccessListener(result -> {
                     Object data = result.getData();
                     if (!(data instanceof Map)) {
-                        claimViaRtdb(context, callback);
+                        callback.onError("Could not claim streak - please try again");
                         return;
                     }
                     @SuppressWarnings("unchecked")
@@ -149,11 +157,19 @@ public final class DailyStreakManager {
                         try {
                             MiningStreakManager.getInstance(context).setStreak(newStreak);
                         } catch (Exception ignored) {}
+                        // Server pays any streak milestone this claim reached (exactly once).
+                        EconomyApi.fire("claimStreakMilestones");
+                        try {
+                            UserRepository.getInstance().setLastActiveAt(System.currentTimeMillis(), true);
+                        } catch (Exception ignored) {}
                         try {
                             WalletManager.getInstance(context).refreshBalance();
                         } catch (Exception ignored) {}
 
                         callback.onClaimed(reward, newStreak, nextRewardVal, nextClaimAt, expiresAt);
+                    } else if ("NEED_SESSION".equals(status)) {
+                        callback.onNeedSession((int) toDouble(map.get("currentStreak")),
+                                toDouble(map.get("nextReward")));
                     } else {
                         int currentStreak = (int) toDouble(map.get("currentStreak"));
                         double nextRewardVal = toDouble(map.get("nextReward"));
@@ -162,121 +178,14 @@ public final class DailyStreakManager {
                         if (nextClaimAt > serverNow) {
                             callback.onCooldown(currentStreak, nextRewardVal, nextClaimAt);
                         } else {
-                            // Server transaction returned a stale/aborted cooldown (e.g. nextClaimAt=72000000);
-                            // verify against RTDB state and execute claim directly if eligible.
-                            claimViaRtdb(context, callback);
+                            callback.onError("Could not claim streak - please try again");
                         }
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.w("DailyStreakManager", "claimDailyStreak failed, falling back to RTDB", e);
-                    claimViaRtdb(context, callback);
+                    Log.w("DailyStreakManager", "claimDailyStreak failed", e);
+                    callback.onError("Could not claim streak - please try again");
                 });
-    }
-
-    private void claimViaRtdb(@NonNull Context context, @NonNull ClaimCallback callback) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
-            callback.onError("Not signed in");
-            return;
-        }
-        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
-        AntiCheatValidator.getInstance(context).syncServerOffset(() -> {
-            final long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-            // Outcome of the last doTransaction run (it may run several times on contention).
-            final int[] outStreak = {0};
-            final double[] outReward = {0.0};
-            final boolean[] outCooldown = {false};
-            final long[] outLastClaimAt = {0L};
-            // Atomic read-check-write: a plain read + updateChildren let two near-simultaneous
-            // claims (double tap, HomeFragment + HomeActivationController) both pass the
-            // cooldown check and both get paid.
-            userRef.runTransaction(new Transaction.Handler() {
-                @NonNull
-                @Override
-                public Transaction.Result doTransaction(@NonNull MutableData data) {
-                    long lastClaimAt = longOf(data.child("lastStreakClaimAt").getValue());
-                    double lastReward = doubleOf(data.child("lastStreakReward").getValue());
-                    if (lastReward <= 0) lastReward = START_LYX;
-                    int currentStreak = (int) longOf(data.child("streakCount").getValue());
-                    long elapsedMs = serverNow - lastClaimAt;
-
-                    if (lastClaimAt > 0 && elapsedMs < COOLDOWN_MS) {
-                        outCooldown[0] = true;
-                        outStreak[0] = currentStreak;
-                        outReward[0] = lastReward;
-                        outLastClaimAt[0] = lastClaimAt;
-                        return Transaction.abort();
-                    }
-                    outCooldown[0] = false;
-                    int newStreak;
-                    double reward;
-                    if (lastClaimAt > 0 && elapsedMs <= RESET_MS) {
-                        newStreak = currentStreak + 1;
-                        reward = nextReward(lastReward);
-                    } else {
-                        newStreak = 1;
-                        reward = START_LYX;
-                    }
-                    data.child("streakCount").setValue(newStreak);
-                    data.child("lastStreakReward").setValue(reward);
-                    data.child("lastStreakClaimAt").setValue(serverNow);
-                    data.child("streakAdBonusClaimed").setValue(false);
-                    outStreak[0] = newStreak;
-                    outReward[0] = reward;
-                    return Transaction.success(data);
-                }
-
-                @Override
-                public void onComplete(@Nullable DatabaseError error, boolean committed,
-                                       @Nullable DataSnapshot snapshot) {
-                    if (!committed) {
-                        if (outCooldown[0]) {
-                            callback.onCooldown(outStreak[0], nextReward(outReward[0]),
-                                    outLastClaimAt[0] + COOLDOWN_MS);
-                        } else {
-                            if (error != null) {
-                                Log.e("DailyStreakManager", "RTDB streak transaction failed", error.toException());
-                            }
-                            callback.onError("Could not claim streak - please try again");
-                        }
-                        return;
-                    }
-                    final int finalStreak = outStreak[0];
-                    final double finalReward = outReward[0];
-                    double creditAmount = Math.min(finalReward, 500.0);
-                    try {
-                        WalletManager.getInstance(context).addTokens(creditAmount, "streak", "Daily Streak Day " + finalStreak);
-                    } catch (Exception ignored) {}
-                    try {
-                        MiningStreakManager.getInstance(context).setStreak(finalStreak);
-                    } catch (Exception ignored) {}
-                    callback.onClaimed(
-                            finalReward,
-                            finalStreak,
-                            nextReward(finalReward),
-                            serverNow + COOLDOWN_MS,
-                            serverNow + RESET_MS
-                    );
-                }
-            });
-        });
-    }
-
-    private static long longOf(@Nullable Object v) {
-        if (v instanceof Number) return ((Number) v).longValue();
-        if (v instanceof String) {
-            try { return (long) Double.parseDouble((String) v); } catch (NumberFormatException ignored) {}
-        }
-        return 0L;
-    }
-
-    private static double doubleOf(@Nullable Object v) {
-        if (v instanceof Number) return ((Number) v).doubleValue();
-        if (v instanceof String) {
-            try { return Double.parseDouble((String) v); } catch (NumberFormatException ignored) {}
-        }
-        return 0.0;
     }
 
     public interface AdBonusCallback {
@@ -339,53 +248,20 @@ public final class DailyStreakManager {
                     if ("CLAIMED".equals(status)) {
                         double bonus = toDouble(map.get("bonus"));
                         try {
+                            UserRepository.getInstance().setLastActiveAt(System.currentTimeMillis(), true);
+                        } catch (Exception ignored) {}
+                        try {
                             WalletManager.getInstance(context).refreshBalance();
                         } catch (Exception ignored) {}
                         callback.onBonusClaimed(bonus);
                     } else {
-                        claimAdBonusViaRtdb(context, callback);
+                        callback.onAlreadyClaimed();
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.w("DailyStreakManager", "claimDailyStreakAdBonus failed, falling back to RTDB", e);
-                    claimAdBonusViaRtdb(context, callback);
+                    Log.w("DailyStreakManager", "claimDailyStreakAdBonus failed", e);
+                    callback.onError("Could not add bonus - please try again");
                 });
-    }
-
-    private void claimAdBonusViaRtdb(@NonNull Context context, @NonNull AdBonusCallback callback) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
-            callback.onError("Not signed in");
-            return;
-        }
-        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(user.getUid());
-        userRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Boolean claimed = snapshot.child("streakAdBonusClaimed").getValue(Boolean.class);
-                double lastReward = UserDataSanitizer.getDoubleSafe(snapshot, "lastStreakReward", 0.0);
-                if (Boolean.TRUE.equals(claimed) || lastReward <= 0) {
-                    callback.onAlreadyClaimed();
-                    return;
-                }
-                userRef.child("streakAdBonusClaimed").setValue(true, (error, ref) -> {
-                    if (error != null) {
-                        callback.onError("Could not add bonus - please try again");
-                        return;
-                    }
-                    double creditAmount = Math.min(lastReward, 500.0);
-                    try {
-                        WalletManager.getInstance(context).addTokens(creditAmount, "streak_bonus", "Daily Streak 2x Ad Bonus");
-                    } catch (Exception ignored) {}
-                    callback.onBonusClaimed(lastReward);
-                });
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                callback.onError("Could not add bonus - please try again");
-            }
-        });
     }
 
     private static double toDouble(@Nullable Object value) {

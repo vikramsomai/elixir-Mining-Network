@@ -1,7 +1,6 @@
 package network.lynx.app;
 
 import android.content.Context;
-import android.content.Intent;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -31,10 +30,10 @@ public class SmartNotificationWorker extends Worker {
     public Result doWork() {
         int notificationType = getInputData().getInt(KEY_NOTIFICATION_TYPE, -1);
         try {
-            Context appContext = getApplicationContext();
-            Intent serviceIntent = new Intent(appContext, SmartNotificationService.class);
-            serviceIntent.putExtra(KEY_NOTIFICATION_TYPE, notificationType);
-            appContext.startService(serviceIntent);
+            // Run the logic directly on this worker thread. Context.startService() from a
+            // background worker is still subject to the API 26+ background-service-start
+            // restriction (it threw IllegalStateException), so the notification never posted.
+            SmartNotificationService.handle(getApplicationContext(), notificationType);
             return Result.success();
         } catch (Exception e) {
             Log.e(TAG, "Failed to start SmartNotificationService", e);

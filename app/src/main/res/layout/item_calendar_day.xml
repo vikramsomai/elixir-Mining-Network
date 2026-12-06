@@ -26,8 +26,7 @@
             android:fontFamily="sans-serif-medium"
             android:text="Day 1"
             android:textColor="@color/textPrimary"
-            android:textSize="@dimen/text_body"
-            android:textStyle="bold" />
+            android:textSize="@dimen/text_body" />
 
         <View
             android:layout_width="0dp"
@@ -42,7 +41,8 @@
             android:fontFamily="sans-serif-medium"
             android:text="+5 LYX"
             android:textColor="@color/textSecondary"
-            android:textSize="@dimen/text_body_small" />
+            android:textSize="@dimen/text_body_small"
+            android:fontFeatureSettings="tnum" />
 
         <!-- Check mark for claimed days -->
         <ImageView
@@ -51,7 +51,7 @@
             android:layout_height="@dimen/icon_sm"
             android:layout_marginStart="@dimen/spacing_sm"
             android:src="@drawable/ic_check"
-            app:tint="@color/accentGreen"
+            app:tint="@color/textSecondary"
             android:visibility="gone"
             android:contentDescription="Claimed" />
     </LinearLayout>

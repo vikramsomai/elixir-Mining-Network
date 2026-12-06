@@ -21,11 +21,10 @@
             android:id="@+id/readerCategoryBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ANNOUNCEMENT"
+            android:text="Announcement"
             android:textColor="@color/white"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"
             android:background="@drawable/chip_selected"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"/>
@@ -80,14 +79,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="14dp"
+            android:paddingTop="16dp"
             android:paddingBottom="40dp">
 
             <!-- Hero Image -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/readerImageCard"
                 android:layout_width="match_parent"
-                android:layout_height="190dp"
+                android:layout_height="192dp"
                 android:layout_marginBottom="16dp"
                 app:cardCornerRadius="0dp"
                 app:cardElevation="0dp"
@@ -109,11 +108,10 @@
                 android:id="@+id/readerTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Lynx Blockchain: Roadmap &amp; Testnet"
+                android:text="Lynx blockchain: roadmap &amp; testnet"
                 android:textColor="@color/textPrimary"
                 android:textSize="20sp"
                 android:fontFamily="sans-serif-medium"
-                android:textStyle="bold"
                 android:lineSpacingExtra="4dp"
                 android:layout_marginBottom="12dp"/>
 
@@ -126,30 +124,29 @@
                 android:background="@drawable/bg_swiss_card"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:layout_marginBottom="18dp">
+                android:layout_marginBottom="16dp">
 
                 <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_verified"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Verified Author"/>
 
                 <TextView
                     android:id="@+id/readerAuthor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Lynx Core Team"
+                    android:layout_marginStart="8dp"
+                    android:text="Lynx core team"
                     android:textColor="@color/textPrimary"
                     android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textStyle="bold"/>
+                    android:fontFamily="sans-serif-medium"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginHorizontal="8dp"
                     android:text="•"
                     android:textColor="@color/textTertiary"/>
 
@@ -171,10 +168,11 @@
                     android:id="@+id/readerReadTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⏱ 4 min read"
+                    android:text="4 min read"
                     android:textColor="@color/textTertiary"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif-medium"/>
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"/>
             </LinearLayout>
 
             <!-- Article Body Content -->
@@ -182,7 +180,7 @@
                 android:id="@+id/readerContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Article content here..."
+                android:text="Article content"
                 android:textColor="@color/textPrimary"
                 android:textSize="14sp"
                 android:lineSpacingMultiplier="1.35"
@@ -211,29 +209,29 @@
                         android:layout_height="wrap_content"
                         android:text="Enjoyed this article?"
                         android:textColor="@color/textPrimary"
-                        android:textSize="15sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:textStyle="bold"/>
+                        android:textSize="16sp"
+                        android:fontFamily="sans-serif-medium"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Share it with your squad to keep everyone informed and aligned!"
+                        android:text="Share it with your squad"
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp"
                         android:fontFamily="sans-serif"
                         android:gravity="center"/>
 
                     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
                         android:id="@+id/readerBottomShareBtn"
                         android:layout_width="match_parent"
                         android:layout_height="44dp"
-                        android:layout_marginTop="14dp"
-                        android:text="Share with Squad"
+                        android:layout_marginTop="16dp"
+                        android:text="Share with squad"
                         android:textColor="@color/white"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
                         android:fontFamily="sans-serif-medium"
                         app:backgroundTint="@color/colorPrimary"
                         app:cornerRadius="0dp"

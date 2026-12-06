@@ -1,34 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Solid accent on a neutral track (name kept for Java references). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Background track -->
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <solid android:color="@color/cardBackgroundElevated" />
-            <corners android:radius="@dimen/corner_radius_sm" />
+            <solid android:color="@color/progress_bg" />
         </shape>
     </item>
-
-    <!-- Secondary progress (optional) -->
     <item android:id="@android:id/secondaryProgress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="@color/borderColor" />
-                <corners android:radius="@dimen/corner_radius_sm" />
+                <solid android:color="@color/progress_bg" />
             </shape>
         </clip>
     </item>
-
-    <!-- Primary progress with gradient -->
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <gradient
-                    android:startColor="@color/colorPrimary"
-                    android:endColor="@color/gold"
-                    android:angle="0" />
-                <corners android:radius="@dimen/corner_radius_sm" />
+                <solid android:color="@color/colorPrimary" />
             </shape>
         </clip>
     </item>
 </layer-list>
-

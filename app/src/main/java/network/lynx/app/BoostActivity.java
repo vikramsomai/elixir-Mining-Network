@@ -9,7 +9,10 @@ import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -51,12 +54,18 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         Log.d(TAG, "=== BoostActivity onCreate START ===");
 
         try {
             // Step 1: Set content view
             Log.d(TAG, "Step 1: Setting content view...");
             setContentView(R.layout.activity_boost);
+            ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+                androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+                return insets;
+            });
             Log.d(TAG, "✅ Step 1: Layout set successfully");
 
             // Step 2: Check authentication
@@ -568,7 +577,7 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
             Log.d(TAG, "Permanent boost changed: " + hasPermanentBoost);
             updateBoostDisplay();
             if (hasPermanentBoost) {
-                ToastUtils.showInfo(this, "Permanent boost is active! +" +
+                ToastUtils.showInfo(this, "Permanent boost is active · +" +
                         String.format("%.0f", (multiplier - 1) * 100) + "%");
             }
         });

@@ -78,7 +78,7 @@ public class DailyMiningActivationManager {
         }
 
         if (activatedToday && sessionExpiresAt > getServerTime()) {
-            notifyFailed("Already activated today! Session is in progress.");
+            notifyFailed("Already activated today. Session is in progress.");
             return;
         }
 
@@ -145,7 +145,7 @@ public class DailyMiningActivationManager {
                     return;
                 }
                 if (!committed) {
-                    notifyFailed("Session already active!");
+                    notifyFailed("Session already active");
                     return;
                 }
 

@@ -54,42 +54,9 @@ public class ActiveDaysTracker {
      * the true time regardless of what the device's clock is set to.
      */
     public static void recordActiveDay() {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) return;
-        String uid = auth.getCurrentUser().getUid();
-
-        FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot offsetSnapshot) {
-                        Double offset = offsetSnapshot.getValue(Double.class);
-                        long serverNow = System.currentTimeMillis() + (offset != null ? offset.longValue() : 0L);
-                        String utcDate = formatUtcDate(serverNow);
-
-                        DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(uid);
-                        DatabaseReference dayRef = userRef.child("daily_active_days").child(utcDate);
-
-                        dayRef.addListenerForSingleValueEvent(new ValueEventListener() {
-                            @Override
-                            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                                if (!snapshot.exists()) {
-                                    // New active day!
-                                    Map<String, Object> updates = new HashMap<>();
-                                    updates.put("daily_active_days/" + utcDate, ServerValue.TIMESTAMP);
-                                    updates.put("v2ActiveDays", ServerValue.increment(1));
-                                    userRef.updateChildren(updates);
-                                    Log.d(TAG, "Recorded new active day for user: " + utcDate);
-                                }
-                            }
-
-                            @Override
-                            public void onCancelled(@NonNull DatabaseError error) {}
-                        });
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {}
-                });
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        // Server-side (economy.js recordActiveDay): one count per real UTC day.
+        EconomyApi.fire("recordActiveDay");
     }
 
     /**

@@ -5,14 +5,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@drawable/bg_swiss_card"
-    android:padding="18dp"
+    android:padding="16dp"
     android:visibility="gone">
-
-    <View
-        android:layout_width="48dp"
-        android:layout_height="6dp"
-        android:background="@color/colorPrimary"
-        android:layout_marginBottom="12dp" />
 
     <TextView
         android:id="@+id/celebrationTitle"
@@ -20,20 +14,18 @@
         android:layout_height="wrap_content"
         android:text="First session complete"
         android:textColor="@color/textPrimary"
-        android:textSize="15sp"
-        android:textStyle="bold"
+        android:textSize="16sp"
         android:fontFamily="sans-serif-medium"
         android:letterSpacing="0.02"
-        android:layout_marginBottom="6dp" />
+        android:layout_marginBottom="8dp" />
 
     <TextView
         android:id="@+id/celebrationAmount"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="You earned +0.00 LYX"
-        android:textColor="@color/colorPrimary"
+        android:textColor="@color/textPrimary"
         android:textSize="20sp"
-        android:textStyle="bold"
         android:fontFamily="sans-serif-medium"
         android:fontFeatureSettings="tnum" />
 </LinearLayout>

@@ -7,6 +7,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -34,11 +35,12 @@ public class SeasonHubActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_season_hub);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
-            androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.statusBars());
-            v.setPadding(v.getPaddingLeft(), sb.top, v.getPaddingRight(), v.getPaddingBottom());
+            androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
             return insets;
         });
 
@@ -83,7 +85,8 @@ public class SeasonHubActivity extends AppCompatActivity {
         }
         seasonTimeHelper = new SeasonTimeHelper(this);
         seasonTimeHelper.startLiveUpdates((currentSeason, seasonStartAt, seasonEndAt, nextSeasonStartsAt, remainingMs) -> {
-            if (seasonLabel != null) seasonLabel.setText("Season " + currentSeason + " • Active");
+            // The "Active" chip sits next to this label, so don't repeat it here.
+            if (seasonLabel != null) seasonLabel.setText("Season " + currentSeason + seasonName(currentSeason));
             if (seasonCoins != null) {
                 seasonCoins.setText(String.format(Locale.US, "%,.2f LYX",
                         UserRepository.getInstance().getLiveSeasonCoins(SeasonHubActivity.this)));
@@ -134,8 +137,7 @@ public class SeasonHubActivity extends AppCompatActivity {
 
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setLayoutParams(new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            col.setLayoutParams(weightedWithEndGap());
 
             TextView title = new TextView(this);
             title.setText("Season " + i + seasonName(i));
@@ -176,7 +178,7 @@ public class SeasonHubActivity extends AppCompatActivity {
                 .append(user.streakCount >= 7 ? " (Streak Master)\n" : " — check in daily to build it\n");
 
         boolean boostActive = user.boostExpiresAt > AntiCheatValidator.getInstance(this).getServerTime();
-        sb.append("2x Boost: ").append(boostActive ? "Active\n" : "Not active");
+        sb.append("2x Boost: ").append(boostActive ? "Active\n" : "Not active\n");
 
         int dailyBoosts = 0;
         try {
@@ -212,8 +214,7 @@ public class SeasonHubActivity extends AppCompatActivity {
                 label.setText(req.label);
                 label.setTextColor(ContextCompat.getColor(this, R.color.textPrimary));
                 label.setTextSize(13);
-                label.setLayoutParams(new LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                label.setLayoutParams(weightedWithEndGap());
 
                 TextView status = new TextView(this);
                 status.setText(req.isMet ? "Met" : "In Progress");
@@ -262,13 +263,19 @@ public class SeasonHubActivity extends AppCompatActivity {
         LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(is, is);
         iLp.setMarginEnd((int) (12 * getResources().getDisplayMetrics().density));
         icon.setLayoutParams(iLp);
-        icon.setImageTintList(android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this,
-                unlocked ? R.color.colorPrimary : R.color.textTertiary)));
+        // Badge icons are multi-colour vectors: a solid tint flattened the shield, ring and
+        // emblem into one blob. Keep real colours when unlocked; grey out + fade when locked.
+        if (!unlocked) {
+            android.graphics.ColorMatrix gray = new android.graphics.ColorMatrix();
+            gray.setSaturation(0f);
+            icon.setColorFilter(new android.graphics.ColorMatrixColorFilter(gray));
+            icon.setImageAlpha(110);
+        }
         row.addView(icon);
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        textCol.setLayoutParams(weightedWithEndGap());
 
         TextView titleView = new TextView(this);
         titleView.setText(title);
@@ -293,6 +300,14 @@ public class SeasonHubActivity extends AppCompatActivity {
         row.addView(state);
 
         badgesGrid.addView(row);
+    }
+
+    /** Weight-1 column with an 8dp end gap so long text never touches the trailing status label. */
+    private LinearLayout.LayoutParams weightedWithEndGap() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginEnd((int) (8 * getResources().getDisplayMetrics().density));
+        return lp;
     }
 
     @Override

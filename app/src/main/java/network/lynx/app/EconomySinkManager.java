@@ -102,120 +102,36 @@ public final class EconomySinkManager {
     }
 
     /**
-     * Execute a server-authoritative purchase via an atomic RTDB transaction on
-     * {@code /users/{uid}/totalcoins}. The transaction re-checks the balance so a
-     * stale client balance can never overdraw.
+     * Purchase on the server (economy.js purchaseItem): it re-checks the balance, ownership and
+     * war status, debits, and grants the perk (boost time is extended, never shortened) in one
+     * transaction. squadWarActive is ignored - the server reads it from /config/monthlyPool.
      */
     public void purchase(@NonNull final ItemType item, final boolean squadWarActive,
                          @NonNull final PurchaseCallback callback) {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             callback.onResult(false, "signed_out", item.cost);
             return;
         }
-        final String uid = user.getUid();
-        DatabaseReference balanceRef = FirebaseDatabase.getInstance()
-                .getReference("users").child(uid).child("totalcoins");
-
-        // Transaction.abort() can't carry data back out alongside the abort - capture the
-        // real rejection reason here (mirrors the closure-captured-result pattern used by
-        // claimDailyStreak) so onComplete can report it instead of a generic "sync_failed"
-        // for every rejection (insufficient balance, already owned, no active war, etc).
-        final String[] abortReason = {null};
-
-        balanceRef.runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
+        Map<String, Object> req = new HashMap<>();
+        req.put("itemId", item.id);
+        EconomyApi.call("purchaseItem", req, new EconomyApi.Callback() {
             @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData current) {
-                Double bal = current.getValue(Double.class);
-                if (bal == null) bal = 0.0;
-                SinkResult vr = validate(item, bal, false, squadWarActive);
-                if (!vr.ok) {
-                    abortReason[0] = vr.reason;
-                    return com.google.firebase.database.Transaction.abort();
-                }
-                current.setValue(bal - item.cost);
-                return com.google.firebase.database.Transaction.success(current);
-            }
-
-            @Override
-            public void onComplete(@Nullable com.google.firebase.database.DatabaseError error,
-                                   boolean committed,
-                                   @Nullable com.google.firebase.database.DataSnapshot snapshot) {
-                if (error != null) {
-                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                            .setCustomKey("operation", "lyx_sink_purchase");
-                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                    callback.onResult(false, "sync_failed", item.cost);
+            public void onSuccess(@NonNull Map<String, Object> r) {
+                if (!EconomyApi.b(r, "ok")) {
+                    String reason = EconomyApi.s(r, "reason");
+                    callback.onResult(false, reason != null ? reason : "sync_failed", item.cost);
                     return;
                 }
-                if (!committed) {
-                    callback.onResult(false, abortReason[0] != null ? abortReason[0] : "sync_failed", item.cost);
-                    return;
-                }
-                applyGrant(uid, item);
+                long boost = EconomyApi.l(r, "boostExpiresAt");
+                if (boost > 0) UserRepository.getInstance().applyServerBoostExpiry(boost);
+                try { WalletManager.getInstance(context).refreshBalance(); } catch (Exception ignored) {}
                 AnalyticsManager.getInstance(context).logLyxSinkPurchased(item.id, item.cost);
                 callback.onResult(true, null, item.cost);
             }
-        });
-    }
-
-    /** Write the granted perk/boost after a successful debit. */
-    private void applyGrant(String uid, ItemType item) {
-        try {
-            DatabaseReference uRef = FirebaseDatabase.getInstance().getReference("users").child(uid);
-            Map<String, Object> updates = new HashMap<>();
-            switch (item) {
-                case RATE_BOOST_24H:
-                case RATE_BOOST_7D:
-                case RATE_BOOST_14D:
-                case RATE_BOOST_30D:
-                case RATE_BOOST_90D:
-                    // Extends from whichever is later (now, or an already-active boost's current
-                    // expiry) instead of overwriting outright - a plain "serverNow + durationMs"
-                    // write would SHORTEN an already-longer active boost (e.g. buying a 24h top-up
-                    // while a 90-day boost still has 80 days left would cut it down to 1 day).
-                    // Mirrors the same max(serverNow, currentExpiry) + duration pattern
-                    // DailyFlipManager/DailySpinManager already use for their boost-jackpot slices.
-                    applyRateBoostExtension(uRef, item.durationMs);
-                    break;
-                case AVATAR_FRAME_FLAME:
-                    updates.put("cosmetics/avatarFrameFlame", true);
-                    break;
-                case TITLE_BADGE_PIONEER:
-                    updates.put("cosmetics/titleBadgePioneer", true);
-                    break;
-                case SQUAD_WAR_ENTRY:
-                    updates.put("squadWarEnteredAt", ServerValue.TIMESTAMP);
-                    break;
-                default:
-                    break;
-            }
-            uRef.updateChildren(updates);
-        } catch (Exception e) {
-            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e);
-        }
-    }
-
-    private void applyRateBoostExtension(DatabaseReference uRef, long durationMs) {
-        long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-        uRef.child("boostExpiresAt").runTransaction(new com.google.firebase.database.Transaction.Handler() {
-            @NonNull
-            @Override
-            public com.google.firebase.database.Transaction.Result doTransaction(@NonNull com.google.firebase.database.MutableData current) {
-                long currentExpiry = UserDataSanitizer.coerceLong(current.getValue(), 0L);
-                current.setValue(Math.max(serverNow, currentExpiry) + durationMs);
-                return com.google.firebase.database.Transaction.success(current);
-            }
 
             @Override
-            public void onComplete(@Nullable com.google.firebase.database.DatabaseError error, boolean committed,
-                                    @Nullable com.google.firebase.database.DataSnapshot snapshot) {
-                if (error != null) {
-                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
-                            .setCustomKey("operation", "lyx_sink_rate_boost_grant");
-                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(error.toException());
-                }
+            public void onError(@NonNull String message) {
+                callback.onResult(false, "sync_failed", item.cost);
             }
         });
     }

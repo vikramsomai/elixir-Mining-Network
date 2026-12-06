@@ -47,6 +47,14 @@ public class ReferralActivity extends AppCompatActivity {
             EdgeToEdge.enable(this);
         } catch (Throwable ignored) {}
         setContentView(R.layout.activity_referral);
+        View mainView = findViewById(R.id.main);
+        if (mainView != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(mainView, (v, insets) -> {
+                androidx.core.graphics.Insets sb = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+                return insets;
+            });
+        }
 
         sharedPreferences = getSharedPreferences("userData", MODE_PRIVATE);
         userId = sharedPreferences.getString("userid", null);

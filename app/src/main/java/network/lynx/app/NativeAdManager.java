@@ -59,6 +59,8 @@ public class NativeAdManager {
     private final Map<String, NativeAd> nativeAdCache = new ConcurrentHashMap<>();
     private final Map<String, Long> adLoadTimes = new ConcurrentHashMap<>();
     private final Map<String, Boolean> loadingStates = new ConcurrentHashMap<>();
+    /** Callers that asked while a load for the same key was already running. */
+    private final Map<String, java.util.List<NativeAdCallback>> pendingCallbacks = new ConcurrentHashMap<>();
 
     // Session-load-once guard for home native ad
     private final Map<String, Boolean> sessionLoadedFlags = new ConcurrentHashMap<>();
@@ -100,14 +102,24 @@ public class NativeAdManager {
             return;
         }
 
+        // UMP: never request ads before consent allows it (fragments call this from onStart,
+        // which runs before the first-launch consent form has been resolved).
+        if (!UmpConsentManager.canRequestAds(context)) {
+            Log.d(TAG, "UMP consent not ready, skipping native ad request for " + cacheKey);
+            if (callback != null) callback.onAdLoadFailed("Consent not ready");
+            return;
+        }
+
         // Load-once-per-session guard for home native ad (never reload on tab switches)
         if (NATIVE_AD_HOME.equals(cacheKey) && Boolean.TRUE.equals(sessionLoadedFlags.get(cacheKey))) {
             Log.d(TAG, "Home native ad already loaded this session, skipping reload for " + cacheKey);
             NativeAd cached = nativeAdCache.get(cacheKey);
             if (cached != null && isAdReady(cacheKey)) {
                 if (callback != null) callback.onAdLoaded(cached);
+                return;
             }
-            return;
+            // Cached ad expired: fall through and load a fresh one. (Returning here without a
+            // callback left the caller's INVISIBLE ad slot as a permanent blank gap.)
         }
 
         // Check if we have a valid cached ad
@@ -119,7 +131,13 @@ public class NativeAdManager {
 
         // Check if already loading
         if (loadingStates.getOrDefault(cacheKey, false)) {
-            Log.d(TAG, "Already loading native ad for " + cacheKey);
+            // e.g. preloadAllAds() at startup is loading this key and Home asks for it: queue
+            // Home's callback instead of dropping it (dropping it left a blank gap on Home).
+            Log.d(TAG, "Already loading native ad for " + cacheKey + ", queueing caller");
+            if (callback != null) {
+                pendingCallbacks.computeIfAbsent(cacheKey, k -> new java.util.concurrent.CopyOnWriteArrayList<>())
+                        .add(callback);
+            }
             return;
         }
 
@@ -142,6 +160,8 @@ public class NativeAdManager {
 
                     Log.d(TAG, "Native ad loaded successfully for " + cacheKey);
                     if (callback != null) callback.onAdLoaded(nativeAd);
+                    java.util.List<NativeAdCallback> waiting = pendingCallbacks.remove(cacheKey);
+                    if (waiting != null) for (NativeAdCallback c : waiting) c.onAdLoaded(nativeAd);
                 })
                 .withAdListener(new AdListener() {
                     @Override
@@ -149,6 +169,8 @@ public class NativeAdManager {
                         loadingStates.put(cacheKey, false);
                         Log.e(TAG, "Native ad failed to load: " + loadAdError.getMessage());
                         if (callback != null) callback.onAdLoadFailed(loadAdError.getMessage());
+                        java.util.List<NativeAdCallback> waiting = pendingCallbacks.remove(cacheKey);
+                        if (waiting != null) for (NativeAdCallback c : waiting) c.onAdLoadFailed(loadAdError.getMessage());
                     }
 
                     @Override

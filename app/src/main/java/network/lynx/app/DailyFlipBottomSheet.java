@@ -12,7 +12,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -69,7 +68,9 @@ public class DailyFlipBottomSheet extends BottomSheetDialogFragment {
     private final List<Animator> runningAnimators = new ArrayList<>();
 
     public static void show(@NonNull androidx.fragment.app.FragmentManager fragmentManager) {
-        if (fragmentManager.findFragmentByTag(TAG) != null) return;
+        // show() after onSaveInstanceState throws IllegalStateException (e.g. a queued tap
+        // dispatched while the host is stopping); drop the request instead.
+        if (fragmentManager.isStateSaved() || fragmentManager.findFragmentByTag(TAG) != null) return;
         new DailyFlipBottomSheet().show(fragmentManager, TAG);
     }
 
@@ -148,7 +149,7 @@ public class DailyFlipBottomSheet extends BottomSheetDialogFragment {
         if (flipInFlight || revealing || !isUiAlive()) return;
         if (currentState.flipsRemaining() <= 0) {
             ToastUtils.showInfo(requireContext(), "All " + DailyFlipManager.TOTAL_FLIPS_PER_DAY
-                    + " flips used today. Come back tomorrow!");
+                    + " flips used today. Come back tomorrow");
             return;
         }
 
@@ -225,7 +226,7 @@ public class DailyFlipBottomSheet extends BottomSheetDialogFragment {
         }
 
         String message = isBoostJackpot
-                ? "+30m 2x Rate Boost activated!"
+                ? "+30m 2x Rate Boost activated"
                 : "+" + formatLyx(rewardAmount) + " LYX added";
         resultView.setText(message);
         ToastUtils.showSuccess(requireContext(), message);
@@ -295,7 +296,7 @@ public class DailyFlipBottomSheet extends BottomSheetDialogFragment {
         AnimatorSet pop = new AnimatorSet();
         pop.playTogether(sx, sy);
         pop.setDuration(260L);
-        pop.setInterpolator(new OvershootInterpolator());
+        pop.setInterpolator(new android.view.animation.DecelerateInterpolator());
         startTracked(pop);
     }
 

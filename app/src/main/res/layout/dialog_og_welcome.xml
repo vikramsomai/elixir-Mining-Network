@@ -17,34 +17,32 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_pill_cyan_soft"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="5dp"
-        android:text="DIAMOND OG FOUNDER"
-        android:textColor="#38BDF8"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.06" />
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="4dp"
+        android:text="Diamond OG founder"
+        android:textColor="@color/textSecondary"
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium" />
 
     <!-- Main Title -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:gravity="center"
-        android:text="Welcome to Lynx 2.0!"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif-black" />
+        android:text="Lynx 2.0"
+        android:textColor="@color/textPrimary"
+        android:textSize="24sp"
+        android:fontFamily="sans-serif-medium" />
 
     <!-- Subtitle -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="Your legacy balance is permanently preserved in your OG Founder Vault. Your v2 starter balance and perks are ready."
-        android:textColor="#94A3B8"
+        android:text="Your legacy balance is preserved in your OG Founder Vault. Your v2 starter balance and perks are ready."
+        android:textColor="@color/textSecondary"
         android:textSize="12sp"
         android:lineSpacingExtra="2dp" />
 
@@ -56,15 +54,16 @@
         android:background="@drawable/bg_ticker_pill"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
-        <TextView
+        <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:gravity="center"
-            android:text="ARC"
-            android:textSize="20sp"
-            android:background="@drawable/circle_glow_coral" />
+            android:padding="8dp"
+            android:src="@drawable/ic_article"
+            android:importantForAccessibility="no"
+            app:tint="@color/textSecondary"
+            android:background="@drawable/circle_glow_coral"/>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -76,11 +75,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ARCHIVED LEGACY SNAPSHOT"
-                android:textColor="#94A3B8"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.04" />
+                android:text="Archived legacy snapshot"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
 
 <TextView
                     android:id="@+id/txtOgDialogLegacyCoins"
@@ -88,11 +86,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="--"
-                    android:textColor="#FFFFFF"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-black"
-                    tools:text="640,000 LYX" />
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium"
+                    tools:text="640,000 LYX"
+                    android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
         <TextView
@@ -100,30 +98,31 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_emerald_soft"
             android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
-            android:text="ARCHIVED"
-            android:textColor="#10B981"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:paddingVertical="4dp"
+            android:text="Archived"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <!-- Converted v2 Starter LYX Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/bg_ticker_pill"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
-        <TextView
+        <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:gravity="center"
-            android:text="GIFT"
-            android:textSize="20sp"
-            android:background="@drawable/circle_glow_green" />
+            android:padding="8dp"
+            android:src="@drawable/ic_gift"
+            android:importantForAccessibility="no"
+            app:tint="@color/textSecondary"
+            android:background="@drawable/circle_glow_coral"/>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -135,11 +134,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="V2 STARTER LYX CREDITED"
-                android:textColor="#94A3B8"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.04" />
+                android:text="V2 starter LYX credited"
+                android:textColor="@color/textSecondary"
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
 
 <TextView
                     android:id="@+id/txtOgDialogStarterLyx"
@@ -147,11 +145,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text=""
-                    android:textColor="#10B981"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-black"
-                    tools:text="+5,000 LYX" />
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp"
+                    android:fontFamily="sans-serif-medium"
+                    tools:text="+5,000 LYX"
+                    android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
         <TextView
@@ -159,18 +157,18 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_cyan_soft"
             android:paddingHorizontal="8dp"
-            android:paddingVertical="3dp"
-            android:text="SPENDABLE"
-            android:textColor="#38BDF8"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:paddingVertical="4dp"
+            android:text="Spendable"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <!-- Permanent Perks List -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/modern_circle_pill_white"
         android:orientation="vertical"
         android:padding="12dp">
@@ -178,42 +176,46 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="+15% Permanent Earning Multiplier Active"
-            android:textColor="#FFFFFF"
+            android:text="+15% permanent earning multiplier active"
+            android:textColor="@color/textPrimary"
             android:textSize="12sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum" />
 
         <TextView
             android:id="@+id/txtOgDialogTicketPerk"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="+10 VIP Squad Boost Credited"
-            android:textColor="#A78BFA"
+            android:layout_marginTop="8dp"
+            android:text="+10 VIP squad boost credited"
+            android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Exclusive OG Founder Vault Card on Profile"
-            android:textColor="#F59E0B"
+            android:layout_marginTop="8dp"
+            android:text="OG Founder Vault card on your profile"
+            android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <!-- Claim & Enter Button -->
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
         android:id="@+id/btnOgDialogClaim"
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:layout_marginTop="18dp"
-        android:text="CLAIM OG PERKS &amp; ENTER"
-        android:textColor="#FFFFFF"
+        android:layout_marginTop="16dp"
+        android:text="Claim OG perks &amp; enter"
+        android:textColor="@color/white"
         android:textSize="14sp"
-        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
         app:backgroundTint="@color/colorPrimary"
-        app:cornerRadius="14dp" />
+        app:cornerRadius="0dp" />
 
 </LinearLayout>

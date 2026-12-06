@@ -11,7 +11,7 @@
     <!-- Flat drag handle, 0dp corners — matches bottom_sheet_daily_spin.xml -->
     <View
         android:layout_width="36dp"
-        android:layout_height="3dp"
+        android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:background="@color/borderColor" />
 
@@ -19,7 +19,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
@@ -27,9 +27,9 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:src="@drawable/ic_zap"
-            app:tint="@color/colorPrimary"
+            app:tint="@color/textSecondary"
             android:background="@drawable/bg_notif_icon_swiss"
-            android:padding="9dp"
+            android:padding="8dp"
             android:contentDescription="Calculator"/>
 
         <LinearLayout
@@ -42,10 +42,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Earnings Calculator"
+                android:text="Earnings calculator"
                 android:textColor="@color/textPrimary"
-                android:textSize="17sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
                 android:fontFamily="sans-serif-medium"/>
 
             <TextView
@@ -61,7 +60,7 @@
             android:id="@+id/calcBtnClose"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:padding="6dp"
+            android:padding="8dp"
             android:src="@drawable/ic_close"
             app:tint="@color/textSecondary"
             android:contentDescription="Close"/>
@@ -71,17 +70,16 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/borderColor"
-        android:layout_marginVertical="14dp"/>
+        android:layout_marginVertical="16dp"/>
 
     <!-- 1. Active Squad Members Input -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ACTIVE SQUAD MEMBERS"
+        android:text="Active squad members"
         android:textColor="@color/textSecondary"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.05"/>
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -91,12 +89,14 @@
         android:layout_marginTop="8dp">
 
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
             android:id="@+id/btnSquadMinus"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:text="−"
             android:textSize="20sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/textPrimary"
             android:background="@drawable/chip_swiss_inactive"
             app:backgroundTint="@null"
@@ -120,8 +120,8 @@
                 android:layout_height="wrap_content"
                 android:text=""
                 android:textColor="@color/textPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="3 Members"/>
 
@@ -131,20 +131,22 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text=""
-                android:textColor="@color/colorPrimary"
+                android:textColor="@color/textSecondary"
                 android:textSize="12sp"
-                android:textStyle="bold"
+                android:fontFamily="sans-serif-medium"
                 android:fontFeatureSettings="tnum"
                 tools:text="(+15%)"/>
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
+        android:textAllCaps="false"
             android:id="@+id/btnSquadPlus"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:text="+"
             android:textSize="20sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:textColor="@color/textPrimary"
             android:background="@drawable/chip_swiss_inactive"
             app:backgroundTint="@null"
@@ -160,11 +162,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="MINING STREAK BONUS"
+        android:text="Mining streak bonus"
         android:textColor="@color/textSecondary"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.05"/>
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -175,41 +176,41 @@
         <TextView
             android:id="@+id/chipStreak1"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
             android:background="@drawable/chip_swiss_active"
             android:gravity="center"
             android:text="Day 1 (+2%)"
             android:textColor="@color/white"
-            android:textSize="11sp"
-            android:textStyle="bold"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:id="@+id/chipStreak7"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginHorizontal="4dp"
             android:background="@drawable/chip_swiss_inactive"
             android:gravity="center"
             android:text="Day 7 (+14%)"
             android:textColor="@color/textSecondary"
-            android:textSize="11sp"
-            android:textStyle="bold"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:id="@+id/chipStreak30"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
             android:background="@drawable/chip_swiss_inactive"
             android:gravity="center"
             android:text="Day 15+ (+30%)"
             android:textColor="@color/textSecondary"
-            android:textSize="11sp"
-            android:textStyle="bold"/>
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium"/>
     </LinearLayout>
 
     <!-- 3. 2x Session Boost Toggle — matches the real binary ad2x multiplier
@@ -218,11 +219,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="2X SESSION BOOST"
+        android:text="2x session boost"
         android:textColor="@color/textSecondary"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.05"/>
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -233,28 +234,29 @@
         <TextView
             android:id="@+id/chipBoost1"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
             android:background="@drawable/chip_swiss_active"
             android:gravity="center"
-            android:text="No Boost"
+            android:text="No boost"
             android:textColor="@color/white"
             android:textSize="12sp"
-            android:textStyle="bold"/>
+            android:fontFamily="sans-serif-medium"/>
 
         <TextView
             android:id="@+id/chipBoost2"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
             android:background="@drawable/chip_swiss_inactive"
             android:gravity="center"
-            android:text="2x Active"
+            android:text="2x active"
             android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold"/>
+            android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"/>
     </LinearLayout>
 
     <!-- 4. Calculated Results Card — bolder coral stroke, same "this is the
@@ -262,11 +264,11 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
+        android:layout_marginTop="16dp"
         app:cardCornerRadius="0dp"
         app:cardElevation="0dp"
         app:strokeWidth="1.5dp"
-        app:strokeColor="@color/colorPrimary"
+        app:strokeColor="@color/borderColor"
         app:cardBackgroundColor="@color/cardBackground">
 
         <LinearLayout
@@ -284,16 +286,17 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ESTIMATED RATE"
+                    android:text="Estimated rate"
                     android:textColor="@color/textSecondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.05"/>
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"/>
 
                 <View
                     android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"/>
+                    android:layout_height="@dimen/divider_height"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="@dimen/spacing_sm"
+                    android:background="@color/borderColor"/>
 
                 <TextView
                     android:id="@+id/calcResultRate"
@@ -302,7 +305,6 @@
                     android:text="0.00 LYX/h"
                     android:textColor="@color/colorPrimary"
                     android:textSize="16sp"
-                    android:textStyle="bold"
                     android:fontFeatureSettings="tnum"
                     android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
@@ -332,7 +334,8 @@
                         android:layout_height="wrap_content"
                         android:text="24-Hour"
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"/>
+                        android:textSize="12sp"
+                        android:fontFeatureSettings="tnum"/>
 
                     <TextView
                         android:id="@+id/calcResultDaily"
@@ -342,7 +345,7 @@
                         android:text="--"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         tools:text="126.7 LYX"/>
                 </LinearLayout>
@@ -357,9 +360,10 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="30-Day Yield"
+                        android:text="30-day yield"
                         android:textColor="@color/textSecondary"
-                        android:textSize="11sp"/>
+                        android:textSize="12sp"
+                        android:fontFeatureSettings="tnum"/>
 
                     <TextView
                         android:id="@+id/calcResultMonthly"
@@ -369,7 +373,7 @@
                         android:text="--"
                         android:textColor="@color/textPrimary"
                         android:textSize="14sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         tools:text="3,801 LYX"/>
                 </LinearLayout>
@@ -380,14 +384,14 @@
 
     <!-- Action Button -->
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
         android:id="@+id/btnCalcMineNow"
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="16dp"
-        android:text="Start Earning Now"
+        android:text="Start earning"
         android:textColor="@color/white"
-        android:textSize="15sp"
-        android:textStyle="bold"
+        android:textSize="16sp"
         android:textAllCaps="false"
         android:fontFamily="sans-serif-medium"
         app:backgroundTint="@color/colorPrimary"

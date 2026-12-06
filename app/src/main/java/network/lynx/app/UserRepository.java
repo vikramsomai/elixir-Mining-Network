@@ -74,6 +74,13 @@ public class UserRepository {
         // (whichever path triggers settlement) uses the rate that was actually active during
         // it, not a possibly-since-changed current rate.
         public double sessionEffectiveRate = 0.0;
+        /** Base part of the session rate (0 = session started before the base/bonus split). */
+        public double sessionBaseRate = 0.0;
+        public double sessionBonusCap = 0.0;
+        /** Verified referrals mining right now (counted at session start). */
+        public int activeReferrals = 0;
+        /** Mid-session 2x windows the server added (economy.js addBoostSegment): {from, to, extraRate}. */
+        public final List<double[]> sessionBoostSegments = new ArrayList<>();
         // Guards against double-crediting the same session's accrued LYX - set to that
         // session's sessionStartAt once settled. See SessionEarningsCalculator.needsSettlement().
         public long lastSettledSessionStartTime = 0L;
@@ -88,6 +95,8 @@ public class UserRepository {
         public boolean multiAccountFlag = false;
         // Trust Circle: up to 5 verified teammates, +4% rate each (max +20%).
         public int trustCircleCount = 0;
+        public int usernameEditCount = 0;
+        public boolean autoAssignedUsername = false;
         // Written server-side only (onReferralCreated Cloud Function, cloud-functions/index.js)
         // to avoid a spoofable client write. `seen` is the one client-writable field, flipped
         // by markReferralJoinSeen() when the highlight banner is dismissed.
@@ -108,7 +117,7 @@ public class UserRepository {
         // falls back to the halving-tier lookup (currentUsersCount defaults to 1 -> tier 1 -> 25.0).
         public double baseRate = 0.0;
         public long currentUsersCount = 1;
-        public long nextHalvingAt = 1_000_000L;
+        public long nextHalvingAt = 10_000L;
         public int ambassadorSquadCap = 0;
         public int standardSquadCap = 0;
     }
@@ -125,6 +134,15 @@ public class UserRepository {
     private DatabaseReference configRef;
     private String activeUid = null;
     private Context appContext = null;
+    // True once the /users/{uid} listener has delivered at least one snapshot for activeUid,
+    // i.e. currentUser's session fields are real server data rather than zero defaults.
+    private volatile boolean userDataLoaded = false;
+    private long lastActiveSyncSentAt = 0L;
+    private static final long LAST_ACTIVE_THROTTLE_MS = 10 * 60 * 1000L;
+    // Session start times whose settlement transaction is currently in flight (per process),
+    // so a per-second UI timer can't stack duplicate reads/transactions for the same session.
+    private final java.util.Set<Long> settlementsInFlight =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private UserRepository() {}
@@ -151,10 +169,27 @@ public class UserRepository {
     public synchronized void clearOnSignOut() {
         detachUserListener();
         activeUid = null;
+        userDataLoaded = false;
+        lastActiveSyncSentAt = 0L;
         currentUser.uid = "";
         currentUser.streakCount = 0;
         currentUser.lastStreakReward = 0.0;
         currentUser.lastStreakClaimAt = 0L;
+        // Previous account's money/session state must not show for the next account.
+        currentUser.balance = 0.0;
+        currentUser.seasonCoins = 0.0;
+        currentUser.sessionStartAt = 0L;
+        currentUser.sessionEndAt = 0L;
+        currentUser.isSessionActive = false;
+        currentUser.sessionEffectiveRate = 0.0;
+        currentUser.sessionBaseRate = 0.0;
+        currentUser.sessionBonusCap = 0.0;
+        currentUser.activeReferrals = 0;
+        currentUser.lastSettledSessionStartTime = 0L;
+        currentUser.boostExpiresAt = 0L;
+        currentUser.usernameEditCount = 0;
+        currentUser.autoAssignedUsername = false;
+        currentUser.recentReferralJoins.clear();
     }
 
     /**
@@ -170,6 +205,7 @@ public class UserRepository {
         if (uid != null && !uid.equals(activeUid)) {
             detachUserListener();
             activeUid = uid;
+            userDataLoaded = false;
             currentUser.uid = uid;
             if (fUser.getEmail() != null) currentUser.email = fUser.getEmail();
             if (fUser.getDisplayName() != null && !fUser.getDisplayName().isEmpty()) {
@@ -204,14 +240,20 @@ public class UserRepository {
                 String mail = snapshot.child("email").getValue(String.class);
                 if (mail != null) currentUser.email = mail;
 
+                currentUser.usernameEditCount = (int) UserDataSanitizer.getLongSafe(snapshot, "usernameEditCount", 0L);
+                currentUser.autoAssignedUsername = Boolean.TRUE.equals(
+                        snapshot.child("autoAssignedUsername").getValue(Boolean.class));
+
                 String name = snapshot.child("username").getValue(String.class);
                 if (name != null && !name.trim().isEmpty()) {
                     currentUser.username = name.trim();
                 } else {
                     String fallback = generateFallbackUsername(mail, uid);
                     currentUser.username = fallback;
+                    currentUser.autoAssignedUsername = true;
                     if (userRef != null) {
                         userRef.child("username").setValue(fallback);
+                        userRef.child("autoAssignedUsername").setValue(true);
                     }
                 }
 
@@ -237,8 +279,11 @@ public class UserRepository {
                 if (Double.isNaN(legacyValue)) {
                     legacyValue = UserDataSanitizer.getDoubleSafe(snapshot, "legacyTotalCoins", Double.NaN);
                 }
-                if (!Double.isNaN(legacyValue)) {
+                if (!Double.isNaN(legacyValue) && legacyValue > 0) {
                     currentUser.legacyTotalCoins = legacyValue;
+                } else if (!Double.isNaN(coinsValue) && coinsValue > 50000.0) {
+                    double sVal = UserDataSanitizer.getDoubleSafe(snapshot, "seasonCoins", 0.0);
+                    currentUser.legacyTotalCoins = Math.max(0.0, coinsValue - sVal);
                 }
 
                 // Season 1 snapshot taken flag (idempotency guard)
@@ -314,7 +359,18 @@ public class UserRepository {
                 Boolean sessActive = snapshot.child("isSessionActive").getValue(Boolean.class);
                 if (sessActive != null) currentUser.isSessionActive = sessActive;
                 currentUser.sessionEffectiveRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", currentUser.sessionEffectiveRate);
+                currentUser.sessionBaseRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionBaseRate", 0.0);
+                currentUser.sessionBonusCap = UserDataSanitizer.getDoubleSafe(snapshot, "sessionBonusCap", 0.0);
+                currentUser.activeReferrals = (int) UserDataSanitizer.getLongSafe(snapshot, "activeReferrals", 0L);
                 currentUser.lastSettledSessionStartTime = UserDataSanitizer.getLongSafe(snapshot, "lastSettledSessionStartTime", currentUser.lastSettledSessionStartTime);
+                currentUser.sessionBoostSegments.clear();
+                for (DataSnapshot seg : snapshot.child("sessionBoostSegments").getChildren()) {
+                    double from = UserDataSanitizer.getDoubleSafe(seg, "from", 0.0);
+                    double to = UserDataSanitizer.getDoubleSafe(seg, "to", 0.0);
+                    double extra = UserDataSanitizer.getDoubleSafe(seg, "extra", 0.0);
+                    if (to > from && extra > 0) currentUser.sessionBoostSegments.add(new double[]{from, to, extra});
+                }
+                userDataLoaded = true;
 
                 // Last active timestamp + inactivity nudge tracking
                 currentUser.lastActive = UserDataSanitizer.getLongSafe(snapshot, "lastActiveAt", currentUser.lastActive);
@@ -342,24 +398,38 @@ public class UserRepository {
                 }
                 currentUser.trustCircleCount = Math.min(5, trustCount);
 
-                // Instant Referral-Join Highlight banner data (newest first).
+                // Instant Referral-Join Highlight banner data (newest first, deduplicated & local dismiss guard).
                 List<ReferralJoin> joins = new ArrayList<>();
                 DataSnapshot joinsSnap = snapshot.child("recentReferralJoins");
                 if (joinsSnap.exists()) {
-                    for (DataSnapshot joinSnap : joinsSnap.getChildren()) {
+                    java.util.Set<String> seenKeys = new java.util.HashSet<>();
+                    java.util.Set<String> dismissed = getDismissedReferralJoinIds(uid);
+                    java.util.List<DataSnapshot> rawJoins = new ArrayList<>();
+                    for (DataSnapshot joinSnap : joinsSnap.getChildren()) rawJoins.add(joinSnap);
+                    // Process newest entries first when deduplicating by inviteeUid
+                    java.util.Collections.sort(rawJoins, (a, b) -> {
+                        long ta = UserDataSanitizer.getLongSafe(a, "joinedAt", 0L);
+                        long tb = UserDataSanitizer.getLongSafe(b, "joinedAt", 0L);
+                        return Long.compare(tb, ta);
+                    });
+                    for (DataSnapshot joinSnap : rawJoins) {
                         ReferralJoin join = new ReferralJoin();
-                        join.pushId = joinSnap.getKey();
+                        join.pushId = joinSnap.getKey() != null ? joinSnap.getKey() : "";
                         String iu = joinSnap.child("inviteeUid").getValue(String.class);
                         if (iu != null) join.inviteeUid = iu;
+                        String dedupKey = !join.inviteeUid.isEmpty() ? ("u:" + join.inviteeUid) : ("p:" + join.pushId);
+                        if (seenKeys.contains(dedupKey)) continue;
+                        seenKeys.add(dedupKey);
                         String iun = joinSnap.child("inviteeUsername").getValue(String.class);
                         if (iun != null) join.inviteeUsername = iun;
                         Long jt = joinSnap.child("joinedAt").getValue(Long.class);
                         if (jt != null) join.joinedAt = jt;
                         Boolean sn = joinSnap.child("seen").getValue(Boolean.class);
-                        join.seen = sn != null && sn;
+                        join.seen = (sn != null && sn)
+                                || dismissed.contains(join.pushId)
+                                || (!join.inviteeUid.isEmpty() && dismissed.contains(join.inviteeUid));
                         joins.add(join);
                     }
-                    java.util.Collections.sort(joins, (a, b) -> Long.compare(b.joinedAt, a.joinedAt));
                 }
                 currentUser.recentReferralJoins = joins;
 
@@ -394,6 +464,12 @@ public class UserRepository {
                 }
 
                 notifyUserDataChanged();
+
+                // Auto-credit a 24h session that ended while the app was closed / in the
+                // background (or on another device). Cheap no-op when nothing is due.
+                if (appContext != null) {
+                    settleExpiredSessionIfDue(appContext, null);
+                }
             }
 
             @Override
@@ -417,7 +493,11 @@ public class UserRepository {
                     if (!Double.isNaN(rate) && rate > 0) currentConfig.baseRate = rate;
 
                     currentConfig.currentUsersCount = UserDataSanitizer.getLongSafe(snapshot, "currentUsersCount", currentConfig.currentUsersCount);
-                    currentConfig.nextHalvingAt = UserDataSanitizer.getLongSafe(snapshot, "nextHalvingAt", currentConfig.nextHalvingAt);
+                    // An admin-set nextHalvingAt wins; otherwise derive it from the real user count
+                    // (the old 1,000,000 default didn't match the 10k/50k/250k halving tiers).
+                    long explicitHalving = UserDataSanitizer.getLongSafe(snapshot, "nextHalvingAt", 0L);
+                    currentConfig.nextHalvingAt = explicitHalving > currentConfig.currentUsersCount
+                            ? explicitHalving : EarningFormula.nextHalvingThreshold(currentConfig.currentUsersCount);
                     currentConfig.ambassadorSquadCap = (int) UserDataSanitizer.getLongSafe(snapshot, "ambassadorSquadCap", currentConfig.ambassadorSquadCap);
                     currentConfig.standardSquadCap = (int) UserDataSanitizer.getLongSafe(snapshot, "standardSquadCap", currentConfig.standardSquadCap);
                 }
@@ -461,7 +541,15 @@ public class UserRepository {
         configListeners.remove(listener);
     }
 
-    public void notifyUserDataChanged() {        mainHandler.post(() -> {
+    public void notifyUserDataChanged() {
+        if (appContext != null && userDataLoaded) {
+            try {
+                LynxWidgetProvider.saveState(appContext, getLiveLifetimeBalance(appContext),
+                        resolveSessionEnd(currentUser.sessionStartAt, currentUser.sessionEndAt),
+                        getSessionRemainingMs(appContext) > 0);
+            } catch (Exception ignored) {}
+        }
+        mainHandler.post(() -> {
             synchronized (UserRepository.this) {
                 for (UserDataListener listener : userDataListeners) {
                     listener.onUserDataChanged(currentUser);
@@ -517,29 +605,45 @@ public class UserRepository {
     }
 
     /**
-     * Activates the 2x rate boost: the single write path for boostExpiresAt, called from
-     * BOTH HomeFragment's and MiningFragment's rewarded-ad onRewardEarned callbacks so the
-     * value is always server-time-correct and both screens' existing UserDataListener
-     * subscribers react immediately (no per-fragment duplicate activation logic, which is
-     * exactly how MiningFragment's boost button used to silently never set this field at all).
+     * Mirrors a boost expiry the server just granted (recordBoostAd / flip / spin / shop) so
+     * every screen reacts before the realtime listener delivers the same value.
      */
-    public void activateAd2xBoost(@NonNull Context context) {
-        long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-        long newExpiry = BoostActivator.computeNewExpiry(serverNow);
-        currentUser.boostExpiresAt = newExpiry;
-        if (userRef != null) {
-            userRef.child("boostExpiresAt").setValue(newExpiry);
+    public void applyServerBoostExpiry(long boostExpiresAt) {
+        if (boostExpiresAt > currentUser.boostExpiresAt) {
+            currentUser.boostExpiresAt = boostExpiresAt;
+            notifyUserDataChanged();
         }
-        notifyUserDataChanged();
     }
 
     /**
-     * Update lastActiveAt locally and persist to RTDB.
+     * Update lastActiveAt locally and persist to RTDB (throttled to once per 10 minutes
+     * to prevent full /users/{uid} listener re-downloads on every resume/API call).
      */
     public void setLastActiveAt(long timestampMs) {
-        currentUser.lastActive = timestampMs;
+        setLastActiveAt(timestampMs, false);
+    }
+
+    public void setLastActiveAt(long timestampMs, boolean force) {
+        long safeTs = timestampMs > 0 ? timestampMs : System.currentTimeMillis();
+        currentUser.lastActive = safeTs;
+        if (!force && lastActiveSyncSentAt > 0L && (safeTs - lastActiveSyncSentAt) < LAST_ACTIVE_THROTTLE_MS) {
+            return;
+        }
+        lastActiveSyncSentAt = safeTs;
         if (userRef != null) {
-            userRef.child("lastActiveAt").setValue(timestampMs);
+            userRef.child("lastActiveAt").setValue(safeTs);
+        }
+        String uid = currentUser.uid;
+        if (uid == null || uid.isEmpty()) {
+            FirebaseUser fuser = FirebaseAuth.getInstance().getCurrentUser();
+            if (fuser != null) uid = fuser.getUid();
+        }
+        if (uid != null && !uid.isEmpty()) {
+            FirebaseDatabase.getInstance().getReference("publicProfiles")
+                    .child(uid)
+                    .child("lastActive")
+                    .setValue(safeTs)
+                    .addOnFailureListener(e -> Log.w(TAG, "publicProfiles.lastActive sync deferred: " + e.getMessage()));
         }
     }
 
@@ -565,105 +669,203 @@ public class UserRepository {
     }
 
     /**
-     * Single atomic entry point for starting a new 24h Cloud Session, shared by HomeFragment
-     * and MiningFragment so the settle-before-overwrite fix lives in exactly one place. Inside
-     * one runTransaction on /users/{uid}: if a previous session exists and hasn't already been
-     * settled (needsSettlement), its accrued LYX (computed from the RATE STORED when THAT
-     * session started, not the caller's current rate) is credited to totalcoins/seasonCoins
-     * before the new session fields are written - closing the bug where starting a new
-     * session silently discarded the previous session's earned balance.
+     * Starts a new 24h Cloud Session on the server (economy.js startSession). The server
+     * settles any unpaid previous session, computes the session rate from server data and
+     * writes the session fields; the realtime user listener then reflects them here.
+     * The rate argument is display-only and ignored by the server.
      */
-    public void startNewCloudSession(@NonNull Context context, double currentEffectiveRatePerHour,
+    public void startNewCloudSession(@NonNull Context context, double ignoredDisplayRate,
                                       @NonNull SessionStartCallback callback) {
-        FirebaseUser fuser = FirebaseAuth.getInstance().getCurrentUser();
-        if (fuser == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             callback.onError(new IllegalStateException("Not signed in"));
             return;
         }
-        String uid = fuser.getUid();
-        DatabaseReference uRef = FirebaseDatabase.getInstance().getReference("users").child(uid);
+        Context appCtx = context.getApplicationContext();
+        EconomyApi.call("startSession", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull Map<String, Object> r) {
+                long start = EconomyApi.l(r, "sessionStartAt");
+                long end = EconomyApi.l(r, "sessionEndAt");
+                double settled = EconomyApi.d(r, "settledLyx");
+                currentUser.sessionStartAt = start;
+                currentUser.sessionEndAt = end;
+                currentUser.isSessionActive = true;
+                currentUser.sessionEffectiveRate = EconomyApi.d(r, "rate");
+                SessionStartGuide.pendingComeback = EconomyApi.b(r, "comebackBoost");
+                setLastActiveAt(Math.max(start, System.currentTimeMillis()), true);
+                if (settled > 0) {
+                    try { WalletManager.getInstance(appCtx).refreshBalance(); } catch (Exception ignored) {}
+                    try { AnalyticsManager.getInstance(appCtx).logSessionClaim(settled); } catch (Exception ignored) {}
+                }
+                notifyUserDataChanged();
+                callback.onStarted(start, end, settled);
+            }
 
-        AntiCheatValidator.getInstance(context).syncServerOffset(() ->
-                uRef.addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        long serverNow = AntiCheatValidator.getInstance(context).getServerTime();
-                        long newSessionEndAt = serverNow + SessionEarningsCalculator.SESSION_DURATION_MS;
-
-                        long prevStart = UserDataSanitizer.getLongSafe(snapshot, "sessionStartAt", 0L);
-                        long lastSettled = UserDataSanitizer.getLongSafe(snapshot, "lastSettledSessionStartTime", 0L);
-                        double storedRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", 0.0);
-
-                        double settledLyx = 0.0;
-                        boolean settled = false;
-                        if (SessionEarningsCalculator.needsSettlement(prevStart, lastSettled)) {
-                            double rateForOldSession = storedRate > 0 ? storedRate : currentEffectiveRatePerHour;
-                            settledLyx = SessionEarningsCalculator.computeAccruedFromStoredRate(
-                                    prevStart, serverNow, SessionEarningsCalculator.SESSION_DURATION_MS,
-                                    rateForOldSession, SessionEarningsCalculator.MAX_SESSION_EARNING);
-                            settled = true;
-                        }
-
-                        Map<String, Object> updates = new HashMap<>();
-                        if (settled) {
-                            updates.put("lastSettledSessionStartTime", prevStart);
-                        }
-                        updates.put("sessionStartAt", serverNow);
-                        updates.put("sessionEndAt", newSessionEndAt);
-                        updates.put("isSessionActive", true);
-                        updates.put("sessionEffectiveRate", currentEffectiveRatePerHour);
-                        updates.put("lastActive", serverNow);
-                        // Legacy session/* mirror - kept in sync for any code still reading it.
-                        updates.put("session/sessionStartAt", serverNow);
-                        updates.put("session/sessionEndAt", newSessionEndAt);
-                        updates.put("session/isSessionActive", true);
-
-                        final double finalSettledLyx = settledLyx;
-                        final boolean finalSettled = settled;
-                        final long finalPrevStart = prevStart;
-                        uRef.updateChildren(updates, (error, ref) -> {
-                            if (error != null) {
-                                callback.onError(error.toException());
-                                return;
-                            }
-                            if (finalSettledLyx > 0) {
-                                try {
-                                    WalletManager.getInstance(context).addTokens(
-                                            finalSettledLyx, "session", "Completed 24h Session");
-                                } catch (Exception ignored) {}
-                                currentUser.balance += finalSettledLyx;
-                                currentUser.seasonCoins += finalSettledLyx;
-                            }
-                            currentUser.sessionStartAt = serverNow;
-                            currentUser.sessionEndAt = newSessionEndAt;
-                            currentUser.isSessionActive = true;
-                            currentUser.sessionEffectiveRate = currentEffectiveRatePerHour;
-                            if (finalSettled) {
-                                currentUser.lastSettledSessionStartTime = finalPrevStart;
-                            }
-                            notifyUserDataChanged();
-                            callback.onStarted(serverNow, newSessionEndAt, finalSettledLyx);
-                        });
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        callback.onError(error.toException());
-                    }
-                }));
+            @Override
+            public void onError(@NonNull String message) {
+                callback.onError(new Exception(message));
+            }
+        });
     }
 
-    /** Dismisses one referral-join highlight banner entry (flips its seen flag server-side). */
+    /** Callback for {@link #settleExpiredSessionIfDue}; always delivered on the main thread. */
+    public interface SessionSettlementCallback {
+        /** creditedLyx > 0 only when THIS call credited the session (exactly-once). */
+        void onSettled(long sessionStartAt, double creditedLyx);
+    }
+
+    /**
+     * Server-time remaining ms of the current 24h session. Once the /users/{uid} snapshot has
+     * loaded, the stored sessionEndAt is the ONLY source of truth; the local caches are only
+     * a cold-start fallback.
+     */
+    public long getSessionRemainingMs(@Nullable Context context) {
+        Context ctx = context != null ? context : appContext;
+        long serverNow = ctx != null
+                ? AntiCheatValidator.getInstance(ctx).getServerTime() : System.currentTimeMillis();
+        if (userDataLoaded) {
+            if (!currentUser.isSessionActive || currentUser.sessionStartAt <= 0) return 0L;
+            long end = resolveSessionEnd(currentUser.sessionStartAt, currentUser.sessionEndAt);
+            return Math.max(0L, Math.min(end - serverNow, SessionEarningsCalculator.SESSION_DURATION_MS));
+        }
+        if (ctx == null) return 0L;
+        try {
+            long dailyRemaining = DailyMiningActivationManager.getInstance(ctx).getSessionRemainingMs();
+            long syncRemaining = MiningSyncManager.getInstance(ctx).getRemainingTime();
+            return Math.min(SessionEarningsCalculator.SESSION_DURATION_MS, Math.max(syncRemaining, dailyRemaining));
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    public boolean isSessionCurrentlyActive(@Nullable Context context) {
+        return getSessionRemainingMs(context) > 0;
+    }
+
+    private static long resolveSessionEnd(long start, long end) {
+        return end > 0 ? end : start + SessionEarningsCalculator.SESSION_DURATION_MS;
+    }
+
+    /** True when the stored session has ended (server time) and has not been credited yet. */
+    private static boolean isSessionDueForSettlement(long start, long end, long lastSettled, long serverNow) {
+        return start > 0 && start > lastSettled
+                && SessionEarningsCalculator.needsSettlement(start, lastSettled)
+                && serverNow >= resolveSessionEnd(start, end);
+    }
+
+    private volatile long lastUncachedSettleCheckMs = 0L;
+
+    /**
+     * Asks the server to credit a finished 24h session (economy.js settleSession). Safe to call
+     * as often as you like (UI timer, user snapshot, workers): it no-ops locally unless the
+     * cached session has ended unsettled, and the server credits each session exactly once.
+     */
+    public void settleExpiredSessionIfDue(@NonNull Context context,
+                                          @Nullable SessionSettlementCallback callback) {
+        FirebaseUser fuser = FirebaseAuth.getInstance().getCurrentUser();
+        if (fuser == null) return;
+        String uid = fuser.getUid();
+        Context appCtx = context.getApplicationContext();
+
+        long key;
+        if (userDataLoaded && uid.equals(currentUser.uid)) {
+            long serverNow = AntiCheatValidator.getInstance(appCtx).getServerTime();
+            if (!isSessionDueForSettlement(currentUser.sessionStartAt, currentUser.sessionEndAt,
+                    currentUser.lastSettledSessionStartTime, serverNow)) {
+                return;
+            }
+            key = currentUser.sessionStartAt;
+        } else {
+            // No cached user data (e.g. offline at startup): check at most every 30s.
+            long nowMs = android.os.SystemClock.elapsedRealtime();
+            if (nowMs - lastUncachedSettleCheckMs < 30_000L) return;
+            lastUncachedSettleCheckMs = nowMs;
+            key = -1L;
+        }
+        if (!settlementsInFlight.add(key)) return;
+
+        EconomyApi.call("settleSession", new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull Map<String, Object> r) {
+                settlementsInFlight.remove(key);
+                double credited = EconomyApi.d(r, "credited");
+                long start = EconomyApi.l(r, "sessionStartAt");
+                if (start > 0 && uid.equals(currentUser.uid)) {
+                    currentUser.lastSettledSessionStartTime = start;
+                    currentUser.isSessionActive = false;
+                }
+                if (credited > 0) {
+                    try { WalletManager.getInstance(appCtx).refreshBalance(); } catch (Exception ignored) {}
+                    try { AnalyticsManager.getInstance(appCtx).logSessionClaim(credited); } catch (Exception ignored) {}
+                    notifySessionCompleteOnce(appCtx, start,
+                            resolveSessionEnd(start, currentUser.sessionEndAt), credited);
+                    try { SmartNotificationScheduler.onSessionFinished(appCtx); } catch (Exception ignored) {}
+                    if (callback != null) callback.onSettled(start, credited);
+                }
+                notifyUserDataChanged();
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                settlementsInFlight.remove(key);
+                Log.w(TAG, "Session settlement failed: " + message);
+            }
+        });
+    }
+
+    /**
+     * Posts the "session complete" notification when the app itself detected the end (the
+     * SessionEndWorker suppresses itself once isSessionActive=false). Guarded per session
+     * start so it's never repeated, and skipped for sessions that ended long ago.
+     */
+    private void notifySessionCompleteOnce(@NonNull Context appCtx, long start, long end, double amount) {
+        try {
+            SharedPreferences p = appCtx.getSharedPreferences("session_settlement", Context.MODE_PRIVATE);
+            if (p.getLong("lastCompleteNotifiedStart", 0L) == start) return;
+            p.edit().putLong("lastCompleteNotifiedStart", start).apply();
+            long serverNow = AntiCheatValidator.getInstance(appCtx).getServerTime();
+            if (serverNow - end > 30L * 60L * 1000L) return;
+            SessionNotificationScheduler.cancelSessionEnd(appCtx);
+            NotificationHelper.getInstance(appCtx).showSessionComplete(amount);
+        } catch (Exception e) {
+            Log.w(TAG, "Session complete notification failed", e);
+        }
+    }
+
+    /** Dismisses one referral-join highlight banner entry (flips its seen flag locally + server-side). */
     public void markReferralJoinSeen(@NonNull String pushId) {
         if (TextUtils.isEmpty(currentUser.uid)) return;
+        java.util.Set<String> toPersist = new java.util.HashSet<>();
+        toPersist.add(pushId);
         FirebaseDatabase.getInstance().getReference("users").child(currentUser.uid)
                 .child("recentReferralJoins").child(pushId).child("seen").setValue(true);
         for (ReferralJoin join : currentUser.recentReferralJoins) {
             if (pushId.equals(join.pushId)) {
                 join.seen = true;
-                break;
+                if (!TextUtils.isEmpty(join.inviteeUid)) {
+                    toPersist.add(join.inviteeUid);
+                }
+            } else if (!TextUtils.isEmpty(join.inviteeUid) && toPersist.contains(join.inviteeUid)) {
+                join.seen = true;
             }
         }
+        persistDismissedReferralJoinIds(currentUser.uid, toPersist);
+        notifyUserDataChanged();
+    }
+
+    private java.util.Set<String> getDismissedReferralJoinIds(@NonNull String uid) {
+        if (appContext == null) return java.util.Collections.emptySet();
+        SharedPreferences prefs = appContext.getSharedPreferences("dismissed_referral_joins", Context.MODE_PRIVATE);
+        return new java.util.HashSet<>(prefs.getStringSet("seen_" + uid, java.util.Collections.emptySet()));
+    }
+
+    private void persistDismissedReferralJoinIds(@NonNull String uid, @NonNull java.util.Set<String> ids) {
+        if (appContext == null || ids.isEmpty()) return;
+        SharedPreferences prefs = appContext.getSharedPreferences("dismissed_referral_joins", Context.MODE_PRIVATE);
+        java.util.Set<String> merged = new java.util.HashSet<>(
+                prefs.getStringSet("seen_" + uid, java.util.Collections.emptySet()));
+        merged.addAll(ids);
+        prefs.edit().putStringSet("seen_" + uid, merged).apply();
     }
 
     // ============================================
@@ -689,7 +891,7 @@ public class UserRepository {
      * Dual-sided referral share with native Android Share Sheet.
      */
     public static void shareReferral(@NonNull Activity activity, @NonNull String referralCode) {
-        String msg = "Join Lynx Network with my code " + referralCode + " to claim +1 Bonus Squad Boost on Day 1!\n\n"
+        String msg = "Join Lynx Network with my code " + referralCode + " to claim +1 Bonus Squad Boost on Day 1\n\n"
                 + "Earn daily loyalty points and compete in monthly season leaderboards:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
@@ -703,7 +905,7 @@ public class UserRepository {
      * Shareable proof card: Share My Streak.
      */
     public static void shareStreak(@NonNull Activity activity, int streakDays, @NonNull String referralCode) {
-        String msg = "I'm on a " + streakDays + "-day streak on Lynx Network!\n\n"
+        String msg = "I'm on a " + streakDays + "-day streak on Lynx Network\n\n"
                 + "Join with my code " + referralCode + " to claim your starter bonus and join the active Season:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
@@ -717,7 +919,7 @@ public class UserRepository {
      * Shareable proof card: Share My Rank.
      */
     public static void shareRank(@NonNull Activity activity, int rank, @NonNull String referralCode) {
-        String msg = "I am currently ranked #" + rank + " on the Lynx Network Season Leaderboard!\n\n"
+        String msg = "I am currently ranked #" + rank + " on the Lynx Network Season Leaderboard\n\n"
                 + "Use my code " + referralCode + " for a +1 Bonus Squad Boost this Season:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
@@ -760,61 +962,92 @@ public class UserRepository {
      * during an active 24-hour mining/rewards session.
      */
     public double getLiveSessionAccrued(@Nullable Context context) {
-        Context ctx = context != null ? context : appContext;
-        Context accCtx = ctx != null ? ctx : appContext;
-        // sessionEndAt/sessionStartAt are server timestamps - comparing them against the
-        // device's raw clock let clock drift disagree with every other boost/session check
-        // (computeCurrentEffectiveRate, updateSessionStateUI, claimSessionRewards all use
-        // server time for the identical fields).
+        double[] s = getLiveSessionSplit(context);
+        return s[0] + s[1];
+    }
+
+    /** True once this session can't earn more (bonus cap and base both reached). */
+    public boolean isSessionMaxReached(@Nullable Context context) {
+        double[] s = getLiveSessionSplit(context);
+        if (currentUser.sessionBaseRate <= 0) return s[0] >= SessionEarningsCalculator.MAX_SESSION_EARNING - 1e-6;
+        double cap = currentUser.sessionBonusCap > 0 ? currentUser.sessionBonusCap : SessionEarningsCalculator.SESSION_BONUS_CAP;
+        return s[0] >= SessionEarningsCalculator.BASE_SESSION_LYX - 1e-6 && s[1] >= cap - 1e-6;
+    }
+
+    /** True when this session's bonus is capped (only base accrues from here on). */
+    public boolean isSessionBonusCapped(@Nullable Context context) {
+        if (currentUser.sessionBaseRate <= 0) return false;
+        double cap = currentUser.sessionBonusCap > 0 ? currentUser.sessionBonusCap : SessionEarningsCalculator.SESSION_BONUS_CAP;
+        return getLiveSessionSplit(context)[1] >= cap - 1e-6;
+    }
+
+    public double getSessionBaseRate() { return currentUser.sessionBaseRate; }
+
+    /** {base, bonus} earned so far this session (same split the server pays at settlement). */
+    public double[] getLiveSessionSplit(@Nullable Context context) {
+        Context accCtx = context != null ? context : appContext;
         long serverNow = accCtx != null
                 ? AntiCheatValidator.getInstance(accCtx).getServerTime() : System.currentTimeMillis();
-        long remaining = 0;
-        if (ctx != null) {
-            try {
-                long dailyRemaining = DailyMiningActivationManager.getInstance(ctx).getSessionRemainingMs();
-                long syncRemaining = MiningSyncManager.getInstance(ctx).getRemainingTime();
-                long userRemaining = (currentUser != null && currentUser.isSessionActive && currentUser.sessionEndAt > serverNow)
-                        ? (currentUser.sessionEndAt - serverNow) : 0;
-                remaining = Math.max(syncRemaining, Math.max(dailyRemaining, userRemaining));
-            } catch (Exception ignored) {}
+        long sessionMs = SessionEarningsCalculator.SESSION_DURATION_MS;
+        long remaining = getSessionRemainingMs(accCtx);
+        long elapsedMs;
+        if (remaining > 0) {
+            elapsedMs = Math.min(sessionMs, Math.max(0, sessionMs - remaining));
+        } else if (userDataLoaded && isSessionDueForSettlement(currentUser.sessionStartAt,
+                currentUser.sessionEndAt, currentUser.lastSettledSessionStartTime, serverNow)) {
+            // Session has ended but its credit hasn't landed in totalcoins yet: keep showing the
+            // full earned amount so the balance never visibly drops at the end of a session.
+            // Once settled (lastSettledSessionStartTime == sessionStartAt) this returns 0 and
+            // the amount is part of the balance itself - never counted twice.
+            long end = resolveSessionEnd(currentUser.sessionStartAt, currentUser.sessionEndAt);
+            elapsedMs = Math.min(sessionMs, Math.max(0, end - currentUser.sessionStartAt));
+        } else {
+            return new double[]{0, 0};
         }
-        if (remaining <= 0 && currentUser != null && currentUser.isSessionActive && currentUser.sessionStartAt > 0) {
-            long elapsed = serverNow - currentUser.sessionStartAt;
-            if (elapsed > 0 && elapsed < 24 * 3600 * 1000L) {
-                remaining = 24 * 3600 * 1000L - elapsed;
-            }
-        }
-        if (remaining <= 0) return 0.0;
+        if (elapsedMs <= 0) return new double[]{0, 0};
 
-        long sessionMs = 24 * 3600 * 1000L;
-        long elapsedMs = Math.min(sessionMs, Math.max(0, sessionMs - remaining));
-        if (elapsedMs <= 0) return 0.0;
-
-        // Must match exactly what claimSessionRewards() will actually pay for this session -
-        // the rate frozen at session start (sessionEffectiveRate), not a live recompute of
-        // today's boosts. Otherwise this live balance ticker drifts from (and can exceed or
-        // undershoot) the eventual credited amount whenever a boost activates/expires
-        // mid-session - the "sometimes 1000, sometimes 800" symptom.
-        if (currentUser != null && currentUser.sessionEffectiveRate > 0) {
-            double earned = (elapsedMs / 3_600_000.0) * currentUser.sessionEffectiveRate;
-            return Math.max(0.0, Math.min(earned, SessionEarningsCalculator.MAX_SESSION_EARNING));
+        // Must match exactly what settlement will actually pay for this session - the rate
+        // frozen at session start (sessionEffectiveRate), not a live recompute of today's boosts.
+        // The server always stores the session rate when it starts a session.
+        // Sessions without a stored rate (started by an older app version) are settled by the
+        // server at its fallback rate (economy.js fallbackSessionRate); mirror it here so the
+        // live counter still moves instead of sitting at +0.
+        double rate = currentUser.sessionEffectiveRate > 0
+                ? currentUser.sessionEffectiveRate : fallbackSessionRate();
+        double earned = rate * (elapsedMs / 3_600_000.0);
+        // Mid-session boosts, paid on top exactly as economy.js settleInto does.
+        long upto = currentUser.sessionStartAt + elapsedMs;
+        for (double[] g : currentUser.sessionBoostSegments) {
+            double ms = Math.min(g[1], upto) - Math.max(g[0], currentUser.sessionStartAt);
+            if (ms > 0) earned += (ms / 3_600_000.0) * g[2];
         }
+        return SessionEarningsCalculator.splitBaseBonus(earned, elapsedMs / 3_600_000.0,
+                currentUser.sessionBaseRate, currentUser.sessionBonusCap);
+    }
 
-        double baseRate = EarningFormula.resolveBaseRate(currentConfig);
-        boolean ogLegend = currentUser != null && currentUser.isOgLegend;
-        int maxSquad = (currentUser != null && currentUser.isAmbassador) ? 50 : 10;
-        int activeSquad = Math.max(0, Math.min(maxSquad, currentUser != null ? currentUser.verifiedReferrals : 0));
-        double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
-        double trustCircleBoost = getTrustCircleBoost();
-        boolean ad2xActive = currentUser != null && EarningFormula.isAd2xActive(currentUser.boostExpiresAt, serverNow);
-        double milestoneMult = 1.0;
-        if (accCtx != null) {
-            milestoneMult = DailyBoostMilestoneManager.getInstance(accCtx).getMultiplier(accCtx, serverNow);
+    /**
+     * LYX/hour the running session is earning right now: its locked rate plus any mid-session
+     * boost segment covering this moment. 0 when no session is running.
+     */
+    public double getCurrentSessionRate(@Nullable Context context) {
+        if (getSessionRemainingMs(context) <= 0) return 0.0;
+        Context ctx = context != null ? context : appContext;
+        long now = ctx != null ? AntiCheatValidator.getInstance(ctx).getServerTime() : System.currentTimeMillis();
+        double rate = currentUser.sessionEffectiveRate > 0 ? currentUser.sessionEffectiveRate : fallbackSessionRate();
+        for (double[] g : currentUser.sessionBoostSegments) {
+            if (now >= g[0] && now < g[1]) rate += g[2];
         }
-        double effectiveRatePerHour = EarningFormula.calculateEffectiveRate(
-                baseRate, ogLegend, trustCircleBoost, squadBoost, ad2xActive) * milestoneMult;
-        double earned = effectiveRatePerHour * (elapsedMs / (3600.0 * 1000.0));
-        return Math.max(0.0, Math.min(earned, SessionEarningsCalculator.MAX_SESSION_EARNING));
+        return rate;
+    }
+
+    /** Same as economy.js fallbackSessionRate: base * (1 + OG + trust + squad), no ad 2x. */
+    private double fallbackSessionRate() {
+        double base = EarningFormula.resolveBaseRate(currentConfig);
+        int maxSquad = currentUser.isAmbassador ? 50 : 10;
+        double squad = Math.max(0, Math.min(maxSquad, currentUser.verifiedReferrals))
+                * EarningFormula.SQUAD_BOOST_PER_MEMBER;
+        return EarningFormula.calculateEffectiveRate(base, currentUser.isOgLegend,
+                getTrustCircleBoost(), squad, false);
     }
 
     /** Trust Circle rate bonus: +4% per verified member, capped at +20% (5 members). */

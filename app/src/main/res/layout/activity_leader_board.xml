@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="@color/backgroundColor"
-    android:fitsSystemWindows="true"
     tools:context=".LeaderBoardActivity">
 
     <!-- Top AppBar / Header -->
@@ -37,8 +37,8 @@
 
                 <ImageView
                     android:id="@+id/backIcon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_gravity="center"
                     android:src="@drawable/baseline_arrow_back_ios_new_24"
                     app:tint="@color/textPrimary"
@@ -50,6 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
+                android:layout_marginEnd="8dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -57,10 +58,10 @@
                     android:layout_height="wrap_content"
                     android:text="Leaderboard"
                     android:textColor="@color/textPrimary"
-                    android:textSize="22sp"
-                    android:fontFamily="sans-serif-light"
+                    android:textSize="24sp"
+                    android:fontFamily="sans-serif"
                     android:letterSpacing="0.02"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:maxLines="1" />
 
                 <TextView
@@ -68,9 +69,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Active Season Leaderboard &amp; Rankings"
+                    android:text="Badge holders &amp; all-time rankings"
                     android:textColor="@color/textSecondary"
-                    android:textSize="12sp"/>
+                    android:textSize="12sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
             </LinearLayout>
 
             <LinearLayout
@@ -82,21 +85,20 @@
                 android:paddingVertical="4dp">
 
                 <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_trophy"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Trophy"/>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
-                    android:text="TOP 100"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08"/>
+                    android:text="Top 20"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"/>
             </LinearLayout>
         </LinearLayout>
 
@@ -116,59 +118,91 @@
                 android:padding="1dp">
 
                 <TextView
-                    android:id="@+id/tabMonthlySeason"
+                    android:id="@+id/tabAllTimeGlobal"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="@drawable/bg_tab_segment_active"
                     android:gravity="center"
-                    android:text="SEASON"
+                    android:text="All-Time"
                     android:textColor="@color/colorPrimary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.06"
-                    android:textAllCaps="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
                     android:clickable="true"
                     android:focusable="true"/>
 
                 <TextView
-                    android:id="@+id/tabAllTimeGlobal"
+                    android:id="@+id/tabSeason1"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
                     android:background="@android:color/transparent"
                     android:gravity="center"
-                    android:text="ALL-TIME"
+                    android:text="Season 1"
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.06"
-                    android:textAllCaps="true"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/tabSeason2"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:gravity="center"
+                    android:text="Season 2"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
+                    android:clickable="true"
+                    android:focusable="true"/>
+
+                <TextView
+                    android:id="@+id/tabMonthlySeason"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:gravity="center"
+                    android:text="Badges"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textAllCaps="false"
                     android:clickable="true"
                     android:focusable="true"/>
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Main Content -->
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefreshLayout"
+    <!-- Main Content (fills space cleanly above sticky "Your rank" bar) -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <androidx.core.widget.NestedScrollView
-        android:id="@+id/nestedScrollLeaderboard"
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeRefreshLayout"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:overScrollMode="never">
+            android:layout_height="match_parent">
 
-            <LinearLayout
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/nestedScrollLeaderboard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingBottom="112dp">
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:overScrollMode="never">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="16dp">
 
                 <!-- TOP 3 PODIUM (flat, Swiss) -->
                 <com.google.android.material.card.MaterialCardView
@@ -201,7 +235,7 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:src="@drawable/ic_trophy"
-                                app:tint="@color/colorPrimary"
+                                app:tint="@color/textSecondary"
                                 android:contentDescription="Podium Icon"/>
 
                             <TextView
@@ -209,21 +243,19 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="8dp"
-                                android:text="TOP 3"
+                                android:text="Top 3"
                                 android:textColor="@color/textSecondary"
-                                android:textSize="11sp"
-                                android:textStyle="bold"
-                                android:letterSpacing="0.1"
-                                android:textAllCaps="true"/>
+                                android:textSize="12sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:textAllCaps="false"/>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="LIVE"
-                                android:textColor="@color/colorPrimary"
-                                android:textSize="10sp"
-                                android:textStyle="bold"
-                                android:letterSpacing="0.1"/>
+                                android:text="Live"
+                                android:textColor="@color/textSecondary"
+                                android:textSize="12sp"
+                                android:fontFamily="sans-serif-medium"/>
                         </LinearLayout>
 
                         <!-- 3 Pedestals -->
@@ -249,8 +281,8 @@
                                     android:text="#2"
                                     android:textColor="@color/textSecondary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
-                                    android:letterSpacing="0.04"/>
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <androidx.cardview.widget.CardView
                                     android:layout_width="52dp"
@@ -283,10 +315,11 @@
                                     android:text=""
                                     android:textColor="@color/textPrimary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
+                                    android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
                                     android:ellipsize="end"
-                                    tools:text="Rank #2"/>
+                                    tools:text="Rank #2"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <TextView
                                     android:id="@+id/podiumRank2Coins"
@@ -295,7 +328,7 @@
                                     android:layout_marginTop="2dp"
                                     android:text="--"
                                     android:textColor="@color/textSecondary"
-                                    android:textSize="11sp"
+                                    android:textSize="12sp"
                                     android:fontFeatureSettings="tnum"
                                     tools:text="0.0 LYX"/>
 
@@ -311,8 +344,9 @@
                                         android:layout_height="wrap_content"
                                         android:text="2"
                                         android:textColor="@color/textTertiary"
-                                        android:textSize="22sp"
-                                        android:fontFamily="sans-serif-light"/>
+                                        android:textSize="24sp"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"/>
                                 </LinearLayout>
                             </LinearLayout>
 
@@ -329,10 +363,10 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="#1"
-                                    android:textColor="@color/colorPrimary"
+                                    android:textColor="@color/textSecondary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
-                                    android:letterSpacing="0.04"/>
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <androidx.cardview.widget.CardView
                                     android:layout_width="64dp"
@@ -364,11 +398,12 @@
                                     android:layout_marginTop="8dp"
                                     android:text=""
                                     android:textColor="@color/textPrimary"
-                                    android:textSize="13sp"
-                                    android:textStyle="bold"
+                                    android:textSize="14sp"
+                                    android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
                                     android:ellipsize="end"
-                                    tools:text="Champion"/>
+                                    tools:text="Champion"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <TextView
                                     android:id="@+id/podiumRank1Coins"
@@ -376,9 +411,9 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="--"
-                                    android:textColor="@color/colorPrimary"
+                                    android:textColor="@color/textSecondary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
+                                    android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
                                     tools:text="0.0 LYX"/>
 
@@ -386,16 +421,17 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="64dp"
                                     android:layout_marginTop="8dp"
-                                    android:background="@color/colorPrimary"
+                                    android:background="@color/borderColor"
                                     android:gravity="center">
 
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="1"
-                                        android:textColor="@color/white"
-                                        android:textSize="26sp"
-                                        android:fontFamily="sans-serif-light"/>
+                                        android:textColor="@color/textPrimary"
+                                        android:textSize="24sp"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"/>
                                 </LinearLayout>
                             </LinearLayout>
 
@@ -414,8 +450,8 @@
                                     android:text="#3"
                                     android:textColor="@color/textSecondary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
-                                    android:letterSpacing="0.04"/>
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <androidx.cardview.widget.CardView
                                     android:layout_width="52dp"
@@ -448,10 +484,11 @@
                                     android:text=""
                                     android:textColor="@color/textPrimary"
                                     android:textSize="12sp"
-                                    android:textStyle="bold"
+                                    android:fontFamily="sans-serif-medium"
                                     android:maxLines="1"
                                     android:ellipsize="end"
-                                    tools:text="Rank #3"/>
+                                    tools:text="Rank #3"
+                                    android:fontFeatureSettings="tnum"/>
 
                                 <TextView
                                     android:id="@+id/podiumRank3Coins"
@@ -460,7 +497,7 @@
                                     android:layout_marginTop="2dp"
                                     android:text="--"
                                     android:textColor="@color/textSecondary"
-                                    android:textSize="11sp"
+                                    android:textSize="12sp"
                                     android:fontFeatureSettings="tnum"
                                     tools:text="0.0 LYX"/>
 
@@ -477,7 +514,8 @@
                                         android:text="3"
                                         android:textColor="@color/textTertiary"
                                         android:textSize="20sp"
-                                        android:fontFamily="sans-serif-light"/>
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"/>
                                 </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
@@ -494,35 +532,46 @@
                     android:paddingTop="16dp"
                     android:paddingBottom="8dp">
 
-                    <TextView
-                        android:id="@+id/txtListHeading"
+                    <!-- Heading + subheading stacked so they never squeeze each other next to the button -->
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="All Miners"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.06"
-                        android:textAllCaps="true"/>
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/txtListSubheading"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Ranked by Total Balance"
-                        android:textColor="@color/textSecondary"
-                        android:textSize="12sp"/>
+                        <TextView
+                            android:id="@+id/txtListHeading"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="All miners"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textAllCaps="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"/>
+
+                        <TextView
+                            android:id="@+id/txtListSubheading"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Ranked by total balance"
+                            android:textColor="@color/textSecondary"
+                            android:textSize="12sp"
+                            android:maxLines="1"
+                            android:ellipsize="end"/>
+                    </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                         android:id="@+id/btnShareRank"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="32dp"
                         android:layout_marginStart="8dp"
-                        android:text="Share Rank"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
+                        android:text="Share rank"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"
                         android:insetTop="0dp"
@@ -556,7 +605,7 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:src="@drawable/ic_trophy"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="Season Trophy"/>
 
                     <TextView
@@ -564,10 +613,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Season Active"
+                        android:text="No miners yet"
                         android:textColor="@color/textPrimary"
                         android:textSize="16sp"
-                        android:fontFamily="sans-serif-light"/>
+                        android:fontFamily="sans-serif"/>
 
                     <TextView
                         android:id="@+id/txtEmptyMessage"
@@ -575,19 +624,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:gravity="center"
-                        android:text="Earn season tickets and points daily through sessions and check-ins to rank on this month’s leaderboard."
+                        android:text="Mine daily sessions to earn LYX and unlock badges."
                         android:textColor="@color/textSecondary"
                         android:textSize="12sp"/>
 
                     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
                         android:id="@+id/btnEmptyStateCta"
                         android:layout_width="wrap_content"
                         android:layout_height="44dp"
                         android:layout_marginTop="20dp"
-                        android:text="Start First Session"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:text="Start first session"
+                        android:textColor="@color/white"
+                        android:textSize="14sp"
                         android:textAllCaps="false"
                         android:fontFamily="sans-serif-medium"
                         android:insetTop="0dp"
@@ -602,13 +651,23 @@
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <!-- Sticky "My Rank" Bar -->
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminateTint="@color/colorPrimary"
+            android:visibility="gone"/>
+    </FrameLayout>
+
+    <!-- Docked "My Rank" Bar -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/current_user_rank"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_margin="16dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp"
         app:cardCornerRadius="0dp"
         app:cardElevation="0dp"
         app:strokeWidth="1dp"
@@ -634,11 +693,11 @@
                     android:background="@color/surfaceVariant">
 
                     <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
                         android:layout_gravity="center"
                         android:src="@drawable/ic_trophy"
-                        app:tint="@color/colorPrimary"
+                        app:tint="@color/textSecondary"
                         android:contentDescription="My Rank Icon"/>
                 </FrameLayout>
 
@@ -652,12 +711,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="YOUR RANK"
+                        android:text="Your rank"
                         android:textColor="@color/textSecondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.1"
-                        android:textAllCaps="true"/>
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textAllCaps="false"/>
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -670,17 +728,17 @@
                             android:layout_height="wrap_content"
                             android:text="#"
                             android:textColor="@color/colorPrimary"
-                            android:textSize="16sp"
-                            android:fontFamily="sans-serif-light"/>
+                            android:textSize="20sp"
+                            android:fontFamily="sans-serif"/>
 
                         <TextView
                             android:id="@+id/rank_text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="--"
-                            android:textColor="@color/textPrimary"
-                            android:textSize="17sp"
-                            android:fontFamily="sans-serif-light"
+                            android:textColor="@color/colorPrimary"
+                            android:textSize="20sp"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"
                             tools:text="0"/>
                     </LinearLayout>
@@ -695,12 +753,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="TOTAL BALANCE"
+                        android:text="Total balance"
                         android:textColor="@color/textSecondary"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.1"
-                        android:textAllCaps="true"/>
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textAllCaps="false"/>
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -713,9 +770,9 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="--"
-                            android:textColor="@color/colorPrimary"
-                            android:textSize="17sp"
-                            android:fontFamily="sans-serif-light"
+                            android:textColor="@color/textPrimary"
+                            android:textSize="16sp"
+                            android:fontFamily="sans-serif"
                             android:fontFeatureSettings="tnum"
                             tools:text="0.0"/>
 
@@ -725,9 +782,8 @@
                             android:layout_marginStart="4dp"
                             android:text="LYX"
                             android:textColor="@color/textSecondary"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.04"/>
+                            android:textSize="12sp"
+                            android:fontFamily="sans-serif-medium"/>
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -746,10 +802,10 @@
                 android:gravity="center_vertical">
 
                 <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/arrow"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Target"/>
 
                 <TextView
@@ -757,11 +813,11 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="8dp"
                     android:text="Target: +0.0 LYX to rank up"
                     android:textColor="@color/textPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"/>
             </LinearLayout>
 
@@ -783,12 +839,4 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <ProgressBar
-        android:id="@+id/progressBar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:indeterminateTint="@color/colorPrimary"
-        android:visibility="gone"/>
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

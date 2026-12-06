@@ -35,6 +35,12 @@ public class DataMigrationUtil {
             return;
         }
 
+        // Don't mark the migration done when nobody is signed in: it would then never run.
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Log.d(TAG, "No signed-in user yet - deferring migration");
+            return;
+        }
+
         Log.d(TAG, "Running migration from version " + lastMigrationVersion + " to " + CURRENT_MIGRATION_VERSION);
         migrateReferralData();
 
@@ -60,10 +66,6 @@ public class DataMigrationUtil {
                     // Process referrals only for current user
                     processUserReferrals(userId, userSnapshot);
 
-                    // Initialize commissions if needed
-                    if (!userSnapshot.child("commissions").exists()) {
-                        userRef.child("commissions").setValue(new HashMap<>());
-                    }
                 }
             }
 

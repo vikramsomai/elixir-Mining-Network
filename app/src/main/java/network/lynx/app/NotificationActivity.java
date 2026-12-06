@@ -10,9 +10,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -49,7 +52,14 @@ public class NotificationActivity extends AppCompatActivity implements Notificat
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_notification);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+            androidx.core.graphics.Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+            return insets;
+        });
 
         initializeViews();
         setupFilters();
@@ -129,7 +139,7 @@ public class NotificationActivity extends AppCompatActivity implements Notificat
         }
 
         swipeRefresh.setRefreshing(true);
-        notificationsRef.addListenerForSingleValueEvent(new ValueEventListener() {
+        notificationsRef.limitToLast(50).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 swipeRefresh.setRefreshing(false);
@@ -138,6 +148,12 @@ public class NotificationActivity extends AppCompatActivity implements Notificat
                 if (snapshot.exists() && snapshot.hasChildren()) {
                     for (DataSnapshot child : snapshot.getChildren()) {
                         NotificationInfo info = child.getValue(NotificationInfo.class);
+                        // Old app versions wrote "Tap to claim your 0.00 LYX" session notes;
+                        // sessions are credited automatically now, so those are just noise.
+                        if (info != null && info.getMessage() != null
+                                && info.getMessage().contains("claim your 0.00 LYX")) {
+                            continue;
+                        }
                         if (info != null) {
                             if (info.getId() == null || info.getId().isEmpty()) {
                                 info.setId(child.getKey());

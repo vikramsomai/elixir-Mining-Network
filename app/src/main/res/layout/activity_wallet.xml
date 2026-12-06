@@ -13,8 +13,8 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp">
 
         <ImageView
             android:id="@+id/btnWalletBack"
@@ -23,7 +23,7 @@
             android:src="@drawable/ic_back"
             app:tint="@color/textPrimary"
             android:background="@drawable/chip_swiss_inactive"
-            android:padding="10dp"
+            android:padding="8dp"
             android:contentDescription="Back" />
 
         <LinearLayout
@@ -36,19 +36,18 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LYX Wallet"
+                android:text="LYX wallet"
                 android:textColor="@color/textPrimary"
                 android:textSize="20sp"
-                android:textStyle="bold"
                 android:fontFamily="sans-serif-medium" />
 
             <TextView
                 android:id="@+id/walletNodeIdSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cloud Rewards Account"
+                android:text="Cloud rewards account"
                 android:textColor="@color/textTertiary"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:fontFamily="sans-serif" />
         </LinearLayout>
 
@@ -57,13 +56,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/chip_swiss_inactive"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp"
-            android:text="COMING SOON"
-            android:textColor="@color/colorPrimary"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06" />
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
+            android:text="Coming soon"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -83,29 +81,27 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:background="@drawable/bg_swiss_card"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TOTAL LYX BALANCE"
+                    android:text="Total LYX balance"
                     android:textColor="@color/textTertiary"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium" />
 
                 <TextView
                     android:id="@+id/walletTotalBalance"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:text="0.00 LYX"
-                    android:textColor="@color/textPrimary"
+                    android:textColor="@color/colorPrimary"
                     android:textSize="32sp"
-                    android:textStyle="bold"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum" />
 
@@ -114,7 +110,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Active Season: 0.00 LYX"
+                    android:text="Active season: 0.00 LYX"
                     android:textColor="@color/textSecondary"
                     android:textSize="12sp"
                     android:fontFeatureSettings="tnum" />
@@ -124,35 +120,34 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="ACCOUNT BREAKDOWN"
+                android:text="Account breakdown"
                 android:textColor="@color/textTertiary"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08" />
+                android:textSize="12sp"
+                android:fontFamily="sans-serif-medium" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_swiss_card"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <!-- Row 1: Season LYX -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="6dp">
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Active Season LYX"
+                        android:text="Active season LYX"
                         android:textColor="@color/textSecondary"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/walletSeasonCoinsValue"
@@ -160,8 +155,8 @@
                         android:layout_height="wrap_content"
                         android:text="0.00 LYX"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>
 
@@ -175,15 +170,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="6dp">
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Season 1 Balance"
+                        android:text="Season 1 balance"
                         android:textColor="@color/textSecondary"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/walletSeason1BalanceValue"
@@ -191,8 +186,8 @@
                         android:layout_height="wrap_content"
                         android:text="0.00 LYX"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>
 
@@ -206,15 +201,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="6dp">
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Daily Streak"
+                        android:text="Daily streak"
                         android:textColor="@color/textSecondary"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/walletStreakCountValue"
@@ -222,8 +217,8 @@
                         android:layout_height="wrap_content"
                         android:text="0 days"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>
 
@@ -237,24 +232,24 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="6dp">
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Last Streak Reward"
+                        android:text="Last streak reward"
                         android:textColor="@color/textSecondary"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/walletLastStreakRewardValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="+0 LYX"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>
 
@@ -268,15 +263,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="6dp">
+                    android:paddingVertical="8dp">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Verified Squad Referrals"
+                        android:text="Verified squad referrals"
                         android:textColor="@color/textSecondary"
-                        android:textSize="13sp" />
+                        android:textSize="14sp" />
 
                     <TextView
                         android:id="@+id/walletReferralsValue"
@@ -284,8 +279,8 @@
                         android:layout_height="wrap_content"
                         android:text="0 verified"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>
             </LinearLayout>
@@ -295,11 +290,11 @@
                 android:id="@+id/walletComingSoonCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_swiss_card"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="24dp"
@@ -317,17 +312,17 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Wallet Transfers &amp; Claims"
+                        android:text="Wallet transfers &amp; claims"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Coming soon • Tap for status"
+                        android:text="Coming soon • tap for status"
                         android:textColor="@color/textTertiary"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -343,17 +338,17 @@
                 android:id="@+id/walletWhitepaperCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_swiss_card"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <ImageView
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:src="@drawable/ic_article"
-                    app:tint="@color/colorPrimary"
+                    app:tint="@color/textSecondary"
                     android:contentDescription="Whitepaper icon" />
 
                 <LinearLayout
@@ -366,17 +361,17 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Whitepaper &amp; Roadmap"
+                        android:text="Whitepaper &amp; roadmap"
                         android:textColor="@color/textPrimary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Protocol architecture, halving &amp; milestones"
                         android:textColor="@color/textTertiary"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <ImageView
@@ -391,7 +386,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
@@ -400,20 +395,19 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="RECENT REWARD HISTORY"
+                    android:text="Recent reward history"
                     android:textColor="@color/textTertiary"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.08" />
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium" />
 
                 <TextView
                     android:id="@+id/btnWalletOpenLedger"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Full Ledger →"
-                    android:textColor="@color/colorPrimary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:text="Full ledger →"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
             <LinearLayout

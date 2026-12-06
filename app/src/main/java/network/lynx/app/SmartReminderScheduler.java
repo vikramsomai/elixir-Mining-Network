@@ -307,6 +307,10 @@ public class SmartReminderScheduler {
                 prefs.edit().putInt(KEY_IGNORED_CYCLES, ignored).apply();
             }
 
+            // Ensure the target channel exists in this (possibly fresh) process before notify();
+            // posting to a non-existent channel on API 26+ is silently dropped.
+            initChannels(context);
+
             Intent tapIntent = new Intent(context, MainActivity.class);
             tapIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pendingIntent = PendingIntent.getActivity(

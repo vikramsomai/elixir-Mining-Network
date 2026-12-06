@@ -20,6 +20,15 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
             EdgeToEdge.enable(this);
         } catch (Throwable ignored) {}
         setContentView(R.layout.activity_privacy_policy);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+            Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
+            return insets;
+        });
+        android.widget.TextView legal = findViewById(R.id.legalText);
+        legal.setText(androidx.core.text.HtmlCompat.fromHtml(
+                LegalText.read(this, R.raw.legal_privacy), androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY));
+        legal.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
         back=findViewById(R.id.backNav);
         back.setOnClickListener(new View.OnClickListener() {
             @Override

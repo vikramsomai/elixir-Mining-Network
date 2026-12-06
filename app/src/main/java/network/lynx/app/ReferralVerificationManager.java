@@ -53,240 +53,35 @@ public class ReferralVerificationManager {
     public static void bindReferralCode(@NonNull Context context,
                                         @NonNull String enteredCode,
                                         @NonNull ReferralBindingCallback callback) {
-        FirebaseAuth auth = FirebaseAuth.getInstance();
-        if (auth.getCurrentUser() == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             callback.onError("Please sign in to bind a referral code");
             return;
         }
-
-        final String currentUid = auth.getCurrentUser().getUid();
-        final String deviceId = DeviceSecurityManager.getInstance(context).getDeviceId();
-        final DatabaseReference rootRef = FirebaseDatabase.getInstance().getReference();
-        final DatabaseReference currentUserRef = rootRef.child("users").child(currentUid);
-
-        currentUserRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot userSnapshot) {
-                // 1. Check if user already bound referredBy
-                if (userSnapshot.child("referredBy").exists()) {
-                    callback.onError("Referral code already bound to this account");
-                    return;
-                }
-
-                // 2. Comprehensive check for self-referral across database, SharedPreferences, and session
-                String ownCode = userSnapshot.child("referralCode").getValue(String.class);
-                if (ownCode == null || ownCode.isEmpty()) {
-                    ownCode = userSnapshot.child("referral_code").getValue(String.class);
-                }
-                if (ownCode == null || ownCode.isEmpty()) {
-                    ownCode = context.getSharedPreferences("userData", Context.MODE_PRIVATE).getString("referralCode", null);
-                }
-                if (ownCode == null || ownCode.isEmpty()) {
-                    ownCode = SessionManager.getInstance(context).getReferralCode();
-                }
-                if (ownCode == null || ownCode.isEmpty()) {
-                    ownCode = context.getSharedPreferences("referral_data", Context.MODE_PRIVATE).getString("referral_code", null);
-                }
-                if (ownCode == null || ownCode.isEmpty()) {
-                    try {
-                        ownCode = LoginActivity.generateReferralCode(currentUid);
-                    } catch (Exception ignored) {}
-                }
-
-                if (ownCode != null && ownCode.equalsIgnoreCase(enteredCode.trim())) {
-                    callback.onError("You cannot use your own referral code");
-                    return;
-                }
-
-                // 3. Check 24-hour signup window
-                Long createdAt = userSnapshot.child("createdAt").getValue(Long.class);
-                if (createdAt == null) createdAt = userSnapshot.child("joinedAt").getValue(Long.class);
-                if (createdAt != null) {
-                    long ageMs = System.currentTimeMillis() - createdAt;
-                    if (ageMs > 24 * 60 * 60 * 1000L) {
-                        callback.onError("Referral code must be entered within 24 hours of account creation");
-                        return;
-                    }
-                }
-
-                // 4. Verify Device Uniqueness via DeviceSecurityManager (with safe cloud rules fallback)
-                DeviceSecurityManager.getInstance(context).verifyDeviceAndRegister(currentUid, isFlagged -> {
-                    if (isFlagged) {
-                        // DEVICE REUSE FARMING DETECTED!
-                        currentUserRef.child("multiAccountFlag").setValue(true);
-                        currentUserRef.child("referredBy").setValue("REJECTED_MULTI_DEVICE");
-                        callback.onError("Device already registered to another account. Referral bonuses restricted.");
-                        return;
-                    }
-
-                    // 5. Look up inviter by referralCode
-                    lookupInviterAndBind(rootRef, currentUserRef, userSnapshot, currentUid, deviceId, enteredCode.trim(), callback);
-                });
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                callback.onError("User check error: " + error.getMessage());
-            }
-        });
-    }
-
-    private static void lookupInviterAndBind(final DatabaseReference rootRef,
-                                             final DatabaseReference currentUserRef,
-                                             final DataSnapshot userSnapshot,
-                                             final String currentUid,
-                                             final String deviceId,
-                                             final String enteredCode,
-                                             final ReferralBindingCallback callback) {
-        // 1. Try exact match
-        rootRef.child("users").orderByChild("referralCode").equalTo(enteredCode)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snap) {
-                        if (!snap.exists() || !snap.hasChildren()) {
-                            // 2. Try uppercase fallback
-                            String upperCode = enteredCode.toUpperCase(java.util.Locale.US);
-                            if (!upperCode.equals(enteredCode)) {
-                                rootRef.child("users").orderByChild("referralCode").equalTo(upperCode)
-                                        .addListenerForSingleValueEvent(new ValueEventListener() {
-                                            @Override
-                                            public void onDataChange(@NonNull DataSnapshot upperSnap) {
-                                                if (upperSnap.exists() && upperSnap.hasChildren()) {
-                                                    processInviterMatch(upperSnap, rootRef, currentUserRef, userSnapshot, currentUid, deviceId, upperCode, callback);
-                                                } else {
-                                                    // 3. Try lowercase fallback
-                                                    tryLowercaseFallback(rootRef, currentUserRef, userSnapshot, currentUid, deviceId, enteredCode, callback);
-                                                }
-                                            }
-
-                                            @Override
-                                            public void onCancelled(@NonNull DatabaseError error) {
-                                                tryLowercaseFallback(rootRef, currentUserRef, userSnapshot, currentUid, deviceId, enteredCode, callback);
-                                            }
-                                        });
-                                return;
-                            }
-                            // 3. Try lowercase fallback
-                            tryLowercaseFallback(rootRef, currentUserRef, userSnapshot, currentUid, deviceId, enteredCode, callback);
-                            return;
-                        }
-
-                        processInviterMatch(snap, rootRef, currentUserRef, userSnapshot, currentUid, deviceId, enteredCode, callback);
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.w(TAG, "Inviter lookup notice: " + error.getMessage());
-                        callback.onError("Unable to verify referral code at this time. Please try again.");
-                    }
-                });
-    }
-
-    private static void tryLowercaseFallback(final DatabaseReference rootRef,
-                                             final DatabaseReference currentUserRef,
-                                             final DataSnapshot userSnapshot,
-                                             final String currentUid,
-                                             final String deviceId,
-                                             final String enteredCode,
-                                             final ReferralBindingCallback callback) {
-        String lowerCode = enteredCode.toLowerCase(java.util.Locale.US);
-        if (!lowerCode.equals(enteredCode)) {
-            rootRef.child("users").orderByChild("referralCode").equalTo(lowerCode)
-                    .addListenerForSingleValueEvent(new ValueEventListener() {
-                        @Override
-                        public void onDataChange(@NonNull DataSnapshot lowerSnap) {
-                            if (lowerSnap.exists() && lowerSnap.hasChildren()) {
-                                processInviterMatch(lowerSnap, rootRef, currentUserRef, userSnapshot, currentUid, deviceId, lowerCode, callback);
-                            } else {
-                                callback.onError("Invalid referral code");
-                            }
-                        }
-
-                        @Override
-                        public void onCancelled(@NonNull DatabaseError error) {
-                            callback.onError("Invalid referral code");
-                        }
-                    });
-        } else {
-            callback.onError("Invalid referral code");
-        }
-    }
-
-    private static void processInviterMatch(DataSnapshot snap,
-                                            DatabaseReference rootRef,
-                                            DatabaseReference currentUserRef,
-                                            DataSnapshot userSnapshot,
-                                            String currentUid,
-                                            String deviceId,
-                                            String codeUsed,
-                                            ReferralBindingCallback callback) {
-        String inviterUid = null;
-        for (DataSnapshot child : snap.getChildren()) {
-            inviterUid = child.getKey();
-            break;
-        }
-
-        if (inviterUid == null || inviterUid.equals(currentUid)) {
-            callback.onError("You cannot use your own referral code");
+        String code = enteredCode.trim();
+        if (code.isEmpty()) {
+            callback.onError("Please enter a referral code");
             return;
         }
-
-        final String finalInviterUid = inviterUid;
-        final String currentUsername = userSnapshot.child("username").getValue(String.class);
-
-        // Save referral under /user_referrals/{inviterUid}/{inviteeUid} with status: "pending"
-        Map<String, Object> referralData = new HashMap<>();
-        referralData.put("userId", currentUid);
-        referralData.put("username", currentUsername != null ? currentUsername : "Lynx Node");
-        referralData.put("joinDate", ServerValue.TIMESTAMP);
-        referralData.put("joinMethod", "Referral Code");
-        referralData.put("status", "pending");
-        referralData.put("isActive", false);
-        referralData.put("totalCommission", 0.0);
-        referralData.put("deviceId", deviceId);
-
-        rootRef.child("user_referrals").child(finalInviterUid).child(currentUid)
-                .setValue(referralData, (error, ref) -> {
-                    if (error != null) {
-                        Log.w(TAG, "user_referrals write notice: " + error.getMessage());
-                    }
-                });
-
-        // Also write to legacy users/{finalInviterUid}/referrals/{currentUid} as backup
-        rootRef.child("users").child(finalInviterUid).child("referrals").child(currentUid)
-                .setValue(referralData, (error, ref) -> {
-                    if (error != null) {
-                        Log.d(TAG, "legacy referrals write notice: " + error.getMessage());
-                    }
-                });
-
-        // Set write-once referredBy on user profile. This is the authoritative field - the
-        // RTDB rule only allows it to be written once (!data.exists()), so if a duplicate
-        // submit raced this one and already set it, this write is rejected. onSuccess must
-        // wait for this to actually land instead of firing optimistically beforehand, or the
-        // UI would claim "Referral linked!" on a write the backend silently refused.
-        Map<String, Object> userUpdates = new HashMap<>();
-        userUpdates.put("referredBy", finalInviterUid);
-        userUpdates.put("referredByCode", codeUsed);
-        userUpdates.put("referralStatus", "pending");
-        userUpdates.put("deviceId", deviceId);
-        currentUserRef.updateChildren(userUpdates, (error, ref) -> {
-            if (error != null) {
-                Log.w(TAG, "referredBy update notice: " + error.getMessage());
-                callback.onError("Unable to link referral right now. Please try again.");
-                return;
+        // The server (economy.js bindReferral) looks up the inviter (users can't read other
+        // users' data), checks self-referral, the 24h window and device reuse, then binds.
+        java.util.Map<String, Object> req = new java.util.HashMap<>();
+        req.put("code", code);
+        req.put("deviceId", DeviceSecurityManager.getInstance(context).getDeviceId());
+        EconomyApi.call("bindReferral", req, new EconomyApi.Callback() {
+            @Override
+            public void onSuccess(@NonNull java.util.Map<String, Object> r) {
+                String msg = EconomyApi.s(r, "message");
+                if (EconomyApi.b(r, "ok")) {
+                    callback.onSuccess(msg != null ? msg : "Referral linked.");
+                } else {
+                    callback.onError(msg != null ? msg : "Unable to link referral right now. Please try again.");
+                }
             }
-            callback.onSuccess("Referral linked! Complete 3 active days to unlock your 500 LYX bonus.");
+
+            @Override
+            public void onError(@NonNull String message) {
+                callback.onError(message);
+            }
         });
     }
-
-    // NOTE: checkAndVerifyPendingReferral() and computeActiveReferralBoost() used to live here,
-    // but both had zero live callers anywhere in the app - the invitee's own +500 LYX bonus
-    // and the squad-boost calculation each ended up implemented a second, different way
-    // elsewhere (AntiFarmingReferralManager.checkAndVerifyReferralStatus, now wired live from
-    // MainActivity; and the simple verifiedReferrals-count boost used directly in
-    // HomeFragment/SessionEarningsCalculator). Removed rather than left as dead duplicates that
-    // disagreed with the live implementation (this version wrote referralVerified/referralStatus
-    // fields nothing else ever read for payout, and tried to flip user_referrals status to
-    // "verified" as a non-admin write, which database.rules.json always rejects).
 }

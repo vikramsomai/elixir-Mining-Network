@@ -1,6 +1,6 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- ============================================ -->
-    <!-- BITGET-STYLE MODERN THEME - LIGHT MODE -->
+    <!-- SWISS LEDGER THEME - LIGHT MODE -->
     <!-- ============================================ -->
 
     <!-- Base Application Theme - Light Mode Default -->
@@ -14,15 +14,49 @@
         <item name="colorOnSecondary">@color/white</item>
 
         <!-- Surface & Background -->
-        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/backgroundColor</item>
         <item name="android:windowBackground">@color/backgroundColor</item>
         <item name="colorSurface">@color/cardBackground</item>
         <item name="colorOnSurface">@color/textPrimary</item>
+
+        <!-- Sentence-case, untracked buttons/tabs/snackbar actions everywhere
+             (Material default is ALL CAPS with 0.09em tracking). -->
+        <item name="textAppearanceButton">@style/TextAppearance.Patra.Button</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Patra.MaterialAlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Patra.AlertDialog</item>
     </style>
 
     <style name="Theme.Patra" parent="Base.Theme.Patra"/>
+
+    <style name="TextAppearance.Patra.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Widget.Patra.DialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="ThemeOverlay.Patra.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Patra.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Patra.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Patra.DialogButton</item>
+    </style>
+
+    <style name="Widget.Patra.AppCompatDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:textColor">@color/colorPrimary</item>
+    </style>
+
+    <style name="ThemeOverlay.Patra.AlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Patra.AppCompatDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Patra.AppCompatDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Patra.AppCompatDialogButton</item>
+    </style>
 
     <!-- ============================================ -->
     <!-- ANDROID 12+ SPLASHSCREEN API (compat to API 24) -->
@@ -32,187 +66,48 @@
     <!-- ============================================ -->
     <style name="Theme.Patra.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/backgroundColor</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_lynx_logo_swiss</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="windowSplashScreenAnimationDuration">500</item>
         <item name="postSplashScreenTheme">@style/SplashTheme</item>
     </style>
 
     <!-- Window Animation Style -->
-    <style name="WindowAnimationStyle" parent="@android:style/Animation.Activity">
-        <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
-        <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>
-        <item name="android:activityCloseEnterAnimation">@android:anim/fade_in</item>
-        <item name="android:activityCloseExitAnimation">@android:anim/fade_out</item>
-    </style>
 
     <!-- Transparent Status Bar Theme -->
-    <style name="Theme.Patra.TransparentStatusBar" parent="Theme.Patra">
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-    </style>
 
     <!-- Dark theme variant -->
-    <style name="Theme.Patra.Dark" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@color/darkBackground</item>
-        <item name="android:navigationBarColor">@color/darkBackground</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowBackground">@color/darkBackground</item>
-    </style>
 
     <!-- Card Styles -->
-    <style name="MinimalCard" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/cardBackground</item>
-        <item name="cardCornerRadius">@dimen/corner_radius_lg</item>
-        <item name="cardElevation">0dp</item>
-        <item name="strokeWidth">0dp</item>
-    </style>
 
-    <style name="ElevatedCard" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/cardBackground</item>
-        <item name="cardCornerRadius">@dimen/corner_radius_lg</item>
-        <item name="cardElevation">@dimen/elevation_low</item>
-        <item name="strokeWidth">0dp</item>
-    </style>
 
-    <style name="OutlinedCard" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/cardBackground</item>
-        <item name="cardCornerRadius">@dimen/corner_radius_md</item>
-        <item name="cardElevation">0dp</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/borderColor</item>
-    </style>
 
     <!-- ============================================ -->
     <!-- TYPOGRAPHY STYLES -->
     <!-- ============================================ -->
 
-    <style name="TextDisplay" parent="TextAppearance.MaterialComponents.Headline4">
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:textSize">@dimen/text_display</item>
-        <item name="android:fontFamily">sans-serif-light</item>
-        <item name="android:letterSpacing">-0.02</item>
-    </style>
 
-    <style name="TextHeadline" parent="TextAppearance.MaterialComponents.Headline6">
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:textSize">@dimen/text_headline</item>
-        <item name="android:textStyle">bold</item>
-        <item name="fontFamily">sans-serif-medium</item>
-    </style>
 
-    <style name="TextTitle" parent="TextAppearance.MaterialComponents.Subtitle1">
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:textSize">@dimen/text_title</item>
-        <item name="android:textStyle">bold</item>
-        <item name="fontFamily">sans-serif-medium</item>
-    </style>
 
-    <style name="TextSubtitle" parent="TextAppearance.MaterialComponents.Subtitle2">
-        <item name="android:textColor">@color/textSecondary</item>
-        <item name="android:textSize">@dimen/text_subtitle</item>
-        <item name="fontFamily">sans-serif-medium</item>
-    </style>
 
-    <style name="TextBody" parent="TextAppearance.MaterialComponents.Body1">
-        <item name="android:textColor">@color/textSecondary</item>
-        <item name="android:textSize">@dimen/text_body</item>
-        <item name="android:lineSpacingMultiplier">1.4</item>
-    </style>
 
-    <style name="TextBodySmall" parent="TextAppearance.MaterialComponents.Body2">
-        <item name="android:textColor">@color/textSecondary</item>
-        <item name="android:textSize">@dimen/text_body_small</item>
-    </style>
 
-    <style name="TextCaption" parent="TextAppearance.MaterialComponents.Caption">
-        <item name="android:textColor">@color/textTertiary</item>
-        <item name="android:textSize">@dimen/text_caption</item>
-    </style>
 
-    <style name="TextOverline" parent="TextAppearance.MaterialComponents.Overline">
-        <item name="android:textColor">@color/textTertiary</item>
-        <item name="android:textSize">@dimen/text_overline</item>
-    </style>
 
     <!-- Tabular numerals for point counters, timers, ranks (fixed-width digits) -->
-    <style name="TextTabular" parent="TextAppearance.MaterialComponents.Body1">
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:textSize">@dimen/text_body</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-    </style>
 
-    <style name="TextTabularDisplay" parent="TextAppearance.MaterialComponents.Headline4">
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:textSize">@dimen/text_display</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:fontFeatureSettings">tnum</item>
-    </style>
 
     <!-- ============================================ -->
     <!-- BUTTON STYLES -->
     <!-- ============================================ -->
 
-    <style name="PrimaryButton" parent="Widget.MaterialComponents.Button">
-        <item name="android:layout_height">@dimen/button_height_lg</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">@dimen/text_body</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="backgroundTint">@color/colorPrimary</item>
-        <item name="cornerRadius">@dimen/corner_radius_md</item>
-        <item name="rippleColor">@color/rippleLight</item>
-        <item name="elevation">0dp</item>
-    </style>
 
-    <style name="SecondaryButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="android:layout_height">@dimen/button_height_lg</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">@dimen/text_body</item>
-        <item name="android:textColor">@color/textPrimary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
-        <item name="cornerRadius">@dimen/corner_radius_md</item>
-        <item name="strokeColor">@color/borderColor</item>
-        <item name="strokeWidth">1dp</item>
-    </style>
 
-    <style name="TextButton" parent="Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">@dimen/text_body_small</item>
-        <item name="android:textColor">@color/colorPrimary</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="rippleColor">@color/rippleLight</item>
-    </style>
 
     <!-- ============================================ -->
     <!-- INPUT FIELD STYLES -->
     <!-- ============================================ -->
 
-    <style name="TextInputStyle" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/borderColor</item>
-        <item name="boxStrokeWidth">1dp</item>
-        <item name="boxCornerRadiusTopStart">@dimen/corner_radius_md</item>
-        <item name="boxCornerRadiusTopEnd">@dimen/corner_radius_md</item>
-        <item name="boxCornerRadiusBottomStart">@dimen/corner_radius_md</item>
-        <item name="boxCornerRadiusBottomEnd">@dimen/corner_radius_md</item>
-        <item name="hintTextColor">@color/textTertiary</item>
-        <item name="android:textColorHint">@color/textTertiary</item>
-    </style>
 
     <!-- Rounded Top Corners for ShapeableImageView -->
-    <style name="RoundedTopCorners" parent="">
-        <item name="cornerSizeTopLeft">0dp</item>
-        <item name="cornerSizeTopRight">0dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
-        <item name="cornerFamily">rounded</item>
-    </style>
 </resources>
 

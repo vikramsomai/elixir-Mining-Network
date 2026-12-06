@@ -349,6 +349,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getCurrentRatePerSecond() instead
      */
+    @Deprecated
     public float getCurrentMiningRatePerSecond() {
         try {
             return MiningEngine.getInstance(context).getCurrentRatePerSecond();
@@ -361,6 +362,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getCurrentRatePerHour() instead
      */
+    @Deprecated
     public float getCurrentMiningRatePerHour() {
         try {
             return MiningEngine.getInstance(context).getCurrentRatePerHour();
@@ -372,6 +374,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).calculateMiningAmount(durationMs) instead
      */
+    @Deprecated
     public float calculateMiningAmount(long durationMillis) {
         try {
             return (float) MiningEngine.getInstance(context).calculateMiningAmount(durationMillis);
@@ -383,6 +386,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getTotalMultiplier() instead
      */
+    @Deprecated
     public float getTotalMultiplier() {
         try {
             return MiningEngine.getInstance(context).getTotalMultiplier();
@@ -749,6 +753,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getBoostInfo() instead
      */
+    @Deprecated
     public String getBoostInfo() {
         try {
             return MiningEngine.getInstance(context).getBoostInfo();
@@ -760,6 +765,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getBoostIndicators() instead
      */
+    @Deprecated
     public String getBoostIndicators() {
         try {
             return MiningEngine.getInstance(context).getBoostIndicators();
@@ -771,6 +777,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getRateBreakdown() instead
      */
+    @Deprecated
     public String getRateBreakdown() {
         try {
             return MiningEngine.getInstance(context).getRateBreakdown();
@@ -782,6 +789,7 @@ public class BoostManager {
     /**
      * @deprecated Use MiningEngine.getInstance(context).getDailyMiningEstimate() instead
      */
+    @Deprecated
     public float getDailyMiningEstimate() {
         try {
             return MiningEngine.getInstance(context).getDailyMiningEstimate();

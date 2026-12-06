@@ -43,7 +43,9 @@ public class DailySpinBottomSheet extends BottomSheetDialogFragment {
     private Runnable cooldownTicker;
 
     public static void show(@NonNull androidx.fragment.app.FragmentManager fragmentManager) {
-        if (fragmentManager.findFragmentByTag(TAG) != null) return;
+        // show() after onSaveInstanceState throws IllegalStateException (e.g. a queued tap
+        // dispatched while the host is stopping); drop the request instead.
+        if (fragmentManager.isStateSaved() || fragmentManager.findFragmentByTag(TAG) != null) return;
         new DailySpinBottomSheet().show(fragmentManager, TAG);
     }
 
@@ -157,7 +159,7 @@ public class DailySpinBottomSheet extends BottomSheetDialogFragment {
                     wheel.spinTo(rewardIndex, 4200, () -> {
                         if (!isAdded()) return;
                         String message = isBoostJackpot
-                                ? "2x Session Boost active for 2 hours!"
+                                ? "2x Session Boost active for 2 hours"
                                 : "+" + formatLyx(rewardAmount) + " LYX added";
                         resultView.setText(message);
                         ToastUtils.showSuccess(requireContext(), message);

@@ -117,14 +117,19 @@ public class SessionManager {
                 MiningSyncManager.resetInstance();
                 MiningStreakManager.resetInstance();
                 AchievementManager.resetInstance();
-                HourlyBonusManager.resetInstance();
-                FirebaseManager.resetInstance();
                 WalletManager.resetInstance();
-                FirebaseCacheManager.getInstance(ctx).cleanup();
                 BadgeService.resetInstance();
+                EngagementFeaturesManager.resetInstance();
                 AntiCheatValidator.resetInstance();
                 AdManager.getInstance().clearCache();
                 UserRepository.getInstance().clearOnSignOut();
+                // These hold the previous user's balance / referral count / level in memory and
+                // in non-uid-scoped prefs, so the next account briefly (or offline: persistently)
+                // saw the old user's balance and mining rate.
+                MiningEngine.resetInstance();
+                MiningLevelManager.resetInstance();
+                InactivityLockManager.resetInstance(); // in-memory isLocked of the old account
+                NetworkStatsManager.resetInstance(); // previous user's referral/team stats
                 Log.d(TAG, "All singleton managers reset for logout");
             } catch (Exception e) {
                 Log.e(TAG, "Error resetting managers", e);
@@ -136,6 +141,9 @@ public class SessionManager {
             } catch (Exception ignored) {}
 
             // 2. Unsubscribe FCM
+            try {
+                FCMTokenManager.getInstance(ctx).clearServerTokenForCurrentUser();
+            } catch (Exception ignored) {}
             try {
                 FCMTokenManager.getInstance(ctx).unsubscribeAll();
             } catch (Exception ignored) {}
@@ -163,6 +171,9 @@ public class SessionManager {
                 ctx.getSharedPreferences("spinPrefs", Context.MODE_PRIVATE).edit().clear().apply();
                 ctx.getSharedPreferences("mining_prefs", Context.MODE_PRIVATE).edit().clear().apply();
                 ctx.getSharedPreferences("inactivity_lock", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("mining_repo_cache", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("MiningEngine", Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("mining_level", Context.MODE_PRIVATE).edit().clear().apply();
                 Log.d(TAG, "All user and app preferences cleared for logout");
             } catch (Exception e) {
                 Log.e(TAG, "Error clearing preferences", e);
@@ -174,6 +185,7 @@ public class SessionManager {
                     FirebaseAuth.getInstance().signOut();
                 }
             } catch (Exception ignored) {}
+            signOutGoogle(context);
 
             // 6. Single clean navigation to LoginActivity
             Context launchCtx = currentActivity != null ? currentActivity : context;
@@ -187,6 +199,21 @@ public class SessionManager {
         } finally {
             // Reset flag after transition completes
             new Handler(Looper.getMainLooper()).postDelayed(() -> isLoggingOut.set(false), 1500);
+        }
+    }
+
+    /**
+     * Forget the Google account cached by Google Sign-In. Firebase signOut() alone left it
+     * cached, so after logout "Continue with Google" silently signed the same account back in
+     * instead of showing the account picker.
+     */
+    public static void signOutGoogle(@androidx.annotation.Nullable Context ctx) {
+        if (ctx == null) return;
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(ctx.getApplicationContext(),
+                    com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN).signOut();
+        } catch (Exception e) {
+            Log.w(TAG, "Google sign-out failed", e);
         }
     }
 
@@ -214,6 +241,7 @@ public class SessionManager {
         } catch (Exception e) {
             Log.e(TAG, "Error signing out from Firebase", e);
         }
+        signOutGoogle(context);
 
         // Reset managers
         try {

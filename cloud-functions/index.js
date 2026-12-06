@@ -116,8 +116,16 @@ exports.checkMiningComplete = functions.pubsub
         // amount is deterministic from it alone, so this can report an accurate estimate
         // without re-deriving the claim formula server-side (the actual credit still only
         // happens in the client's own transaction, same as every other claim in this app).
-        const sessionEffectiveRate = userSnap.child("sessionEffectiveRate").val() || 0;
-        const estimatedEarned = Math.max(0, Math.min(sessionEffectiveRate * 24, 500));
+        // Same math as economy.js settleInto: stored rate (base rate if missing) for the
+        // session plus any mid-session boost segments, capped at 500.
+        const sessionEffectiveRate = Number(userSnap.child("sessionEffectiveRate").val()) || 25;
+        let estimate = sessionEffectiveRate * 24;
+        userSnap.child("sessionBoostSegments").forEach((g) => {
+          const from = Math.max(Number(g.child("from").val()) || 0, sessionStartAt);
+          const to = Math.min(Number(g.child("to").val()) || 0, sessionEndAt);
+          if (to > from) estimate += ((to - from) / 3600000) * (Number(g.child("extra").val()) || 0);
+        });
+        const estimatedEarned = Math.max(0, Math.min(estimate, 500));
 
         notifications.push({
           token: fcmToken,
@@ -848,10 +856,12 @@ exports.welcomeNewUser = functions.database
   .ref("users/{userId}/createdAt")
   .onCreate(async (snapshot, context) => {
     const userId = context.params.userId;
-
-    // Wait 5 seconds for FCM token to be registered
+    // Live feed: "X joined". Wait briefly so the username/country written with the profile exist.
     await new Promise((resolve) => setTimeout(resolve, 5000));
+    const joined = (await db.ref(`users/${userId}`).once("value")).val() || {};
+    await require("./economy").helpers.pushFeed("joined", joined, 0);
 
+    // Wait for the FCM token to be registered
     const tokenSnap = await db.ref(`users/${userId}/fcmToken`).once("value");
     const fcmToken = tokenSnap.val();
 
@@ -1150,6 +1160,10 @@ exports.verifyReferralsServerSide = functions.pubsub
         const multiFlag = inviteeData.child("multiAccountFlag").val() === true;
         if (multiFlag) continue;
 
+        // Fraud gate (was enforced only in the app): require a real verified email.
+        // emailVerified is server-written (economy.js syncEmailVerified).
+        if (inviteeData.child("emailVerified").val() !== true) continue;
+
         const v2ActiveDays = inviteeData.child("v2ActiveDays").val();
         const activeDays = typeof v2ActiveDays === "number" ? v2ActiveDays : 0;
         if (activeDays < 3) continue;
@@ -1190,6 +1204,11 @@ exports.verifyReferralsServerSide = functions.pubsub
           v2ActiveDays: activeDays,
           inviteBonusClaimed: false
         });
+        try {
+          await require("./economy").helpers.recordContestReferral(referredBy);
+        } catch (contestErr) {
+          console.error("referral contest record failed:", referredBy, contestErr);
+        }
 
         // Credit 500 LYX to invitee
         await db.ref("users").child(inviteeUid).child("totalcoins").transaction((current) => {
@@ -1204,13 +1223,25 @@ exports.verifyReferralsServerSide = functions.pubsub
         });
 
         verifiedCount++;
+        try {
+          const inv = (await db.ref(`users/${referredBy}`).once("value")).val() || {};
+          await require("./economy").helpers.pushFeed("invite", inv, 0);
+        } catch (feedErr) {
+          console.error("feed invite", feedErr);
+        }
 
-        // Inviter reward: claim + credit 500 LYX to inviter
-        const inviterClaimRef = referralRef.child("inviterRewardClaimed");
+        // Inviter reward: claim + credit 500 LYX to inviter.
+        // Must claim through the SAME key the app uses
+        // (AntiFarmingReferralManager.claimInviterRewardOnce:
+        // users/{inviter}/claimedInviterRewards/{invitee}); a separate key here let the
+        // server and the app each pay the same inviter +500 for the same invitee.
+        const inviterClaimRef = db.ref("users").child(referredBy)
+          .child("claimedInviterRewards").child(inviteeUid);
         const inviterClaimResult = await inviterClaimRef.transaction((current) => {
           if (current === true) return;
           return true;
         });
+        await referralRef.child("inviterRewardClaimed").set(true);
 
         if (inviterClaimResult.committed) {
           await db.ref("users").child(referredBy).child("totalcoins").transaction((current) => {
@@ -1219,6 +1250,12 @@ exports.verifyReferralsServerSide = functions.pubsub
           await db.ref("users").child(referredBy).child("referralCount").transaction((current) => {
             return (current || 0) + 1;
           });
+          const verifiedTx = await db.ref("users").child(referredBy).child("verifiedReferrals").transaction((current) => {
+            return (current || 0) + 1;
+          });
+          if (verifiedTx.committed) {
+            await db.ref("publicProfiles").child(referredBy).child("verifiedReferrals").set(verifiedTx.snapshot.val() || 1);
+          }
           await db.ref("users").child(referredBy).child("transactions").push({
             type: "referral_verified",
             amount: REFERRAL_BONUS_LYX,
@@ -1326,84 +1363,92 @@ function getCurrentSeasonId() {
   return now.getUTCFullYear() + "-" + String(now.getUTCMonth() + 1).padStart(2, "0");
 }
 
-exports.updateMonthlySquadStandings = functions.pubsub
-  .schedule("every 24 hours")
-  .onRun(async (context) => {
+exports.updateMonthlySquadStandings = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .pubsub.schedule("every 6 hours")
+  .onRun(() => runMonthlySquadStandings());
+
+// Admin-only manual run: write /adminTasks/squadStandings (clients have no access there).
+exports.onSquadStandingsTask = functions
+  .runWith({ timeoutSeconds: 300, memory: "512MB" })
+  .database.ref("/adminTasks/squadStandings")
+  .onCreate(() => runMonthlySquadStandings());
+
+async function runMonthlySquadStandings() {
     const seasonId = getCurrentSeasonId();
     const now = Date.now();
+    const d = new Date(now);
+    const monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
 
     try {
-      // Gather all users with referrals
-      const usersSnapshot = await db.ref("users").limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH).once("value");
-      if (!usersSnapshot.exists()) return null;
+      // Every inviter (user_referrals/{inviterUid}/{inviteeUid}) + verified active referrals from /users
+      const [allRefsSnap, usersSnap] = await Promise.all([
+        db.ref("user_referrals").once("value"),
+        db.ref("users").orderByChild("referredBy").startAt("").endAt("\uffff").once("value"),
+      ]);
+      const allRefs = allRefsSnap.val() || {};
+      const activeVerifiedByInviter = {};
+      usersSnap.forEach((c) => {
+        const u = c.val();
+        if (!u || u.multiAccountFlag === true || u.isBanned === true) return;
+        const inv = u.referredBy;
+        if (typeof inv !== "string" || !inv || inv.startsWith("REJECTED_") || inv === c.key) return;
+        const verified = u.referralVerified === true || u.referralStatus === "verified" || Number(u.v2ActiveDays) >= 3;
+        const lastMs = Math.max(Number(u.lastActiveAt) || 0, Number(u.lastActive) || 0, Number(u.sessionStartAt) || 0);
+        if (verified && lastMs >= monthStart) {
+          activeVerifiedByInviter[inv] = (activeVerifiedByInviter[inv] || 0) + 1;
+        }
+      });
 
+      const inviterUids = new Set([...Object.keys(allRefs), ...Object.keys(activeVerifiedByInviter)]);
       const standings = [];
 
-      const userSnaps = [];
-      usersSnapshot.forEach((userSnap) => {
-        userSnaps.push(userSnap);
-      });
-
-      for (const userSnap of userSnaps) {
-        const uid = userSnap.key || "";
-        if (!uid) continue;
-
-        const referralSnap = await db.ref("user_referrals").child(uid).once("value");
-        if (!referralSnap.exists()) continue;
-
+      for (const uid of inviterUids) {
+        const invitees = allRefs[uid] || {};
         let verifiedInvites = 0;
+        for (const r of Object.values(invitees)) {
+          // Invites verified this month (verifyReferralsServerSide stamps verifiedAt).
+          if (r && r.status === "verified" && Number(r.verifiedAt) >= monthStart) verifiedInvites++;
+        }
+        if (verifiedInvites === 0 && activeVerifiedByInviter[uid]) {
+          verifiedInvites = activeVerifiedByInviter[uid];
+        }
+
+        // LYX the squad brought in this month: mining commissions (economy.js afterSettle).
         let lyxContribution = 0;
+        const comm = (await db.ref(`users/${uid}/commissions`)
+          .orderByChild("timestamp").startAt(monthStart).once("value")).val() || {};
+        for (const c of Object.values(comm)) lyxContribution += Number(c && c.amount) || 0;
+        lyxContribution = Math.round(lyxContribution * 100) / 100;
 
-        referralSnap.forEach((refChild) => {
-          const status = refChild.child("status").val();
-          const claimed = refChild.child("inviteBonusClaimed").val() === true;
-          if (status === "verified" && claimed) {
-            verifiedInvites++;
-            lyxContribution += REFERRAL_BONUS_LYX;
-          }
-        });
-
-        // Also include the user's own season LYX earnings (from totalcoins or season-specific field)
-        const userTotal = typeof userSnap.child("totalcoins").val() === "number"
-          ? userSnap.child("totalcoins").val() : 0;
-
-        standings.push({
-          uid,
-          username: userSnap.child("username").val() || "Lynx Node",
-          verifiedInvites,
-          lyxContribution,
-          totalcoins: userTotal
-        });
+        if (verifiedInvites === 0 && lyxContribution === 0) continue;
+        standings.push({ uid, verifiedInvites, lyxContribution });
       }
 
-      // Sort: lyxContribution desc, then verifiedInvites desc
-      standings.sort((a, b) => {
-        if (b.lyxContribution !== a.lyxContribution) return b.lyxContribution - a.lyxContribution;
-        return b.verifiedInvites - a.verifiedInvites;
-      });
+      standings.sort((a, b) => (b.verifiedInvites - a.verifiedInvites) || (b.lyxContribution - a.lyxContribution));
+      const top = standings.slice(0, 100);
 
-      // Write ranked entries (admin SDK bypasses .write restriction)
-      const updates = {};
-      standings.forEach((entry, idx) => {
-        updates[`monthly_squad_standings/${seasonId}/${entry.uid}`] = {
-          verifiedInvites: entry.verifiedInvites,
-          lyxContribution: entry.lyxContribution,
+      const profiles = await Promise.all(top.map((e) => db.ref(`publicProfiles/${e.uid}/username`).once("value")));
+      const month = {};
+      top.forEach((e, idx) => {
+        month[e.uid] = {
+          username: profiles[idx].val() || "Lynx Node",
+          verifiedInvites: e.verifiedInvites,
+          lyxContribution: e.lyxContribution,
           rank: idx + 1,
-          updatedAt: now
+          updatedAt: now,
         };
       });
 
-      if (Object.keys(updates).length > 0) {
-        await db.ref().update(updates);
-      }
-
-      console.log(`Monthly squad standings updated for season ${seasonId}: ${standings.length} entries`);
+      // set() replaces the month, dropping stale rows from earlier runs.
+      await db.ref(`monthly_squad_standings/${seasonId}`).set(month);
+      console.log(`Monthly squad standings ${seasonId}: ${top.length} of ${standings.length} ranked`);
       return null;
     } catch (error) {
       console.error("updateMonthlySquadStandings error:", error);
       return null;
     }
-  });
+}
 
 // UTILITY: Clean up invalid FCM token
 // ═══════════════════════════════════════════════════════════════
@@ -1539,12 +1584,32 @@ exports.claimDailyStreak = functions.https.onCall(async (data, context) => {
 
       let newStreak;
       let reward;
-      if (lastClaimAt > 0 && elapsedMs <= STREAK_RESET_MS) {
+      // Streak freeze (bought in the shop): each one covers one extra missed day.
+      const freezes = Number(user.streakFreezes) || 0;
+      const missedDays = lastClaimAt > 0 && elapsedMs > STREAK_RESET_MS
+        ? Math.ceil((elapsedMs - STREAK_RESET_MS) / (24 * 60 * 60 * 1000)) : 0;
+      const useFreeze = missedDays > 0 && currentStreak > 0 && missedDays <= freezes;
+      if (useFreeze) {
+        user.streakFreezes = freezes - missedDays;
+        result.freezesUsed = missedDays;
+      }
+      if (lastClaimAt > 0 && (elapsedMs <= STREAK_RESET_MS || useFreeze)) {
         newStreak = currentStreak + 1;
         reward = nextStreakReward(lastReward);
       } else {
         newStreak = 1;
         reward = STREAK_START_LYX;
+      }
+
+      // The streak pays only while today's 24h mining session is running, so the streak is a
+      // reward for mining, not a stand-alone button. Aborting also undoes any freeze use above.
+      const sessionOn = user.isSessionActive === true && (user.sessionEndAt || 0) > serverNow
+        && (user.sessionStartAt || 0) > (user.lastSettledSessionStartTime || 0);
+      if (!sessionOn) {
+        result.status = "NEED_SESSION";
+        result.currentStreak = currentStreak;
+        result.nextReward = reward;
+        return undefined;
       }
 
       user.totalcoins = (user.totalcoins || 0) + reward;
@@ -1563,6 +1628,11 @@ exports.claimDailyStreak = functions.https.onCall(async (data, context) => {
       result.expiresAt = serverNow + STREAK_RESET_MS;
       return user;
     });
+
+    if (result.status === "CLAIMED" && [3, 7, 14, 30, 50, 100, 200, 365].includes(result.newStreak)) {
+      const after = txResult.snapshot && txResult.snapshot.val();
+      await require("./economy").helpers.pushFeed("streak", after || {}, result.newStreak);
+    }
 
     if (!txResult.committed && result.status === null) {
       // Transaction aborted for a reason other than our own COOLDOWN return (e.g. a
@@ -1678,3 +1748,13 @@ exports.cacheSeasonLeaderboard = functions
     return null;
   });
 
+
+
+// ═══════════════════════════════════════════════════════════════
+// SERVER-AUTHORITATIVE ECONOMY (economy.js): every LYX balance change.
+// ═══════════════════════════════════════════════════════════════
+const economy = require("./economy");
+for (const [name, fn] of Object.entries(economy)) {
+  if (name !== "helpers") exports[name] = fn;
+}
+Object.assign(exports, require("./winback"));

@@ -6,13 +6,13 @@
     android:background="@color/backgroundColor"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
-    android:paddingTop="10dp"
+    android:paddingTop="8dp"
     android:paddingBottom="24dp">
 
     <!-- Flat drag handle, 0dp corners per Swiss-minimalist style (no pill/rounded shapes) -->
     <View
         android:layout_width="36dp"
-        android:layout_height="3dp"
+        android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:background="@color/borderColor" />
 
@@ -20,7 +20,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
@@ -28,10 +28,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Daily Spin"
+            android:text="Daily spin"
             android:textColor="@color/textPrimary"
-            android:textSize="18sp"
-            android:textStyle="bold"
+            android:textSize="20sp"
             android:fontFamily="sans-serif-medium" />
 
         <ImageView
@@ -51,8 +50,9 @@
         android:layout_marginTop="4dp"
         android:text="5 spins every day — 1 free, 4 by watching a short ad."
         android:textColor="@color/textSecondary"
-        android:textSize="13sp"
-        android:lineSpacingExtra="1dp" />
+        android:textSize="14sp"
+        android:lineSpacingExtra="1dp"
+        android:fontFeatureSettings="tnum" />
 
     <!-- Wheel with pointer -->
     <FrameLayout
@@ -87,10 +87,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
-            android:text="Spins Remaining: 0/5"
-            android:textColor="@color/textPrimary"
+            android:text="Spins remaining: 0/5"
+            android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:fontFeatureSettings="tnum"
             android:background="@drawable/chip_swiss_inactive"
             android:gravity="center"
@@ -102,10 +102,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
-            android:text="Next Spin: Ready"
-            android:textColor="@color/textPrimary"
+            android:text="Next spin: ready"
+            android:textColor="@color/textSecondary"
             android:textSize="12sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium"
             android:fontFeatureSettings="tnum"
             android:background="@drawable/chip_swiss_inactive"
             android:gravity="center"
@@ -116,37 +116,28 @@
         android:id="@+id/spinSheetResult"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="16dp"
         android:text=""
         android:textColor="@color/colorPrimary"
         android:textSize="16sp"
-        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:fontFeatureSettings="tnum" />
 
     <com.google.android.material.button.MaterialButton
+        android:letterSpacing="0"
         android:id="@+id/btnSpinSheetAction"
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_marginTop="14dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
-        android:text="Spin Free (1/5)"
+        android:text="Spin free (1/5)"
         android:textColor="@color/white"
-        android:textSize="15sp"
-        android:textStyle="bold"
+        android:textSize="16sp"
+        android:fontFamily="sans-serif-medium"
         android:textAllCaps="false"
         app:cornerRadius="0dp"
         app:strokeWidth="0dp"
         app:backgroundTint="@color/colorPrimary" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="LYX rewards are non-transferable in-app loyalty points with no cash value."
-        android:textColor="@color/textTertiary"
-        android:textSize="11sp"
-        android:gravity="center"
-        android:lineSpacingExtra="1dp" />
 </LinearLayout>

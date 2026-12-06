@@ -3,18 +3,18 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
-    android:tint="#94A3B8">
+    android:tint="@color/textSecondary">
     <path
         android:pathData="M12,6 L16,10 L12,14 L8,10 Z"
         android:strokeWidth="1.5"
-        android:strokeColor="#94A3B8"
+        android:strokeColor="@color/textSecondary"
         android:fillColor="@android:color/transparent"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
     <path
         android:pathData="M12,6 L12,14"
         android:strokeWidth="1.5"
-        android:strokeColor="#94A3B8"
+        android:strokeColor="@color/textSecondary"
         android:fillColor="@android:color/transparent"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"/>
