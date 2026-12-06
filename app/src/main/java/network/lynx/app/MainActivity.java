@@ -722,13 +722,18 @@ public class MainActivity extends AppCompatActivity {
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
             DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
 
-            userRef.child("notifications").orderByChild("read").equalTo(false)
+            userRef.child("notifications").orderByChild("read").equalTo(false).limitToLast(30)
                     .addListenerForSingleValueEvent(new ValueEventListener() {
                         @Override
                         public void onDataChange(@NonNull DataSnapshot snapshot) {
                             if (snapshot.exists()) {
                                 int unreadCount = (int) snapshot.getChildrenCount();
-                                userRef.child("unreadNotifications").setValue(unreadCount);
+                                android.content.SharedPreferences notifCountPrefs =
+                                        getSharedPreferences("lynx_notif_meta", MODE_PRIVATE);
+                                if (notifCountPrefs.getInt("last_unread_" + userId, -1) != unreadCount) {
+                                    notifCountPrefs.edit().putInt("last_unread_" + userId, unreadCount).apply();
+                                    userRef.child("unreadNotifications").setValue(unreadCount);
+                                }
 
                                 for (DataSnapshot notificationSnapshot : snapshot.getChildren()) {
                                     String type = notificationSnapshot.child("type").getValue(String.class);

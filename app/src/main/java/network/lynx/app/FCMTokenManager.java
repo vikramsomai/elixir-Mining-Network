@@ -93,11 +93,26 @@ public class FCMTokenManager {
      * Called from both initializeToken() and LynxFirebaseMessagingService.onNewToken().
      */
     public void onTokenReceived(@NonNull String token) {
-        Log.d(TAG, "FCM Token received: " + token.substring(0, 10) + "...");
+        String userId = getCurrentUserId();
+        long now = System.currentTimeMillis();
+        String lastUid = prefs.getString("fcm_last_uid", null);
+        long lastSyncedAt = prefs.getLong("fcm_last_synced_at", 0L);
+        boolean sameToken = token.equals(cachedToken);
+        boolean sameUser = userId != null && userId.equals(lastUid);
+        boolean withinTtl = lastSyncedAt > 0L && (now - lastSyncedAt) < 7L * 24 * 60 * 60 * 1000L;
+        if (sameToken && sameUser && withinTtl) {
+            return;
+        }
+
+        Log.d(TAG, "FCM Token synced: " + token.substring(0, Math.min(10, token.length())) + "...");
 
         // Cache locally
         cachedToken = token;
-        prefs.edit().putString("fcm_token", token).apply();
+        SharedPreferences.Editor ed = prefs.edit()
+                .putString("fcm_token", token)
+                .putLong("fcm_last_synced_at", now);
+        if (userId != null) ed.putString("fcm_last_uid", userId);
+        ed.apply();
 
         // Store in Firebase
         storeTokenInFirestore(token);

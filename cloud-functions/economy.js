@@ -1510,6 +1510,7 @@ exports.payReferralContest = functions
 const profileFieldTrigger = (field) => functions.database
   .ref(`/users/{uid}/${field}`)
   .onWrite(async (change, context) => {
+    if (change.before.val() === change.after.val()) return null;
     await syncPublicProfile(context.params.uid);
     return null;
   });

@@ -206,7 +206,7 @@ public class WalletActivity extends AppCompatActivity {
                 }
             }
         };
-        userRef.addValueEventListener(userValueListener);
+        userRef.addListenerForSingleValueEvent(userValueListener);
     }
 
     private void detachUserWalletListener() {

@@ -300,6 +300,12 @@
         "lastSessionBase": {
           ".write": false
         },
+        "notifications": {
+          ".indexOn": [
+            "timestamp",
+            "read"
+          ]
+        },
         "lastSessionBonus": {
           ".write": false
         }
@@ -311,7 +317,8 @@
         "seasonCoins",
         "totalcoins",
         "seasonLyx",
-        "lastActive"
+        "lastActive",
+        "verifiedReferrals"
       ],
       "$uid": {
         "lastActive": {
