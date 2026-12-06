@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+scripts/firebase-service.json
+hs_err_pid*.log
+replay_pid*.log
