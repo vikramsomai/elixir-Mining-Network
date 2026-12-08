@@ -143,7 +143,8 @@ public class NativeAdManager {
 
         loadingStates.put(cacheKey, true);
 
-        AdLoader adLoader = new AdLoader.Builder(context.getApplicationContext(), adUnitId)
+        AdLoader adLoader = new AdLoader.Builder(context.getApplicationContext(),
+                AdManager.getEffectiveAdUnitId(adUnitId)) // test ad in debug builds (AdMob policy)
                 .forNativeAd(nativeAd -> {
                     // Cache the ad
                     NativeAd oldAd = nativeAdCache.put(cacheKey, nativeAd);

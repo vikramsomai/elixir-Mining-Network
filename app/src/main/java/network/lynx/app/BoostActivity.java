@@ -578,7 +578,7 @@ public class BoostActivity extends AppCompatActivity implements BoostManager.Boo
             updateBoostDisplay();
             if (hasPermanentBoost) {
                 ToastUtils.showInfo(this, "Permanent boost is active · +" +
-                        String.format("%.0f", (multiplier - 1) * 100) + "%");
+                        String.format(java.util.Locale.US, "%.0f", (multiplier - 1) * 100) + "%");
             }
         });
     }

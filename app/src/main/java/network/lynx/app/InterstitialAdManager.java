@@ -114,7 +114,7 @@ public class InterstitialAdManager {
 
         AdRequest adRequest = new AdRequest.Builder().build();
 
-        InterstitialAd.load(context.getApplicationContext(), adUnitId, adRequest,
+        InterstitialAd.load(context.getApplicationContext(), AdManager.getEffectiveAdUnitId(adUnitId), adRequest,
                 new InterstitialAdLoadCallback() {
                     @Override
                     public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {

@@ -77,8 +77,9 @@ public class MonthlySquadStandingsManager {
                         if (verifiedInvites == null) verifiedInvites = 0;
                         Double lyxContribution = child.child("lyxContribution").getValue(Double.class);
                         if (lyxContribution == null) lyxContribution = 0.0;
+                        if (AnnouncementStore.isExcludedFromRewardWinners(entryUid, username, child)) continue;
                         // Rows from the old job carried no data (0 invites, 0 LYX): skip them.
-                        if (verifiedInvites == 0 && lyxContribution == 0.0) continue;
+                        if (verifiedInvites == 0 || lyxContribution <= 0.0) continue;
                         Integer rank = child.child("rank").getValue(Integer.class);
                         if (rank == null) rank = entries.size() + 1;
 

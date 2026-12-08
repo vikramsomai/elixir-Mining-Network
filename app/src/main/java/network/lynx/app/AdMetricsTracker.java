@@ -226,81 +226,11 @@ public class AdMetricsTracker {
      * Call this on app background, session end, or periodically.
      */
     public void flushToFirebase() {
-        if (!hasPendingData) return;
-
-        String userId = getCurrentUserId();
-        if (userId == null) return;
-
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
-        int currentHour = Integer.parseInt(new SimpleDateFormat("HH", Locale.US).format(new Date()));
-
-        DatabaseReference ref = FirebaseDatabase.getInstance()
-                .getReference("ad_metrics").child(userId).child(today);
-
-        Map<String, Object> updates = new HashMap<>();
-
-        // Session-level metrics
-        updates.put("totalImpressions", sessionImpressions.get());
-        updates.put("totalCompletions", sessionCompletions.get());
-        updates.put("totalLoadFailures", sessionLoadFailures.get());
-        updates.put("sessionTimeMs", getSessionDurationMs());
-
-        float completionRate = sessionImpressions.get() > 0
-                ? (float) sessionCompletions.get() / sessionImpressions.get() : 0f;
-        updates.put("completionRate", Math.round(completionRate * 1000) / 1000f);
-
-        // Geo info
-        try {
-            GeoRewardOptimizer geo = GeoRewardOptimizer.getInstance(context);
-            updates.put("geoTier", geo.getCountryTier().name());
-            updates.put("country", geo.getDetectedCountry());
-        } catch (Exception e) {
-            Log.w(TAG, "Geo info not available", e);
-        }
-
-        // Per-placement metrics
-        for (RewardedPlacement placement : RewardedPlacement.values()) {
-            String id = placement.placementId;
-            AtomicInteger imps = placementImpressions.get(id);
-            AtomicInteger comps = placementCompletions.get(id);
-            AtomicInteger fails = placementLoadFailures.get(id);
-            AtomicLong loadTime = placementTotalLoadTimeMs.get(id);
-            AtomicInteger loadSucc = placementLoadSuccesses.get(id);
-
-            if (imps != null && imps.get() > 0) {
-                Map<String, Object> placementData = new HashMap<>();
-                placementData.put("impressions", imps.get());
-                placementData.put("completions", comps != null ? comps.get() : 0);
-                placementData.put("loadFailures", fails != null ? fails.get() : 0);
-
-                if (loadSucc != null && loadSucc.get() > 0 && loadTime != null) {
-                    placementData.put("avgLoadTimeMs", loadTime.get() / loadSucc.get());
-                }
-
-                updates.put("placements/" + id, placementData);
-            }
-        }
-
-        // Hourly breakdown (for peak-hour analysis)
-        updates.put("hourlyBreakdown/" + currentHour + "/impressions",
-                sessionImpressions.get());
-        updates.put("hourlyBreakdown/" + currentHour + "/completions",
-                sessionCompletions.get());
-
-        // Last updated timestamp
-        updates.put("lastUpdated", com.google.firebase.database.ServerValue.TIMESTAMP);
-
-        // Fire-and-forget write
-        ref.updateChildren(updates)
-                .addOnSuccessListener(aVoid -> {
-                    lastWriteTime = System.currentTimeMillis();
-                    hasPendingData = false;
-                    Log.d(TAG, "Metrics flushed to Firebase");
-                })
-                .addOnFailureListener(e -> {
-                    Log.w(TAG, "Failed to flush metrics to Firebase", e);
-                    // Will retry on next flush
-                });
+        // There is no database rule for /ad_metrics, so the server rejected every write and
+        // hasPendingData was never cleared (a doomed write after every ad). Metrics stay
+        // local; ad performance is reported by AdMob itself.
+        hasPendingData = false;
+        lastWriteTime = System.currentTimeMillis();
     }
 
     /**

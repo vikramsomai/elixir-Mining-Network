@@ -33,19 +33,23 @@ public final class EconomyApi {
 
     public static void call(@NonNull String function, @Nullable Map<String, Object> data,
                             @NonNull Callback cb) {
+        Map<String, Object> payload = data != null ? new HashMap<>(data) : new HashMap<>();
+        AdRewardVerifier.attach(function, payload);
         FirebaseFunctions.getInstance().getHttpsCallable(function)
-                .call(data != null ? data : new HashMap<>())
+                .call(payload)
                 .addOnSuccessListener(res -> {
                     Object raw = res.getData();
                     @SuppressWarnings("unchecked")
                     Map<String, Object> map = raw instanceof Map
                             ? (Map<String, Object>) raw : Collections.emptyMap();
+                    if ("REJECTED".equals(map.get("status"))) AdRewardVerifier.restore(payload);
                     try {
                         UserRepository.getInstance().setLastActiveAt(System.currentTimeMillis());
                     } catch (Exception ignored) {}
                     MAIN.post(() -> cb.onSuccess(map));
                 })
                 .addOnFailureListener(e -> {
+                    AdRewardVerifier.restore(payload);
                     String msg = "Couldn't reach the server - please try again.";
                     if (e instanceof FirebaseFunctionsException && e.getMessage() != null) {
                         FirebaseFunctionsException.Code code = ((FirebaseFunctionsException) e).getCode();

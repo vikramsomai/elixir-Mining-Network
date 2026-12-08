@@ -1217,8 +1217,18 @@ public class NotificationHelper {
         intent.putExtra("notifType", "announcement");
 
         int resolvedId = notifId > 0 ? notifId : NOTIF_ANNOUNCEMENTS;
-        PendingIntent pi = PendingIntent.getActivity(context, resolvedId,
-                intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi;
+        if ("squad_leaderboard".equalsIgnoreCase(target) || "announcements".equalsIgnoreCase(target)) {
+            androidx.core.app.TaskStackBuilder stackBuilder = androidx.core.app.TaskStackBuilder.create(context);
+            stackBuilder.addNextIntent(new Intent(context, MainActivity.class)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+            stackBuilder.addNextIntent(intent);
+            pi = stackBuilder.getPendingIntent(resolvedId,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } else {
+            pi = PendingIntent.getActivity(context, resolvedId,
+                    intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
 
         String safeTitle = (title != null && !title.trim().isEmpty())
                 ? title.trim() : "Lynx Network Announcement";

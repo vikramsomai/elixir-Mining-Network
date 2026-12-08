@@ -150,6 +150,8 @@ public class MainActivity extends AppCompatActivity {
                 if (currentUserId != null) {
                     checkForNotifications();
                     attachRealtimeNotificationListener(currentUserId);
+                    // Drop in-app notifications older than 30 days (usually a no-op query).
+                    HistoryTrimmer.trimOldNotifications(currentUserId);
                 }
 
                 // Inactivity lock check
@@ -561,6 +563,25 @@ public class MainActivity extends AppCompatActivity {
 
             android.content.SharedPreferences prefs =
                     getSharedPreferences("notif_permission_prefs", MODE_PRIVATE);
+
+            // Xiaomi/Oppo/Vivo/Huawei: the "Autostart" switch (off by default) is what stops
+            // pushes from reaching a closed app; battery optimisation alone does not fix it.
+            if (AutoStartHelper.hasAutoStartSwitch() && !prefs.getBoolean("autostart_prompt_shown", false)
+                    && androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+                    && !isFinishing() && !isDestroyed()) {
+                prefs.edit().putBoolean("autostart_prompt_shown", true)
+                        .putBoolean("battery_prompt_shown", true).apply();
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Turn on Autostart for reminders")
+                        .setMessage("Your phone blocks notifications while Lynx is closed. "
+                                + "On the next screen, turn on Autostart for Lynx so you get "
+                                + "\"session finished\" and streak reminders on time.")
+                        .setPositiveButton("Turn on", (d, w) -> AutoStartHelper.open(this))
+                        .setNegativeButton("Not now", null)
+                        .show();
+                return;
+            }
+
             if (prefs.getBoolean("battery_prompt_shown", false)) return;
 
             android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);

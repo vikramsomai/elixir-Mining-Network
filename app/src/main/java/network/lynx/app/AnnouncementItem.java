@@ -25,8 +25,9 @@ public class AnnouncementItem {
         this.ctaUrl = ctaUrl;
     }
 
-    /** Returns null for rows without a title (malformed / half-written entries). */
+    /** Returns null for rows without a title (malformed / half-written entries) or unpublished debug/draft rows. */
     public static AnnouncementItem from(DataSnapshot s) {
+        if (!AnnouncementStore.isLivePublishedSnapshot(s, BuildConfig.DEBUG)) return null;
         String title = str(s, "title");
         if (title == null || title.trim().isEmpty()) return null;
         return new AnnouncementItem(

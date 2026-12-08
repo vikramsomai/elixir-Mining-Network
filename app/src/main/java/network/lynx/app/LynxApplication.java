@@ -341,6 +341,10 @@ public class LynxApplication extends Application {
         // Unified Rewarded Ad Manager
         RewardedAdManager.getInstance().initialize(this);
 
+        // App Open ads: at most one per 4 hours, only when returning to the app after 30s+
+        // away, never on first launch, during rewarded ads, or on login/splash/policy screens.
+        AppOpenAdManager.getInstance(this);
+
         Log.d(TAG, "All Ad Managers initialized with eCPM optimization");
         Log.d(TAG, "Ad placement score: " + adRevenueOptimizer.getAdPlacementScore());
         Log.d(TAG, "Peak CPM time: " + adRevenueOptimizer.isPeakCPMTime());

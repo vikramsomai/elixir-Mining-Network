@@ -7,6 +7,7 @@
         "seasonLyx",
         "referralCode",
         "referredBy",
+        "referralStatus",
         "isSessionActive",
         "turboHour/expiresAt",
         "activityLock/lastActivityTime",
@@ -279,7 +280,8 @@
           ".write": false
         },
         "$other": {
-          ".write": "auth != null && auth.uid == $uid"
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "!newData.isString() || newData.val().length <= 2000"
         },
         "comebackBoostAt": {
           ".write": false
@@ -287,6 +289,22 @@
         "country": {
           ".write": "auth != null && auth.uid == $uid",
           ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2}$/)"
+        },
+        "username": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+        },
+        "displayName": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "profilePicUrl": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isString() && (newData.val() == '' || (newData.val().length <= 1024 && newData.val().beginsWith('https://')))"
+        },
+        "deviceId": {
+          ".write": "auth != null && auth.uid == $uid && (!data.exists() || data.val() == newData.val())",
+          ".validate": "newData.isString() && newData.val().length <= 128"
         },
         "sessionBaseRate": {
           ".write": false
@@ -301,6 +319,7 @@
           ".write": false
         },
         "notifications": {
+          ".write": "auth != null && auth.uid == $uid",
           ".indexOn": [
             "timestamp",
             "read"
@@ -323,7 +342,7 @@
       "$uid": {
         "lastActive": {
           ".write": "auth != null && auth.uid == $uid",
-          ".validate": "newData.isNumber() && newData.val() > 0"
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 120000"
         }
       }
     },
@@ -466,6 +485,15 @@
     "stats": {
       ".read": "auth != null",
       ".write": false
+    },
+    "adRewards": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["at"]
+    },
+    "news": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.admin == true"
     },
     "feed": {
       ".read": "auth != null",

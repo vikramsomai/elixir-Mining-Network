@@ -63,8 +63,11 @@ public class InactivityFomoWorker extends Worker {
 
             Log.d(TAG, "Running inactivity FOMO checks...");
 
-            DataSnapshot snapshot = Tasks.await(
-                    FirebaseDatabase.getInstance().getReference("users").child(fUser.getUid()).get(),
+            // Only the 6 fields used: this runs hourly on every device, and reading
+            // users/{uid} itself downloaded the user's whole record (ledger and history too).
+            UserFields snapshot = Tasks.await(
+                    UserFields.fetch(fUser.getUid(), "isSessionActive", "sessionEndAt",
+                            "sessionEffectiveRate", "streakCount", "lastStreakClaimAt", "lastActiveAt"),
                     10, TimeUnit.SECONDS);
             if (snapshot == null || !snapshot.exists()) {
                 return Result.success();
@@ -75,12 +78,12 @@ public class InactivityFomoWorker extends Worker {
             SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
             long now = AntiCheatValidator.getInstance(appCtx).getServerTime();
-            boolean isSessionActive = UserDataSanitizer.getBooleanSafe(snapshot, "isSessionActive", false);
-            long sessionEndAt = UserDataSanitizer.getLongSafe(snapshot, "sessionEndAt", 0L);
-            double sessionEffectiveRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", 0.0);
-            int streakCount = (int) UserDataSanitizer.getLongSafe(snapshot, "streakCount", 0L);
-            long lastStreakClaimAt = UserDataSanitizer.getLongSafe(snapshot, "lastStreakClaimAt", 0L);
-            long lastActiveAt = UserDataSanitizer.getLongSafe(snapshot, "lastActiveAt", 0L);
+            boolean isSessionActive = snapshot.getBoolean("isSessionActive", false);
+            long sessionEndAt = snapshot.getLong("sessionEndAt", 0L);
+            double sessionEffectiveRate = snapshot.getDouble("sessionEffectiveRate", 0.0);
+            int streakCount = (int) snapshot.getLong("streakCount", 0L);
+            long lastStreakClaimAt = snapshot.getLong("lastStreakClaimAt", 0L);
+            long lastActiveAt = snapshot.getLong("lastActiveAt", 0L);
 
             // 1. Session Expiry / Ready Alert — capped to once per 24h
             long lastSessionNudgeAt = prefs.getLong(KEY_LAST_SESSION_NUDGE_AT, 0L);

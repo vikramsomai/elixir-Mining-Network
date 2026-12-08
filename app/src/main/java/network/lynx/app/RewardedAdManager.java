@@ -331,6 +331,7 @@ public class RewardedAdManager {
             }
         });
 
+        AdRewardVerifier.prepare(ad); // server-side verification (adVerify.js)
         ad.show(activity, rewardItem -> {
             // ── DUPLICATE REWARD PREVENTION ──
             Long lastReward = lastRewardTimestamps.get(placement.placementId);
@@ -499,7 +500,7 @@ public class RewardedAdManager {
         Context loadContext = (targetActivity != null && !targetActivity.isFinishing() && !targetActivity.isDestroyed())
                 ? targetActivity : appContext;
 
-        RewardedAd.load(loadContext, adUnitId, adRequest, new RewardedAdLoadCallback() {
+        RewardedAd.load(loadContext, AdManager.getEffectiveAdUnitId(adUnitId), adRequest, new RewardedAdLoadCallback() {
             @Override
             public void onAdLoaded(@NonNull RewardedAd rewardedAd) {
                 long loadTime = System.currentTimeMillis() - loadStartTime;

@@ -172,7 +172,9 @@ public class AnnouncementsActivity extends AppCompatActivity {
                 maybeFinishLoad();
             }
         };
-        feedQuery.addListenerForSingleValueEvent(feedListener);
+        feedQuery.get()
+                .addOnSuccessListener(feedListener::onDataChange)
+                .addOnFailureListener(e -> feedListener.onCancelled(DatabaseError.fromException(e)));
 
         // 2. Weekly squad reward cycle metadata (/leaderboard/weekly)
         weeklyQuery = FirebaseDatabase.getInstance().getReference("leaderboard").child("weekly")
@@ -194,7 +196,9 @@ public class AnnouncementsActivity extends AppCompatActivity {
                 maybeFinishLoad();
             }
         };
-        weeklyQuery.addListenerForSingleValueEvent(weeklyListener);
+        weeklyQuery.get()
+                .addOnSuccessListener(weeklyListener::onDataChange)
+                .addOnFailureListener(e -> weeklyListener.onCancelled(DatabaseError.fromException(e)));
 
         // 3. Monthly squad reward cycle metadata (/leaderboard/monthly)
         monthlyQuery = FirebaseDatabase.getInstance().getReference("leaderboard").child("monthly")
@@ -216,29 +220,42 @@ public class AnnouncementsActivity extends AppCompatActivity {
                 maybeFinishLoad();
             }
         };
-        monthlyQuery.addListenerForSingleValueEvent(monthlyListener);
+        monthlyQuery.get()
+                .addOnSuccessListener(monthlyListener::onDataChange)
+                .addOnFailureListener(e -> monthlyListener.onCancelled(DatabaseError.fromException(e)));
     }
 
     private void addRewardPeriods(DataSnapshot snap, boolean weekly) {
         long newestSquadTs = 0L;
         for (DataSnapshot p : snap.getChildren()) {
+            if (!AnnouncementStore.isLivePublishedSnapshot(p, BuildConfig.DEBUG)) continue;
             String label = str(p, "periodLabel");
             if (label == null || label.trim().isEmpty()) label = p.getKey();
             long publishedAt = AnnouncementStore.toLong(p.child("publishedAt").getValue());
             if (publishedAt > newestSquadTs) newestSquadTs = publishedAt;
 
             DataSnapshot entries = p.child("entries");
-            long count = entries.getChildrenCount();
-            String leader = findLeaderName(entries);
+            List<String> topNames = extractTopEligibleNames(entries);
+            long eligibleCount = countEligibleEntries(entries);
+            String leader = topNames.size() >= 1 ? topNames.get(0) : null;
+            String runnerUp = topNames.size() >= 2 ? topNames.get(1) : null;
             String announcementUrl = str(p, "announcementUrl");
             String safeUrl = (announcementUrl != null && announcementUrl.trim().toLowerCase(Locale.US).startsWith("http"))
                     ? announcementUrl.trim() : AnnouncementStore.X_URL;
 
             String tag = weekly ? "Weekly Rewards" : "Monthly Rewards";
             String title = (weekly ? "Weekly Squad Standings · " : "Monthly Squad Standings · ") + label;
-            String body = leader != null
-                    ? "Top verified squad builder: " + leader + " (" + count + " ranked entries). Official off-app event details and winner notices are posted on X (@lynxnetwork_) and Telegram."
-                    : "Current squad standings cycle (" + count + " entries). Official off-app event details and winner notices are posted on X (@lynxnetwork_) and Telegram.";
+            String body;
+            if (leader != null && runnerUp != null) {
+                body = "#1 verified squad leader: " + leader + " • Runner-up: " + runnerUp
+                        + " (" + eligibleCount + " ranked entries). Official off-app event details and winner notices are posted on X (@lynxnetwork_) and Telegram.";
+            } else if (leader != null) {
+                body = "Top verified squad builder: " + leader + " (" + eligibleCount
+                        + " ranked entries). Official off-app event details and winner notices are posted on X (@lynxnetwork_) and Telegram.";
+            } else {
+                body = "Current squad standings cycle (" + eligibleCount
+                        + " entries). Official off-app event details and winner notices are posted on X (@lynxnetwork_) and Telegram.";
+            }
 
             rewardBoardItems.add(new AnnouncementItem(
                     (weekly ? "weekly_" : "monthly_") + p.getKey(),
@@ -257,15 +274,46 @@ public class AnnouncementsActivity extends AppCompatActivity {
         }
     }
 
-    private String findLeaderName(DataSnapshot entries) {
+    private long countEligibleEntries(DataSnapshot entries) {
+        long count = 0;
         for (DataSnapshot e : entries.getChildren()) {
-            long rank = AnnouncementStore.toLong(e.child("rank").getValue());
+            String uid = str(e, "uid");
             String username = str(e, "username");
-            if (username != null && !username.trim().isEmpty() && (rank == 1 || rank == 0)) {
-                return username.trim();
+            if (AnnouncementStore.isExcludedFromRewardWinners(uid != null ? uid : e.getKey(), username, e)) {
+                continue;
+            }
+            if (username != null && !username.trim().isEmpty()) {
+                count++;
             }
         }
-        return null;
+        return count;
+    }
+
+    private List<String> extractTopEligibleNames(DataSnapshot entries) {
+        List<Object[]> candidates = new ArrayList<>();
+        for (DataSnapshot e : entries.getChildren()) {
+            String uid = str(e, "uid");
+            String username = str(e, "username");
+            if (username == null || username.trim().isEmpty()) continue;
+            if (AnnouncementStore.isExcludedFromRewardWinners(uid != null ? uid : e.getKey(), username, e)) {
+                continue;
+            }
+            long rank = AnnouncementStore.toLong(e.child("rank").getValue());
+            long refs = AnnouncementStore.toLong(e.child("activeReferrals").getValue());
+            candidates.add(new Object[]{rank, refs, username.trim()});
+        }
+        Collections.sort(candidates, (a, b) -> {
+            long ra = (long) a[0], rb = (long) b[0];
+            if (ra > 0 && rb > 0) return Long.compare(ra, rb);
+            if (ra > 0) return -1;
+            if (rb > 0) return 1;
+            return Long.compare((long) b[1], (long) a[1]);
+        });
+        List<String> top = new ArrayList<>();
+        for (int i = 0; i < candidates.size() && i < 2; i++) {
+            top.add((String) candidates.get(i)[2]);
+        }
+        return top;
     }
 
     private void maybeFinishLoad() {
@@ -274,19 +322,26 @@ public class AnnouncementsActivity extends AppCompatActivity {
     }
 
     private void renderFiltered() {
+        java.util.Set<String> feedIds = new java.util.HashSet<>();
+        for (AnnouncementItem it : feedItems) {
+            if (it.id != null) feedIds.add(it.id.toLowerCase(Locale.US));
+        }
+
         List<AnnouncementItem> combined = new ArrayList<>();
         if (currentFilter == FILTER_ALL) {
             combined.addAll(feedItems);
-            combined.addAll(rewardBoardItems);
-        } else if (currentFilter == FILTER_ANNOUNCEMENTS) {
-            for (AnnouncementItem it : feedItems) {
-                if (!isRewardItem(it)) combined.add(it);
+            for (AnnouncementItem rb : rewardBoardItems) {
+                if (!isDuplicateOfFeed(rb, feedIds)) combined.add(rb);
             }
+        } else if (currentFilter == FILTER_ANNOUNCEMENTS) {
+            combined.addAll(feedItems);
         } else {
             for (AnnouncementItem it : feedItems) {
                 if (isRewardItem(it)) combined.add(it);
             }
-            combined.addAll(rewardBoardItems);
+            for (AnnouncementItem rb : rewardBoardItems) {
+                if (!isDuplicateOfFeed(rb, feedIds)) combined.add(rb);
+            }
         }
 
         Collections.sort(combined, (a, b) -> {
@@ -296,6 +351,14 @@ public class AnnouncementsActivity extends AppCompatActivity {
 
         adapter.setItems(combined, lastSeenAtOpen);
         showState(combined.isEmpty());
+    }
+
+    private boolean isDuplicateOfFeed(AnnouncementItem rb, java.util.Set<String> feedIds) {
+        if (rb.id == null) return false;
+        String key = rb.id.toLowerCase(Locale.US);
+        if (key.startsWith("weekly_")) key = key.substring("weekly_".length());
+        else if (key.startsWith("monthly_")) key = key.substring("monthly_".length());
+        return feedIds.contains(key);
     }
 
     private boolean isRewardItem(AnnouncementItem it) {
@@ -322,7 +385,9 @@ public class AnnouncementsActivity extends AppCompatActivity {
                     : "No announcements yet");
         }
         empty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-        list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        if (list != null) {
+            list.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void detach() {

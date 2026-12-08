@@ -14,6 +14,15 @@
 
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
+const fcm = require("./fcm"); // high-priority sends (see fcm.js)
+const history = require("./historyTrim");
+const adVerify = require("./adVerify").helpers;
+const AD_NOT_VERIFIED = "Ad reward not verified yet - please try again in a moment.";
+const adRejectStatus = () => ({status: "REJECTED", message: AD_NOT_VERIFIED});
+const adRejectError = () => {
+  throw new functions.https.HttpsError("failed-precondition", AD_NOT_VERIFIED);
+};
+const statusOk = (r) => !!r && r.status === "OK";
 
 const db = admin.database();
 
@@ -217,7 +226,7 @@ function displayName(u) {
  * result object, or returns {abort: true, ...} to leave the node untouched. The result of the
  * attempt that committed (or aborted) is returned.
  */
-async function txUser(uid, mutate) {
+async function txUser(uid, mutate, opts) {
   let out = null;
   const res = await db.ref(`users/${uid}`).transaction((user) => {
     if (user === null) {
@@ -225,6 +234,10 @@ async function txUser(uid, mutate) {
       out = {abort: true, reason: "no_user"};
       return null;
     }
+    // Convert a legacy balance before any other change, so LYX is never credited to an
+    // unconverted account (it would be divided by 100 later, or a new account holding 50+
+    // LYX would be mistaken for a legacy one). migrateLegacy itself opts out.
+    if (!(opts && opts.raw) && user.v2Migrated !== true) migrateInto(user);
     out = mutate(user) || {};
     if (out.abort) return undefined;
     return user;
@@ -235,21 +248,35 @@ async function txUser(uid, mutate) {
   return Object.assign({ok: true}, out, {snapshot: res.snapshot});
 }
 
+/**
+ * Trims one history list after a write (see historyTrim.js). Best effort: runs after the
+ * balance change has committed and never fails the caller.
+ */
+async function trimQuietly(path, opts) {
+  try {
+    await history.trimHistory(db.ref(path), Object.assign({slackMs: history.DAY}, opts));
+  } catch (e) {
+    console.error("trimHistory", path, e);
+  }
+}
+
+/** Ledger: last 15 days, never fewer than the newest 50 (what the app shows). */
+async function trimLedger(uid) {
+  const p = history.POLICY.ledger;
+  await trimQuietly(`users/${uid}/ledger`, {cutoffMs: Date.now() - p.days * history.DAY, keepMin: p.keepMin});
+}
+
 async function ledger(uid, type, amount, note) {
   if (!(amount > 0)) return;
   await db.ref(`users/${uid}/ledger`).push({
     type, amount: round6(amount), ts: admin.database.ServerValue.TIMESTAMP, note: note || null,
   });
+  await trimLedger(uid);
 }
 
-/** Public, read-only mirror used by leaderboards (users/* is readable only by its owner). */
-async function syncPublicProfile(uid, user) {
-  const u = user || (await db.ref(`users/${uid}`).once("value")).val();
-  if (!u) {
-    await db.ref(`publicProfiles/${uid}`).remove();
-    return;
-  }
-  await db.ref(`publicProfiles/${uid}`).set({
+/** The publicProfiles/{uid} record for a user (one shape for every writer). */
+function publicProfileOf(u) {
+  return {
     username: u.username || u.displayName || "Lynx Node",
     displayName: u.displayName || null,
     profilePicUrl: u.profilePicUrl || null,
@@ -263,7 +290,17 @@ async function syncPublicProfile(uid, user) {
     emailVerified: u.emailVerified === true,
     verifiedReferrals: num(u.verifiedReferrals),
     lastActive: Math.max(num(u.lastActiveAt), num(u.lastActive), num(u.sessionStartAt), num(u.lastStreakClaimAt)),
-  });
+  };
+}
+
+/** Public, read-only mirror used by leaderboards (users/* is readable only by its owner). */
+async function syncPublicProfile(uid, user) {
+  const u = user || (await db.ref(`users/${uid}`).once("value")).val();
+  if (!u) {
+    await db.ref(`publicProfiles/${uid}`).remove();
+    return;
+  }
+  await db.ref(`publicProfiles/${uid}`).set(publicProfileOf(u));
   const lg = u.league;
   const week = isoWeekKey(Date.now());
   if (lg && lg.week === week) {
@@ -534,10 +571,13 @@ async function afterSettle(uid, s, user) {
       await db.ref(`users/${referrer}/commissions`).push({
         amount: r.paid, fromUser: uid, timestamp: admin.database.ServerValue.TIMESTAMP, type: "mining_commission",
       });
+      // Squad standings only sum the current month: keep this month and last.
+      await trimQuietly(`users/${referrer}/commissions`, {cutoffMs: history.commissionsCutoff(Date.now())});
       await ledger(referrer, "COMMISSION", r.paid, "Squad mining commission");
     }
     if (r.bonus > 0) await ledger(referrer, "INVITE_BONUS", r.bonus, "Invite bonus (friend joined & mined)");
-    await syncPublicProfile(referrer);
+    // Reuse the transaction's result instead of downloading the referrer's full record again.
+    await syncPublicProfile(referrer, r.snapshot.val());
   }
 }
 
@@ -629,15 +669,28 @@ exports.settleSession = functions.https.onCall(async (data, context) => {
 exports.settleEndedSessions = functions
   .runWith({timeoutSeconds: 300, memory: "512MB"})
   .pubsub.schedule("every 15 minutes")
-  .onRun(() => settleDueSessions(Date.now() - 6 * HOUR));
+  .onRun(async () => {
+    // Covers only the time since the last successful run (plus 5 min overlap), so each
+    // ended session is downloaded about twice instead of ~24 times (the old fixed 6h window
+    // re-read every recently ended user on every run). If a run fails, the cursor stays put
+    // and the next run covers the gap; capped at 2 days (older: "settleBackfill" admin task).
+    const now = Date.now();
+    const cursorRef = db.ref("jobState/settleEndedSessionsAt");
+    const last = num((await cursorRef.once("value")).val());
+    const from = last > 0 ? Math.max(last - 5 * 60 * 1000, now - 2 * DAY) : now - 6 * HOUR;
+    const failed = await settleDueSessions(from, now);
+    // Hold the cursor back if any user failed, so the next run retries them.
+    if (!failed) await cursorRef.set(now);
+    return null;
+  });
 
 /**
- * Settles every ended, unsettled session whose end lies in [from, now]. The schedule passes
- * a 6h window; the "settleBackfill" admin task passes 1 to catch sessions that ended before
+ * Settles every ended, unsettled session whose end lies in [from, upTo]. The schedule passes
+ * the time since its last successful run; the "settleBackfill" admin task passes 1 to catch sessions that ended before
  * the job existed (or during an outage) for users who haven't opened the app since.
  */
-async function settleDueSessions(from) {
-    const now = Date.now();
+async function settleDueSessions(from, upTo) {
+    const now = upTo || Date.now();
     const snap = await db.ref("users").orderByChild("sessionEndAt")
       .startAt(from).endAt(now).once("value");
     const due = [];
@@ -645,7 +698,8 @@ async function settleDueSessions(from) {
       const u = c.val() || {};
       if (num(u.sessionStartAt) > num(u.lastSettledSessionStartTime)) due.push(c.key);
     });
-    if (!due.length) return null;
+    if (!due.length) return 0;
+    let failed = 0;
     const config = await readConfig();
     for (const uid of due) {
       try {
@@ -660,10 +714,11 @@ async function settleDueSessions(from) {
         await syncPublicProfile(uid, user);
       } catch (e) {
         console.error("settleEndedSessions failed for", uid, e);
+        failed++;
       }
     }
-    console.log(`settleDueSessions: ${due.length} due since ${new Date(from).toISOString()}`);
-    return null;
+    console.log(`settleDueSessions: ${due.length} due since ${new Date(from).toISOString()}, ${failed} failed`);
+    return failed;
 }
 
 /**
@@ -706,18 +761,27 @@ async function updateNetworkStatsNow() {
   }
   if (Object.keys(expired).length) await db.ref("activeSessions").update(expired);
 
-  let totalMined = 0;
-  const profiles = (await db.ref("publicProfiles").once("value")).val() || {};
-  for (const p of Object.values(profiles)) totalMined += Math.max(0, num(p && p.totalcoins));
-
-  const totalUsers = await countUserNodes();
-
-  // Weekly figures are heavier (a users query + paging Auth), so refresh them hourly.
   const prev = (await db.ref("stats/network").once("value")).val() || {};
+
+  // totalMined (reads all of /publicProfiles) and totalUsers (shallow read of every /users
+  // key) only refresh hourly; activeMiners above still updates every run.
+  let totalMined = num(prev.totalMined);
+  let totalUsers = num(prev.totalUsers);
+  let totalsAt = num(prev.totalsAt);
+  if (now - totalsAt >= HOUR || !totalUsers) {
+    totalMined = 0;
+    const profiles = (await db.ref("publicProfiles").once("value")).val() || {};
+    for (const p of Object.values(profiles)) totalMined += Math.max(0, num(p && p.totalcoins));
+    totalUsers = await countUserNodes();
+    totalsAt = now;
+  }
+
+  // Weekly figures are the heaviest (full records of every user who mined this week + paging
+  // Auth), so refresh them every 6 hours.
   let activeWeek = num(prev.activeWeek);
   let joinedWeek = num(prev.joinedWeek);
   let weeklyAt = num(prev.weeklyAt);
-  if (now - weeklyAt >= HOUR) {
+  if (now - weeklyAt >= 6 * HOUR) {
     // Mined in the last 7 days = a session that ended (or ends) after now - 6 days.
     const wk = await db.ref("users").orderByChild("sessionEndAt").startAt(now - 6 * DAY).once("value");
     activeWeek = wk.numChildren();
@@ -744,11 +808,12 @@ async function updateNetworkStatsNow() {
   }
 
   await db.ref("stats/network").set({
-    activeMiners, totalMined: Math.round(totalMined), totalUsers,
+    activeMiners, totalMined: Math.round(totalMined), totalUsers, totalsAt,
     activeWeek, joinedWeek, weeklyAt,
     updatedAt: admin.database.ServerValue.TIMESTAMP,
   });
-  await db.ref("config/network/currentUsersCount").set(totalUsers);
+  // Every app keeps a live listener on config/network: write only when recounted (hourly).
+  if (totalsAt === now) await db.ref("config/network/currentUsersCount").set(totalUsers);
 
   // Hourly history for the app's 24h "miners active" chart (last 25 hours kept).
   const hourKey = String(Math.floor(now / HOUR) * HOUR);
@@ -816,7 +881,7 @@ exports.sendRetentionNudges = functions
 
     if (Object.keys(updates).length) await db.ref().update(updates);
     for (let i = 0; i < msgs.length; i += 500) {
-      const res = await admin.messaging().sendEach(msgs.slice(i, i + 500));
+      const res = await fcm.sendEach(msgs.slice(i, i + 500));
       console.log(`Retention nudges sent: ${res.successCount}/${Math.min(500, msgs.length - i)}`);
     }
     return null;
@@ -837,7 +902,7 @@ exports.updateNetworkStats = functions
  * day's boosts (max 10) and grants the 5-boost milestone (+250 LYX, +15% rate for 24h) once
  * per UTC day.
  */
-exports.recordBoostAd = functions.https.onCall(async (data, context) => {
+exports.recordBoostAd = functions.https.onCall(adVerify.adGated({ok: () => true, reject: adRejectError}, async (data, context) => {
   const uid = requireAuth(context);
   const now = Date.now();
   const today = utcDay(now);
@@ -873,11 +938,11 @@ exports.recordBoostAd = functions.https.onCall(async (data, context) => {
     await syncPublicProfile(uid, r.snapshot.val());
   }
   return {watched: r.watched, milestoneGranted: r.granted, boostExpiresAt: r.boostExpiresAt, milestoneBoostUntil: r.boostUntil};
-});
+}));
 
 // ─── Daily flip & spin ───────────────────────────────────────────────────────
 
-exports.claimFlip = functions.https.onCall(async (data, context) => {
+exports.claimFlip = functions.https.onCall(adVerify.adGated({ok: statusOk, reject: adRejectStatus}, async (data, context) => {
   const uid = requireAuth(context);
   const now = Date.now();
   const today = utcDay(now);
@@ -907,9 +972,10 @@ exports.claimFlip = functions.https.onCall(async (data, context) => {
     await syncPublicProfile(uid, r.snapshot.val());
   }
   return {status: "OK", index, amount: jackpot ? 0 : amount, boost: jackpot, remaining: r.remaining};
-});
+}));
 
-exports.claimSpin = functions.https.onCall(async (data, context) => {
+exports.claimSpin = functions.https.onCall(adVerify.adGated({ok: statusOk, reject: adRejectStatus,
+  skip: (data) => !!(data && data.free)}, async (data, context) => {
   const uid = requireAuth(context);
   const free = !!(data && data.free);
   const now = Date.now();
@@ -946,7 +1012,7 @@ exports.claimSpin = functions.https.onCall(async (data, context) => {
     await syncPublicProfile(uid, r.snapshot.val());
   }
   return {status: "OK", index, amount: jackpot ? 0 : amount, boost: jackpot};
-});
+}));
 
 // ─── Streak milestones ───────────────────────────────────────────────────────
 
@@ -978,7 +1044,7 @@ exports.claimStreakMilestones = functions.https.onCall(async (data, context) => 
 
 // ─── Login calendar ──────────────────────────────────────────────────────────
 
-exports.claimLoginCalendar = functions.https.onCall(async (data, context) => {
+exports.claimLoginCalendar = functions.https.onCall(adVerify.adGated({ok: statusOk, reject: adRejectStatus}, async (data, context) => {
   const uid = requireAuth(context);
   const now = Date.now();
   const week = isoWeekKey(now);
@@ -1012,7 +1078,7 @@ exports.claimLoginCalendar = functions.https.onCall(async (data, context) => {
   await ledger(uid, "LOGIN_CALENDAR", r.reward + r.bonus, `Login calendar day ${r.day}`);
   await syncPublicProfile(uid, r.snapshot.val());
   return {status: "OK", day: r.day, reward: r.reward, weeklyBonus: r.bonus, weekKey: week};
-});
+}));
 
 // ─── Achievements ────────────────────────────────────────────────────────────
 
@@ -1090,6 +1156,7 @@ exports.purchaseItem = functions.https.onCall(async (data, context) => {
   await db.ref(`users/${uid}/ledger`).push({
     type: "PURCHASE", amount: -cost, ts: admin.database.ServerValue.TIMESTAMP, note: id,
   });
+  await trimLedger(uid);
   await syncPublicProfile(uid, r.snapshot.val());
   return {ok: true, cost, balance: r.balance, boostExpiresAt: r.boostExpiresAt};
 });
@@ -1218,8 +1285,30 @@ exports.migrateLegacy = functions.https.onCall(async (data, context) => {
   const uid = requireAuth(context);
   const r = await txUser(uid, (user) => {
     if (user.v2Migrated === true) {
-      return {fresh: false, og: user.isOgFounder === true, legacySnap: num(user.legacyCoinsSnapshot), starter: 0};
+      // Converted inside another call (txUser) and not yet reported: report it once, so the
+      // app still shows the OG welcome.
+      const pending = user.v2MigrationNotified === false;
+      if (!pending) return {abort: true, fresh: false, og: user.isOgFounder === true, legacySnap: num(user.legacyCoinsSnapshot), starter: 0};
+      user.v2MigrationNotified = true;
+      const snap = num(user.legacyCoinsSnapshot);
+      return {fresh: true, og: user.isOgFounder === true, legacySnap: snap,
+        starter: snap > 50 ? Math.min(LEGACY_MAX_STARTER, Math.floor(snap / 100)) : 0};
     }
+    const res = migrateInto(user);
+    user.v2MigrationNotified = true;
+    return res;
+  }, {raw: true});
+  if (r.abort && r.reason !== "no_user") {
+    return {migrated: true, isNewMigration: false, isOgFounder: r.og, legacySnapshot: r.legacySnap, starterLyx: 0};
+  }
+  if (!r.ok) return {migrated: false};
+  if (r.fresh) await syncPublicProfile(uid, r.snapshot.val());
+  return {migrated: true, isNewMigration: r.fresh, isOgFounder: r.og, legacySnapshot: r.legacySnap, starterLyx: r.starter};
+});
+
+/** One-time legacy conversion, in place on a user object inside a transaction. */
+function migrateInto(user) {
+    user.v2MigrationNotified = false; // migrateLegacy reports it to the app once
     const old = num(user.totalcoins, num(user.totalCoins));
     if (old > 50) {
       const starter = Math.min(LEGACY_MAX_STARTER, Math.floor(old / 100));
@@ -1239,11 +1328,7 @@ exports.migrateLegacy = functions.https.onCall(async (data, context) => {
     user.ogTier = "NONE";
     user.v2Migrated = true;
     return {fresh: true, og: false, legacySnap: 0, starter: 0};
-  });
-  if (!r.ok) return {migrated: false};
-  if (r.fresh) await syncPublicProfile(uid, r.snapshot.val());
-  return {migrated: true, isNewMigration: r.fresh, isOgFounder: r.og, legacySnapshot: r.legacySnap, starterLyx: r.starter};
-});
+}
 
 /** Season rollover (SeasonRolloverService): archives and resets seasonCoins once per season. */
 exports.rolloverSeason = functions.https.onCall(async (data, context) => {
@@ -1524,28 +1609,20 @@ async function refreshAllPublicProfiles() {
     const snap = await db.ref("users").orderByChild(field).limitToLast(5000).once("value");
     const updates = {};
     snap.forEach((c) => {
-      const u = c.val() || {};
-      updates[c.key] = {
-        username: u.username || u.displayName || "Lynx Node",
-        displayName: u.displayName || null,
-        profilePicUrl: u.profilePicUrl || null,
-        totalcoins: num(u.totalcoins),
-        seasonCoins: num(u.seasonCoins),
-        seasonLyx: num(u.seasonLyx),
-        isOgFounder: u.isOgFounder === true,
-        isOgLegend: u.isOgLegend === true,
-        v2Migrated: u.v2Migrated === true,
-        legacyCoinsSnapshot: num(u.legacyCoinsSnapshot) || num(u.legacyTotalCoins),
-        emailVerified: u.emailVerified === true,
-      };
+      // Same shape as syncPublicProfile. The old copy here left out verifiedReferrals and
+      // lastActive, so each refresh wiped them (the Squad leaderboard sorts by
+      // verifiedReferrals).
+      updates[c.key] = publicProfileOf(c.val() || {});
     });
     if (Object.keys(updates).length) await db.ref("publicProfiles").update(updates);
   }
 }
 
+// Weekly safety net (was daily: 10,000 full user records a day). syncPublicProfile already
+// updates a profile on every balance or name change.
 exports.refreshPublicProfiles = functions
   .runWith({timeoutSeconds: 300, memory: "512MB"})
-  .pubsub.schedule("every 24 hours")
+  .pubsub.schedule("every 168 hours")
   .onRun(async () => {
     await refreshAllPublicProfiles();
     return null;
@@ -1612,4 +1689,23 @@ async function pushFeed(type, u, value) {
   }
 }
 
-module.exports.helpers = {syncPublicProfile, isVerifiedReferral, isoWeekKey, recordContestReferral, pushFeed};
+/**
+ * Adds LYX to totalcoins only (like the old direct balance transactions), converting a
+ * legacy account first so the credit is never divided by 100 later. Returns false if the
+ * user does not exist.
+ */
+async function creditBalance(uid, amount) {
+  const r = await txUser(uid, (user) => {
+    user.totalcoins = round6(num(user.totalcoins) + amount);
+    return {};
+  });
+  return r.ok;
+}
+
+/** For whole-user transactions outside txUser: convert a legacy account in place first. */
+function ensureMigrated(user) {
+  if (user && user.v2Migrated !== true) migrateInto(user);
+}
+
+module.exports.helpers = {syncPublicProfile, isVerifiedReferral, isoWeekKey, recordContestReferral, pushFeed, ledger, trimQuietly,
+  creditBalance, ensureMigrated};

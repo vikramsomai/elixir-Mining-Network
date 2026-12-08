@@ -15,12 +15,39 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 /**
  * Shared state for announcements: the "last seen" timestamp (drives the banner dot and the
  * unread badge), the combined unread count, and a safe external-link opener for CTAs.
  */
 public final class AnnouncementStore {
     private AnnouncementStore() {}
+
+    private static final Set<String> EXCLUDED_REWARD_UIDS = new HashSet<>(Arrays.asList(
+            "wMVhHZsnrpbYBDeZxqploAe7lM52", // vikramsomai
+            "SuxtiDUhYOhKXgNh4a7a2z08xE22", // Vikram Somai
+            "qC73luDvxBOeRMrdBk0W3KamLZD3", // Vikram Somai
+            "Mj3LhzIFd0coszO9Zf8E8NQhGXu1", // Vikram Somai
+            "QRg3InURHJYhOFqcwmchtauidXS2", // Vikram Somai
+            "zqFC6LUQaFNfnn62zH1ky59zQcG2", // Vikram Somai
+            "dhu9DxCTTYOm9drkgS0uKRXCkI93", // VishalSomai
+            "kG1MjTlP59eue0KW74RuIUHiJzw1", // mamta
+            "FkrSST6X01MYf6h7jwPULR1a7ex2", // suzena_gurung
+            "KYFKOnewVXPCLy5AIdbW20tVV4Q2", // Gurung Somai
+            "o30ThzaDDyXNq7Pm1qylU84YFbh1"  // Gurung Somai
+    ));
+
+    private static final Set<String> EXCLUDED_REWARD_HANDLES = new HashSet<>(Arrays.asList(
+            "vikramsomai",
+            "vishalsomai",
+            "mamta",
+            "gurungsomai",
+            "suzenagurung"
+    ));
 
     private static final String PREFS = "announcements_prefs";
     private static final String KEY_LAST_SEEN = "announcements_last_seen";
@@ -60,6 +87,59 @@ public final class AnnouncementStore {
             try { return Long.parseLong(v.toString()); } catch (Exception ignored) {}
         }
         return 0L;
+    }
+
+    /**
+     * Returns true when a user/entry is a family, admin, test, or flagged account that must
+     * never appear in live public reward winner slots.
+     */
+    public static boolean isExcludedFromRewardWinners(@Nullable String uid,
+                                                      @Nullable String username,
+                                                      @Nullable DataSnapshot snap) {
+        if (uid != null && EXCLUDED_REWARD_UIDS.contains(uid.trim())) {
+            return true;
+        }
+        if (username != null) {
+            String normalized = username.trim().toLowerCase(Locale.US).replaceAll("[\\s_]+", "");
+            if (EXCLUDED_REWARD_HANDLES.contains(normalized)) {
+                return true;
+            }
+        }
+        if (snap != null) {
+            if (Boolean.TRUE.equals(snap.child("excludeFromRewards").getValue(Boolean.class))
+                    || Boolean.TRUE.equals(snap.child("isTestAccount").getValue(Boolean.class))
+                    || Boolean.TRUE.equals(snap.child("flaggedExcluded").getValue(Boolean.class))
+                    || Boolean.TRUE.equals(snap.child("multiAccountFlag").getValue(Boolean.class))
+                    || Boolean.TRUE.equals(snap.child("isBanned").getValue(Boolean.class))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Separates live published RTDB items from disabled, draft, or debug-only test payloads.
+     */
+    public static boolean isLivePublishedSnapshot(@Nullable DataSnapshot snap, boolean isDebugBuild) {
+        if (snap == null || !snap.exists()) return false;
+        if (Boolean.FALSE.equals(snap.child("enabled").getValue(Boolean.class))) {
+            return false;
+        }
+        boolean debugOnly = Boolean.TRUE.equals(snap.child("debugOnly").getValue(Boolean.class));
+        if (debugOnly && !isDebugBuild) {
+            return false;
+        }
+        Object statusObj = snap.child("status").getValue();
+        if (statusObj != null) {
+            String status = statusObj.toString().trim().toLowerCase(Locale.US);
+            if (("draft".equals(status) || "test".equals(status)) && !isDebugBuild) {
+                return false;
+            }
+            if ("disabled".equals(status) || "archived".equals(status)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -105,17 +185,19 @@ public final class AnnouncementStore {
 
         FirebaseDatabase.getInstance().getReference("announcements").child("feed")
                 .orderByChild("publishedAt").limitToLast(20)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override public void onDataChange(DataSnapshot snap) {
-                        int n = 0;
-                        for (DataSnapshot c : snap.getChildren()) {
-                            if (toLong(c.child("publishedAt").getValue()) > lastSeen) n++;
+                .get()
+                .addOnSuccessListener(snap -> {
+                    int n = 0;
+                    for (DataSnapshot c : snap.getChildren()) {
+                        if (isLivePublishedSnapshot(c, BuildConfig.DEBUG)
+                                && toLong(c.child("publishedAt").getValue()) > lastSeen) {
+                            n++;
                         }
-                        parts[1] = n;
-                        done.run();
                     }
-                    @Override public void onCancelled(DatabaseError e) { done.run(); }
-                });
+                    parts[1] = n;
+                    done.run();
+                })
+                .addOnFailureListener(e -> done.run());
     }
 
     /** Opens an http(s) link with ACTION_VIEW (X / Telegram apps handle their own links). */

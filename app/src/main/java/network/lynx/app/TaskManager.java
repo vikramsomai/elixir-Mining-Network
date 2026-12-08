@@ -137,12 +137,12 @@ public class TaskManager {
 
                 case FOLLOW_TWITTER:
                     return isTwitterFollowActive() ?
-                            String.format("Active (%d hours left)", getTwitterFollowTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getTwitterFollowTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to follow";
 
                 case DAILY_CHECKIN:
                     if (isDailyCheckinActive()) {
-                        return String.format("Active (%d hours left)", getDailyCheckinTimeRemaining() / (60 * 60 * 1000));
+                        return String.format(java.util.Locale.US, "Active (%d hours left)", getDailyCheckinTimeRemaining() / (60 * 60 * 1000));
                     } else if (hasCheckedInToday(snapshot)) {
                         return "Completed today";
                     } else {
@@ -156,34 +156,34 @@ public class TaskManager {
                 case TEMPORARY_BOOST:
                     if (boostManager != null && boostManager.isTemporaryBoostActive()) {
                         long timeRemaining = boostManager.getTemporaryBoostTimeRemaining();
-                        return String.format("Active (%d min left)", timeRemaining / 60000);
+                        return String.format(java.util.Locale.US, "Active (%d min left)", timeRemaining / 60000);
                     }
                     return "Watch boost ad in Mining";
 
                 // NEW: Additional engagement task statuses
                 case JOIN_TELEGRAM:
                     return isTelegramJoinActive() ?
-                            String.format("Active (%d hours left)", getTelegramJoinTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getTelegramJoinTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to join";
 
                 case SUBSCRIBE_YOUTUBE:
                     return isYouTubeSubscribeActive() ?
-                            String.format("Active (%d hours left)", getYouTubeSubscribeTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getYouTubeSubscribeTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to subscribe";
 
                 case LIKE_FACEBOOK:
                     return isFacebookLikeActive() ?
-                            String.format("Active (%d hours left)", getFacebookLikeTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getFacebookLikeTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to like";
 
                 case FOLLOW_INSTAGRAM:
                     return isInstagramFollowActive() ?
-                            String.format("Active (%d hours left)", getInstagramFollowTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getInstagramFollowTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to follow";
 
                 case JOIN_DISCORD:
                     return isDiscordJoinActive() ?
-                            String.format("Active (%d hours left)", getDiscordJoinTimeRemaining() / (60 * 60 * 1000)) :
+                            String.format(java.util.Locale.US, "Active (%d hours left)", getDiscordJoinTimeRemaining() / (60 * 60 * 1000)) :
                             "Tap to join";
 
                 case PLAY_MINI_GAME:
@@ -215,7 +215,7 @@ public class TaskManager {
                 case INVITE_FRIENDS:
                     long inviteCount = snapshot.child("referrals").exists() ?
                             snapshot.child("referrals").getChildrenCount() : 0;
-                    return String.format("%d/3 friends invited", inviteCount);
+                    return String.format(java.util.Locale.US, "%d/3 friends invited", inviteCount);
                 default:
                     return "";
             }

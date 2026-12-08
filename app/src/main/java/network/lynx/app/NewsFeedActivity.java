@@ -44,6 +44,10 @@ public class NewsFeedActivity extends AppCompatActivity {
 
     private DatabaseReference newsRef;
     private ValueEventListener newsListener;
+    private com.google.firebase.database.Query announcementsQuery;
+    private ValueEventListener announcementsListener;
+    private final List<NewsItem> liveNewsArticles = new ArrayList<>();
+    private final List<NewsItem> liveAnnouncementArticles = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -149,20 +153,18 @@ public class NewsFeedActivity extends AppCompatActivity {
         allArticles = getCuratedArticles();
         filterArticles();
 
-        // Check Firebase for live announcements
+        // Check Firebase for live news (/news) and live announcements (/announcements/feed)
         try {
             newsRef = FirebaseDatabase.getInstance().getReference("news");
             newsListener = new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
                     if (isFinishing() || isDestroyed()) return;
+                    liveNewsArticles.clear();
                     if (snapshot.exists()) {
-                        List<NewsItem> liveArticles = new ArrayList<>();
                         for (DataSnapshot ds : snapshot.getChildren()) {
                             NewsItem item;
                             try {
-                                // A malformed node (non-object child, or e.g. a numeric "date")
-                                // throws DatabaseException on the main thread and crashed the screen.
                                 item = ds.getValue(NewsItem.class);
                             } catch (Exception e) {
                                 continue;
@@ -171,16 +173,11 @@ public class NewsFeedActivity extends AppCompatActivity {
                                 if (item.getImageRes() == 0) {
                                     item.setImageRes(R.drawable.img_news_placeholder);
                                 }
-                                liveArticles.add(item);
+                                liveNewsArticles.add(item);
                             }
                         }
-                        if (!liveArticles.isEmpty()) {
-                            // Merge live articles at the top
-                            liveArticles.addAll(getCuratedArticles());
-                            allArticles = liveArticles;
-                            filterArticles();
-                        }
                     }
+                    rebuildAllArticles();
                 }
 
                 @Override
@@ -189,7 +186,52 @@ public class NewsFeedActivity extends AppCompatActivity {
                 }
             };
             newsRef.limitToLast(30).addListenerForSingleValueEvent(newsListener);
+
+            announcementsQuery = FirebaseDatabase.getInstance().getReference("announcements").child("feed")
+                    .orderByChild("publishedAt").limitToLast(20);
+            announcementsListener = new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    if (isFinishing() || isDestroyed()) return;
+                    liveAnnouncementArticles.clear();
+                    java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US);
+                    for (DataSnapshot ds : snapshot.getChildren()) {
+                        AnnouncementItem it = AnnouncementItem.from(ds);
+                        if (it == null) continue;
+                        String dateStr = it.publishedAt > 0 ? fmt.format(new java.util.Date(it.publishedAt)) : "Latest";
+                        String body = it.body != null ? it.body : "";
+                        String summary = body.length() > 140 ? body.substring(0, 140) + "…" : body;
+                        NewsItem newsItem = new NewsItem(
+                                "ANNOUNCEMENT",
+                                it.title,
+                                summary,
+                                body,
+                                dateStr,
+                                "2 min read",
+                                R.drawable.img_news_placeholder,
+                                "Lynx Network"
+                        );
+                        newsItem.setId(it.id != null ? it.id : ds.getKey());
+                        liveAnnouncementArticles.add(newsItem);
+                    }
+                    java.util.Collections.reverse(liveAnnouncementArticles);
+                    rebuildAllArticles();
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            };
+            announcementsQuery.addListenerForSingleValueEvent(announcementsListener);
         } catch (Exception ignored) {}
+    }
+
+    private void rebuildAllArticles() {
+        List<NewsItem> merged = new ArrayList<>();
+        merged.addAll(liveAnnouncementArticles);
+        merged.addAll(liveNewsArticles);
+        merged.addAll(getCuratedArticles());
+        allArticles = merged;
+        filterArticles();
     }
 
     @Override
@@ -206,6 +248,10 @@ public class NewsFeedActivity extends AppCompatActivity {
         if (newsRef != null && newsListener != null) {
             newsRef.removeEventListener(newsListener);
             newsListener = null;
+        }
+        if (announcementsQuery != null && announcementsListener != null) {
+            announcementsQuery.removeEventListener(announcementsListener);
+            announcementsListener = null;
         }
     }
 

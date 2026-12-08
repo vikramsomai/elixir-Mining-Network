@@ -22,6 +22,7 @@
 
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
+const fcm = require("./fcm"); // high-priority sends (see fcm.js)
 const crypto = require("crypto");
 
 admin.initializeApp();
@@ -64,27 +65,18 @@ exports.checkMiningComplete = functions.pubsub
     const now = Date.now();
 
     try {
-      // Current schema: a session is "done but not yet claimed" when sessionEndAt has
-      // passed AND isSessionActive is still true (the client's own claimSessionRewards()
-      // transaction is what eventually flips isSessionActive=false and zeroes
-      // sessionStartAt - this function is read-only w.r.t. session state and must never
-      // touch either field, or it would rob the user of the claim it's reminding them
-      // to go make).
+      // A session is "done but not yet settled" when sessionEndAt has passed AND
+      // isSessionActive is still true. This function only reads session state and never
+      // changes it.
       //
-      // Querying by sessionEndAt directly (orderByChild("sessionEndAt").endAt(now)) would
-      // look right but is wrong at scale: sessionEndAt is set to serverNow at CLAIM time
-      // too, so every account that has ever claimed a session has a sessionEndAt
-      // permanently in the past from then on - the query would match (and limitToFirst
-      // would get clogged by) the entire historical user base forever, not just users
-      // with a currently-pending unclaimed session. Querying by isSessionActive==true
-      // instead keeps the candidate set bounded to only accounts with a session that
-      // hasn't been claimed/reset yet, which shrinks back down as each gets claimed -
-      // then sessionEndAt is just an in-memory filter on that already-small set.
-      // .indexOn("isSessionActive") keeps this query cheap as the user base grows past
-      // 10k - without the index, RTDB falls back to an unindexed full-table scan.
+      // Cost: query only sessions that ended in the last 30 minutes. sessionEndAt is
+      // server-only (startSession sets it; settlement leaves it alone), so the window is exact.
+      // The old isSessionActive==true query downloaded up to 500 full user records (with
+      // their ledger/history) every 5 minutes, mostly users still mining.
       const snapshot = await db.ref("users")
-        .orderByChild("isSessionActive")
-        .equalTo(true)
+        .orderByChild("sessionEndAt")
+        .startAt(now - 30 * 60 * 1000)
+        .endAt(now)
         .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
         .once("value");
 
@@ -152,7 +144,7 @@ exports.checkMiningComplete = functions.pubsub
         const messages = batch.map((n) => ({ token: n.token, data: n.data }));
 
         try {
-          const response = await messaging.sendEach(messages);
+          const response = await fcm.sendEach(messages);
           console.log(`Mining complete batch sent: ${response.successCount}/${messages.length}`);
 
           // Clean up invalid tokens
@@ -188,70 +180,9 @@ exports.checkMiningComplete = functions.pubsub
 // Runs every 2 minutes, checks boosts expiring in next 5 min
 // ═══════════════════════════════════════════════════════════════
 
-exports.checkBoostExpiring = functions.pubsub
-  .schedule("every 2 minutes")
-  .onRun(async (context) => {
-    const now = Date.now();
-    const warningWindow = now + CONFIG.BOOST_WARNING_MS;
-
-    try {
-      // Check turbo hour expiring
-      const turboSnapshot = await db.ref("users")
-        .orderByChild("turboHour/expiresAt")
-        .startAt(now)
-        .endAt(warningWindow)
-        .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
-        .once("value");
-
-      const notifications = [];
-
-      if (turboSnapshot.exists()) {
-        turboSnapshot.forEach((userSnap) => {
-          const userId = userSnap.key;
-          const turbo = userSnap.child("turboHour").val();
-          const fcmToken = userSnap.child("fcmToken").val();
-
-          if (!fcmToken || !turbo || !turbo.expiresAt) return;
-
-          const minutesLeft = Math.ceil((turbo.expiresAt - now) / 60000);
-          const lastNotif = userSnap.child("lastBoostExpiryNotif").val();
-
-          // Prevent duplicate notifications
-          if (lastNotif && now - lastNotif < 10 * 60 * 1000) return;
-
-          notifications.push({
-            token: fcmToken,
-            userId: userId,
-            data: {
-              type: "boost_expiring",
-              notificationId: `boost_${userId}_${turbo.expiresAt}`,
-              boostName: "Turbo Hour",
-              minutesRemaining: String(minutesLeft),
-              deepLink: "boost_extend",
-            },
-          });
-        });
-      }
-
-      // Send notifications
-      if (notifications.length > 0) {
-        const updates = {};
-        notifications.forEach((n) => {
-          updates[`users/${n.userId}/lastBoostExpiryNotif`] = now;
-        });
-        await db.ref().update(updates);
-
-        const messages = notifications.map((n) => ({ token: n.token, data: n.data }));
-        const response = await messaging.sendEach(messages);
-        console.log(`Boost expiry notifications sent: ${response.successCount}/${messages.length}`);
-      }
-
-      return null;
-    } catch (error) {
-      console.error("checkBoostExpiring error:", error);
-      return null;
-    }
-  });
+// Removed: checkBoostExpiring ran every 2 minutes looking for an expiring turboHour, but the
+// app never activates turbo hour (TurboHourManager.activateTurboHour has no callers), so it
+// only cost ~21,600 invocations a month. Restore from git if turbo hour is launched.
 
 
 // ═══════════════════════════════════════════════════════════════
@@ -266,8 +197,13 @@ exports.sendDailyReminders = functions.pubsub
     const inactiveCutoff = now - CONFIG.DAILY_REMINDER_MS;
 
     try {
+      // Only users who crossed the 24h mark in the last 2 hours (runs hourly, so each
+      // user is seen twice; lastDailyReminder dedupes). The old open-ended endAt(cutoff)
+      // query always returned the same 500 longest-inactive accounts: it downloaded 500
+      // full records every hour and never reached anyone else.
       const snapshot = await db.ref("users")
         .orderByChild("activityLock/lastActivityTime")
+        .startAt(inactiveCutoff - 2 * 60 * 60 * 1000)
         .endAt(inactiveCutoff)
         .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
         .once("value");
@@ -310,7 +246,7 @@ exports.sendDailyReminders = functions.pubsub
 
       if (notifications.length > 0) {
         const messages = notifications.map((n) => ({ token: n.token, data: n.data }));
-        const response = await messaging.sendEach(messages);
+        const response = await fcm.sendEach(messages);
         console.log(`Daily reminders sent: ${response.successCount}/${messages.length}`);
       }
 
@@ -351,7 +287,7 @@ exports.onAppVersionUpdate = functions.database
         },
       };
 
-      const response = await messaging.send(message);
+      const response = await fcm.send(message);
       console.log(`App update notification sent to topic: ${response}`);
       return null;
     } catch (error) {
@@ -389,7 +325,7 @@ exports.triggerTurboHour = functions.pubsub
         },
       };
 
-      const response = await messaging.send(message);
+      const response = await fcm.send(message);
       console.log(`Turbo hour notification sent: ${response}`);
 
       // Log the event
@@ -561,10 +497,8 @@ async function processOfferwallReward(userId, transactionId, provider, offerId, 
   }
 
   // 2. Credit user balance via atomic transaction
-  const balanceRef = db.ref(`users/${userId}/totalcoins`);
-  await balanceRef.transaction((currentBalance) => {
-    return (currentBalance || 0) + amount;
-  });
+  // (converts a legacy account first, so the reward is never divided by 100 later)
+  await require("./economy").helpers.creditBalance(userId, amount);
 
   // 3. Store reward record
   await db.ref(`offerwallRewards/${userId}/${transactionId}`).set({
@@ -595,7 +529,7 @@ async function processOfferwallReward(userId, transactionId, provider, offerId, 
 
   if (fcmToken) {
     try {
-      await messaging.send({
+      await fcm.send({
         token: fcmToken,
         data: {
           type: "offerwall_task",
@@ -627,10 +561,12 @@ exports.enforceInactivityLock = functions.pubsub
     const warningCutoff = now - CONFIG.INACTIVITY_WARNING_MS;
 
     try {
-      // Find users to lock
+      // Find users to lock: only those who crossed 48h in the last 2 hours. The old
+      // startAt(1) query returned the same 500 oldest (already locked) accounts every
+      // hour, so it downloaded 500 full records and locked nobody new.
       const lockSnapshot = await db.ref("users")
         .orderByChild("activityLock/lastActivityTime")
-        .startAt(1) // Only users with activity data
+        .startAt(lockCutoff - 2 * 60 * 60 * 1000)
         .endAt(lockCutoff)
         .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
         .once("value");
@@ -672,14 +608,16 @@ exports.enforceInactivityLock = functions.pubsub
 
         if (lockNotifications.length > 0) {
           const messages = lockNotifications.map((n) => ({ token: n.token, data: n.data }));
-          await messaging.sendEach(messages);
+          await fcm.sendEach(messages);
         }
       }
 
-      // Find users to warn (36-48h inactive)
+      // Find users to warn: those who crossed 36h in the last 2 hours. Each user still
+      // gets one warning (the 12h lastInactivityWarning dedupe already allowed only one in
+      // the 36-48h band), without re-downloading the whole 12h band every hour.
       const warnSnapshot = await db.ref("users")
         .orderByChild("activityLock/lastActivityTime")
-        .startAt(lockCutoff + 1)
+        .startAt(warningCutoff - 2 * 60 * 60 * 1000)
         .endAt(warningCutoff)
         .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
         .once("value");
@@ -717,7 +655,7 @@ exports.enforceInactivityLock = functions.pubsub
           await db.ref().update(updates);
 
           const messages = warnNotifications.map((n) => ({ token: n.token, data: n.data }));
-          await messaging.sendEach(messages);
+          await fcm.sendEach(messages);
           console.log(`Sent ${messages.length} inactivity warnings`);
         }
       }
@@ -735,85 +673,9 @@ exports.enforceInactivityLock = functions.pubsub
 // Runs daily, notifies users about inactive referrals
 // ═══════════════════════════════════════════════════════════════
 
-exports.notifyInactiveReferrals = functions.pubsub
-  .schedule("every 24 hours")
-  .onRun(async (context) => {
-    const now = Date.now();
-    const inactiveCutoff = now - 24 * 60 * 60 * 1000; // 24h
-
-    try {
-      // Process in batches to handle 1M+ users
-      let lastKey = null;
-      let totalNotified = 0;
-
-      while (true) {
-        let query = db.ref("users")
-          .orderByKey()
-          .limitToFirst(200);
-
-        if (lastKey) {
-          query = query.startAfter(lastKey);
-        }
-
-        const snapshot = await query.once("value");
-        if (!snapshot.exists()) break;
-
-        const notifications = [];
-
-        snapshot.forEach((userSnap) => {
-          lastKey = userSnap.key;
-          const userId = userSnap.key;
-          const fcmToken = userSnap.child("fcmToken").val();
-          const referrals = userSnap.child("referrals").val();
-
-          if (!fcmToken || !referrals) return;
-
-          let inactiveCount = 0;
-          let firstInactiveName = "";
-
-          Object.entries(referrals).forEach(([refId, refData]) => {
-            if (refData && refData.lastMiningTime && refData.lastMiningTime < inactiveCutoff) {
-              inactiveCount++;
-              if (!firstInactiveName) {
-                firstInactiveName = refData.username || "A referral";
-              }
-            }
-          });
-
-          if (inactiveCount > 0) {
-            notifications.push({
-              token: fcmToken,
-              data: {
-                type: "referral_inactive",
-                notificationId: `ref_inactive_${userId}_${Math.floor(now / 86400000)}`,
-                referralName: firstInactiveName,
-                inactiveCount: String(inactiveCount),
-                deepLink: "referral",
-              },
-            });
-          }
-        });
-
-        if (notifications.length > 0) {
-          const messages = notifications.map((n) => ({ token: n.token, data: n.data }));
-          try {
-            const response = await messaging.sendEach(messages);
-            totalNotified += response.successCount;
-          } catch (err) {
-            console.error("Referral notification batch error:", err);
-          }
-        }
-
-        if (snapshot.numChildren() < 200) break; // Last batch
-      }
-
-      console.log(`Referral inactive notifications sent: ${totalNotified}`);
-      return null;
-    } catch (error) {
-      console.error("notifyInactiveReferrals error:", error);
-      return null;
-    }
-  });
+// Removed: notifyInactiveReferrals. It downloaded every /users record once a day and read
+// users/{uid}/referrals/*/lastMiningTime, which the current app never writes, so its pushes
+// came from frozen legacy data. Squad pings (onSquadPingRequest) cover idle teammates.
 
 
 // ═══════════════════════════════════════════════════════════════
@@ -868,7 +730,7 @@ exports.welcomeNewUser = functions.database
     if (!fcmToken) return null;
 
     try {
-      await messaging.send({
+      await fcm.send({
         token: fcmToken,
         data: {
           type: "custom",
@@ -901,17 +763,26 @@ exports.sendInactivityFomoNudge = functions.pubsub
     const cutoff24h = now - dayMs;
     const cutoff48h = now - 2 * dayMs;
     const cutoff72h = now - 3 * dayMs;
-    const notifCutoff = now - dayMs; // max 1 inactivity push per 24h
+    const windowMs = 2 * 60 * 60 * 1000;
 
     try {
-      const snapshot = await db.ref("users")
-        .orderByChild("lastActiveAt")
-        .startAt(1)
-        .endAt(cutoff24h)
-        .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
-        .once("value");
+      // Only users who crossed 24h, 48h or 72h of inactivity in the last 2 hours (hourly
+      // run, so each crossing is seen twice; lastInactivityNotifAt dedupes). The old
+      // open-ended endAt(cutoff24h) query returned the same 500 longest-inactive accounts
+      // every hour (500 full records downloaded hourly) and never reached anyone else.
+      const snaps = await Promise.all([cutoff24h, cutoff48h, cutoff72h].map((cutoff) =>
+        db.ref("users")
+          .orderByChild("lastActiveAt")
+          .startAt(cutoff - windowMs)
+          .endAt(cutoff)
+          .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
+          .once("value")));
 
-      if (!snapshot.exists()) {
+      const userSnaps = [];
+      snaps.forEach((snap) => snap.forEach((userSnap) => {
+        userSnaps.push(userSnap);
+      }));
+      if (!userSnaps.length) {
         console.log("No inactive users found for FOMO nudge");
         return null;
       }
@@ -919,7 +790,7 @@ exports.sendInactivityFomoNudge = functions.pubsub
       const notifications = [];
       const updates = {};
 
-      snapshot.forEach((userSnap) => {
+      userSnaps.forEach((userSnap) => {
         const userId = userSnap.key;
         const fcmToken = userSnap.child("fcmToken").val();
         const lastActiveAt = userSnap.child("lastActiveAt").val();
@@ -930,7 +801,9 @@ exports.sendInactivityFomoNudge = functions.pubsub
         if (!fcmToken || !sessionSwitch) return;
         if (!lastActiveAt) return;
 
-        if (lastNotifAt && now - lastNotifAt < notifCutoff) return;
+        // Max 1 inactivity push per 24h. (Was `< now - dayMs`, a timestamp, which blocked
+        // every user forever after their first nudge.)
+        if (lastNotifAt && now - lastNotifAt < dayMs) return;
 
         const inactiveHours = Math.floor((now - lastActiveAt) / (60 * 60 * 1000));
         let tier;
@@ -982,7 +855,7 @@ exports.sendInactivityFomoNudge = functions.pubsub
 
       if (notifications.length > 0) {
         const messages = notifications.map((n) => ({ token: n.token, data: n.data }));
-        const response = await messaging.sendEach(messages);
+        const response = await fcm.sendEach(messages);
         console.log(`Inactivity FOMO nudges sent: ${response.successCount}/${messages.length}`);
 
         const cleanupPromises = [];
@@ -1080,7 +953,7 @@ exports.sendBonusMilestoneAlert = functions.pubsub
 
       if (notifications.length > 0) {
         const messages = notifications.map((n) => ({ token: n.token, data: n.data }));
-        const response = await messaging.sendEach(messages);
+        const response = await fcm.sendEach(messages);
         console.log(`Bonus milestone alerts sent: ${response.successCount}/${messages.length}`);
 
         const cleanupPromises = [];
@@ -1120,22 +993,85 @@ exports.sendBonusMilestoneAlert = functions.pubsub
 
 const REFERRAL_BONUS_LYX = 500;
 
-exports.verifyReferralsServerSide = functions.pubsub
-  .schedule("every 1 hours")
+/**
+ * Reads only the named fields of users/{uid}. Reading users/{uid} itself downloads the whole
+ * record, including its ever-growing ledger/transactions/commissions history.
+ */
+async function readUserFields(uid, fields) {
+  const vals = await Promise.all(fields.map((f) => db.ref(`users/${uid}/${f}`).once("value")));
+  const out = {};
+  fields.forEach((f, i) => {
+    const v = vals[i].val();
+    if (v !== null) out[f] = v;
+  });
+  return out;
+}
+
+/**
+ * One-time, resumable: gives referralStatus "pending" to referred users from before
+ * bindReferral set it, so the pending-only query below still sees them. Already-paid ones
+ * get "verified". Runs a few pages per call until it finishes, then never again.
+ */
+async function backfillReferralStatus() {
+  const stateRef = db.ref("jobState/referralStatusBackfill");
+  const state = (await stateRef.once("value")).val() || {};
+  if (state.done === true) return;
+  const PAGE = 500;
+  let cursor = state.cursor || null; // {v: referredBy value, k: uid}
+  for (let page = 0; page < 6; page++) {
+    let q = db.ref("users").orderByChild("referredBy");
+    q = cursor ? q.startAfter(cursor.v, cursor.k) : q.startAt("");
+    const snap = await q.endAt("\uffff").limitToFirst(PAGE).once("value");
+    const updates = {};
+    let n = 0;
+    snap.forEach((c) => {
+      n++;
+      const u = c.val() || {};
+      cursor = {v: u.referredBy, k: c.key};
+      if (u.referralStatus) return;
+      if (typeof u.referredBy !== "string" || !u.referredBy) return;
+      if (u.referralVerifiedRewardPaid === true) updates[`users/${c.key}/referralStatus`] = "verified";
+      else if (!u.referredBy.startsWith("REJECTED_")) updates[`users/${c.key}/referralStatus`] = "pending";
+    });
+    if (Object.keys(updates).length) await db.ref().update(updates);
+    if (n < PAGE) {
+      await stateRef.set({done: true, at: Date.now()});
+      return;
+    }
+    await stateRef.set({cursor});
+  }
+}
+
+exports.verifyReferralsServerSide = functions
+  .runWith({timeoutSeconds: 300, memory: "512MB"})
+  .pubsub.schedule("every 1 hours")
   .onRun(async (context) => {
     const now = Date.now();
 
     try {
-      // Find all users who have referredBy set but not yet reward-paid
-      const snapshot = await db.ref("users")
-        .orderByChild("referredBy")
-        .startAt("")
-        .endAt("\uffff")
+      await backfillReferralStatus();
+
+      // Only invitees still waiting for verification (referralStatus "pending", set by
+      // bindReferral; needs .indexOn "referralStatus"). Paged with a saved cursor so every
+      // pending invitee is reached. The old query (any referredBy, first 500) re-downloaded
+      // the same 500 full records every hour, already-paid ones included, and never reached
+      // invitees past the first 500.
+      const cursorRef = db.ref("jobState/verifyReferralsCursor");
+      const cursor = (await cursorRef.once("value")).val();
+      let q = db.ref("users").orderByChild("referralStatus");
+      q = cursor ? q.startAfter("pending", cursor) : q.startAt("pending");
+      const snapshot = await q.endAt("pending")
         .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
         .once("value");
+      // Next run continues after the last key, or starts over when this page was the end.
+      let lastKey = null;
+      snapshot.forEach((c) => {
+        lastKey = c.key;
+      });
+      await cursorRef.set(snapshot.numChildren() < CONFIG.MAX_NOTIFICATION_BATCH ? null : lastKey);
 
       if (!snapshot.exists()) {
-        console.log("No users with referredBy found");
+        console.log("No pending referrals");
         return null;
       }
 
@@ -1146,16 +1082,28 @@ exports.verifyReferralsServerSide = functions.pubsub
         userSnaps.push(userSnap);
       });
 
+      const setStatus = (uid, status) => db.ref("users").child(uid).child("referralStatus").set(status);
+
       for (const userSnap of userSnaps) {
         const inviteeUid = userSnap.key || "";
         const inviteeData = userSnap;
         if (!inviteeData) continue;
 
         const referredBy = inviteeData.child("referredBy").val();
-        if (!referredBy || referredBy.startsWith("REJECTED_")) continue;
+        if (typeof referredBy !== "string" || !referredBy) {
+          await setStatus(inviteeUid, null);
+          continue;
+        }
+        if (referredBy.startsWith("REJECTED_")) {
+          await setStatus(inviteeUid, "rejected");
+          continue;
+        }
 
         const alreadyPaid = inviteeData.child("referralVerifiedRewardPaid").val() === true;
-        if (alreadyPaid) continue;
+        if (alreadyPaid) {
+          await setStatus(inviteeUid, "verified");
+          continue;
+        }
 
         const multiFlag = inviteeData.child("multiAccountFlag").val() === true;
         if (multiFlag) continue;
@@ -1169,7 +1117,10 @@ exports.verifyReferralsServerSide = functions.pubsub
         if (activeDays < 3) continue;
 
         // Block self-referral
-        if (referredBy === inviteeUid) continue;
+        if (referredBy === inviteeUid) {
+          await setStatus(inviteeUid, "rejected");
+          continue;
+        }
 
         const deviceId = inviteeData.child("deviceId").val();
 
@@ -1183,6 +1134,7 @@ exports.verifyReferralsServerSide = functions.pubsub
             // Flag the invitee for multi-account
             await db.ref("users").child(inviteeUid).child("multiAccountFlag").set(true);
             await db.ref("users").child(inviteeUid).child("referredBy").set("REJECTED_MULTI_DEVICE");
+            await setStatus(inviteeUid, "rejected");
           }
         }
         if (!deviceOk) continue;
@@ -1194,7 +1146,11 @@ exports.verifyReferralsServerSide = functions.pubsub
           return true;
         });
 
-        if (!claimResult.committed) continue;
+        if (!claimResult.committed) {
+          await setStatus(inviteeUid, "verified"); // already paid elsewhere
+          continue;
+        }
+        await setStatus(inviteeUid, "verified");
 
         // Flip status to verified on /user_referrals/{inviterUid}/{inviteeUid}
         const referralRef = db.ref("user_referrals").child(referredBy).child(inviteeUid);
@@ -1211,20 +1167,15 @@ exports.verifyReferralsServerSide = functions.pubsub
         }
 
         // Credit 500 LYX to invitee
-        await db.ref("users").child(inviteeUid).child("totalcoins").transaction((current) => {
-          return (current || 0) + REFERRAL_BONUS_LYX;
-        });
+        await require("./economy").helpers.creditBalance(inviteeUid, REFERRAL_BONUS_LYX);
 
-        await db.ref("users").child(inviteeUid).child("transactions").push({
-          type: "referral_verified",
-          amount: REFERRAL_BONUS_LYX,
-          timestamp: admin.database.ServerValue.TIMESTAMP,
-          description: "Referral milestone completed (3 active days)"
-        });
+        // Ledger, not the legacy "transactions" list (no longer written; Wallet shows both).
+        await require("./economy").helpers.ledger(inviteeUid, "REFERRAL_VERIFIED", REFERRAL_BONUS_LYX,
+          "Referral milestone completed (3 active days)");
 
         verifiedCount++;
         try {
-          const inv = (await db.ref(`users/${referredBy}`).once("value")).val() || {};
+          const inv = await readUserFields(referredBy, ["username", "displayName", "country"]);
           await require("./economy").helpers.pushFeed("invite", inv, 0);
         } catch (feedErr) {
           console.error("feed invite", feedErr);
@@ -1244,9 +1195,7 @@ exports.verifyReferralsServerSide = functions.pubsub
         await referralRef.child("inviterRewardClaimed").set(true);
 
         if (inviterClaimResult.committed) {
-          await db.ref("users").child(referredBy).child("totalcoins").transaction((current) => {
-            return (current || 0) + REFERRAL_BONUS_LYX;
-          });
+          await require("./economy").helpers.creditBalance(referredBy, REFERRAL_BONUS_LYX);
           await db.ref("users").child(referredBy).child("referralCount").transaction((current) => {
             return (current || 0) + 1;
           });
@@ -1256,21 +1205,16 @@ exports.verifyReferralsServerSide = functions.pubsub
           if (verifiedTx.committed) {
             await db.ref("publicProfiles").child(referredBy).child("verifiedReferrals").set(verifiedTx.snapshot.val() || 1);
           }
-          await db.ref("users").child(referredBy).child("transactions").push({
-            type: "referral_verified",
-            amount: REFERRAL_BONUS_LYX,
-            timestamp: admin.database.ServerValue.TIMESTAMP,
-            description: "Referred friend completed 3 active days!"
-          });
+          await require("./economy").helpers.ledger(referredBy, "REFERRAL_VERIFIED", REFERRAL_BONUS_LYX,
+            "Referred friend completed 3 active days!");
 
           // Notify the inviter that this referral is now verified and the squad
           // boost is locked in, best-effort (missing/invalid token never blocks payout above).
           try {
-            const inviterSnap = await db.ref("users").child(referredBy).once("value");
-            const inviterToken = inviterSnap.child("fcmToken").val();
+            const inviterToken = (await db.ref("users").child(referredBy).child("fcmToken").once("value")).val();
             if (inviterToken) {
               const inviteeUsername = inviteeData.child("username").val() || "Your friend";
-              await messaging.send({
+              await fcm.send({
                 token: inviterToken,
                 data: {
                   type: "referral_verified",
@@ -1314,10 +1258,8 @@ exports.onReferralCreated = functions.database
     const { inviterUid, inviteeUid } = context.params;
 
     try {
-      const inviteeSnap = await db.ref("users").child(inviteeUid).once("value");
-      const inviteeUsername = inviteeSnap.child("username").val()
-        || inviteeSnap.child("displayName").val()
-        || "A new pioneer";
+      const invitee = await readUserFields(inviteeUid, ["username", "displayName"]);
+      const inviteeUsername = invitee.username || invitee.displayName || "A new pioneer";
 
       await db.ref("users").child(inviterUid).child("recentReferralJoins").push({
         inviteeUid,
@@ -1325,11 +1267,14 @@ exports.onReferralCreated = functions.database
         joinedAt: admin.database.ServerValue.TIMESTAMP,
         seen: false,
       });
+      const joinsPolicy = require("./historyTrim").POLICY.recentReferralJoins;
+      await require("./economy").helpers.trimQuietly(`users/${inviterUid}/recentReferralJoins`, {
+        cutoffMs: Date.now() - joinsPolicy.days * 24 * 60 * 60 * 1000, keepMin: joinsPolicy.keepMin,
+      });
 
-      const inviterSnap = await db.ref("users").child(inviterUid).once("value");
-      const inviterToken = inviterSnap.child("fcmToken").val();
+      const inviterToken = (await db.ref("users").child(inviterUid).child("fcmToken").once("value")).val();
       if (inviterToken) {
-        await messaging.send({
+        await fcm.send({
           token: inviterToken,
           data: {
             type: "referral_joined",
@@ -1365,7 +1310,8 @@ function getCurrentSeasonId() {
 
 exports.updateMonthlySquadStandings = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
-  .pubsub.schedule("every 6 hours")
+  // Every 12h (was 6h): each run downloads every referred user's full record.
+  .pubsub.schedule("every 12 hours")
   .onRun(() => runMonthlySquadStandings());
 
 // Admin-only manual run: write /adminTasks/squadStandings (clients have no access there).
@@ -1490,17 +1436,10 @@ exports.onSquadPingRequest = functions.database
     const { inviterUid, targetUid } = context.params;
 
     try {
-      const inviterSnap = await db.ref("users").child(inviterUid).get();
-      const inviterName = inviterSnap.child("username").val()
-        || inviterSnap.child("displayName").val()
-        || "Your Squad Leader";
+      const inviter = await readUserFields(inviterUid, ["username", "displayName"]);
+      const inviterName = inviter.username || inviter.displayName || "Your Squad Leader";
 
-      const targetSnap = await db.ref("users").child(targetUid).get();
-      if (!targetSnap.exists()) {
-        console.log(`Squad ping: target ${targetUid} not found`);
-        return null;
-      }
-      const token = targetSnap.child("fcmToken").val();
+      const token = (await db.ref("users").child(targetUid).child("fcmToken").once("value")).val();
       if (!token) {
         console.log(`Squad ping: no fcmToken for target ${targetUid}`);
         return null;
@@ -1508,7 +1447,7 @@ exports.onSquadPingRequest = functions.database
 
       const message = `Your Squad Leader ${inviterName} pinged you — tap to start your 24h session so your team keeps its +5% boost!`;
 
-      await messaging.send({
+      await fcm.send({
         token: token,
         data: {
           type: "squad_ping",
@@ -1568,6 +1507,7 @@ exports.claimDailyStreak = functions.https.onCall(async (data, context) => {
       if (user === null) {
         return {};
       }
+      require("./economy").helpers.ensureMigrated(user);
 
       const lastClaimAt = user.lastStreakClaimAt || 0;
       const lastReward = user.lastStreakReward || STREAK_START_LYX;
@@ -1662,7 +1602,12 @@ exports.claimDailyStreak = functions.https.onCall(async (data, context) => {
 // fresh claimDailyStreak success) guards it to once per claimed day.
 // ═══════════════════════════════════════════════════════════════
 
-exports.claimDailyStreakAdBonus = functions.https.onCall(async (data, context) => {
+exports.claimDailyStreakAdBonus = functions.https.onCall(require("./adVerify").helpers.adGated({
+  ok: (r) => !!r && r.status === "CLAIMED",
+  reject: () => {
+    throw new functions.https.HttpsError("failed-precondition", "Ad reward not verified yet - please try again in a moment.");
+  },
+}, async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
   }
@@ -1678,6 +1623,7 @@ exports.claimDailyStreakAdBonus = functions.https.onCall(async (data, context) =
 
     await userRef.transaction((user) => {
       if (user === null) return {};
+      require("./economy").helpers.ensureMigrated(user);
       if (user.streakAdBonusClaimed === true || !user.lastStreakReward) {
         result.status = "ALREADY_CLAIMED";
         return undefined;
@@ -1701,54 +1647,10 @@ exports.claimDailyStreakAdBonus = functions.https.onCall(async (data, context) =
     console.error("claimDailyStreakAdBonus error:", uid, error);
     throw new functions.https.HttpsError("internal", "Could not claim ad bonus - please try again.");
   }
-});
+}));
 
-// ═══════════════════════════════════════════════════════════════
-// 20. SEASON LEADERBOARD SNAPSHOT (Scheduled every 5 minutes)
-// Populates /leaderboards/current used by LeaderBoardActivity
-// ═══════════════════════════════════════════════════════════════
-
-exports.cacheSeasonLeaderboard = functions
-  .runWith({ timeoutSeconds: 120, memory: "256MB" })
-  .pubsub.schedule("every 5 minutes")
-  .onRun(async () => {
-    const snapshot = await db.ref("/users").orderByChild("seasonCoins").limitToLast(5000).once("value");
-    const users = snapshot.val() || {};
-
-    const rows = Object.keys(users).map((uid) => ({
-      uid,
-      username: users[uid].username || "Lynx Node",
-      coins: Number(users[uid].seasonCoins) || 0,
-    }));
-
-    rows.sort((a, b) => b.coins - a.coins);
-
-    const top100 = rows.slice(0, 100).map((r, i) => ({
-      rank: i + 1,
-      uid: r.uid,
-      username: r.username,
-      coins: r.coins,
-    }));
-
-    const total = rows.length;
-    const buckets = {};
-    for (let i = 0; i < top100.length; i++) {
-      const pct = total > 1 ? Math.round((1 - i / total) * 100) : 100;
-      buckets[String(top100[i].uid)] = pct;
-    }
-
-    const season = "current";
-    await db.ref(`/leaderboards/${season}`).update({
-      season,
-      updatedAt: admin.database.ServerValue.TIMESTAMP,
-      total,
-      top100,
-      buckets,
-    });
-    return null;
-  });
-
-
+// Removed: cacheSeasonLeaderboard. Every 5 minutes it downloaded 5,000 full /users records
+// to write /leaderboards/current, which nothing reads (the app ranks from /publicProfiles).
 
 // ═══════════════════════════════════════════════════════════════
 // SERVER-AUTHORITATIVE ECONOMY (economy.js): every LYX balance change.
@@ -1758,3 +1660,8 @@ for (const [name, fn] of Object.entries(economy)) {
   if (name !== "helpers") exports[name] = fn;
 }
 Object.assign(exports, require("./winback"));
+{
+  const ad = require("./adVerify");
+  exports.admobSsv = ad.admobSsv;
+  exports.cleanupAdRewards = ad.cleanupAdRewards;
+}

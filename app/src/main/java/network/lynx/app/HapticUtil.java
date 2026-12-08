@@ -40,7 +40,9 @@ public class HapticUtil {
     public static void vibrateSuccess(Context context, View view) {
         if (view != null) {
             try {
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                // CONFIRM exists from API 30; older devices ignore it, so use a key tap there.
+                view.performHapticFeedback(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
+                        ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
             } catch (Exception ignored) {}
         }
         vibrateInternal(context, 35, 180);

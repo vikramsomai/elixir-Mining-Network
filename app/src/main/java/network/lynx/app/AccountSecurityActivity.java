@@ -360,7 +360,7 @@ public class AccountSecurityActivity extends AppCompatActivity {
             userNameView.setText(name);
         }
         if (profileInitial != null && name != null && !name.isEmpty()) {
-            profileInitial.setText(String.valueOf(name.charAt(0)).toUpperCase());
+            profileInitial.setText(String.valueOf(name.charAt(0)).toUpperCase(java.util.Locale.getDefault()));
         }
     }
 

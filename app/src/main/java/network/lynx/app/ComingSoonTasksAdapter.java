@@ -270,7 +270,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
                 refreshTaskLists(holder.itemView.getContext());
             } else {
                 ToastUtils.showInfo(holder.itemView.getContext(),
-                        String.format("Invite %d more friends to unlock lifetime boost (%d/3)",
+                        String.format(java.util.Locale.US, "Invite %d more friends to unlock lifetime boost (%d/3)",
                                 3 - count, count));
                 shareInviteLink(holder.itemView.getContext());
             }
@@ -549,7 +549,7 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
             }, 500);
             return;
         }
-        holder.claimTaskBoostBtn.setText(String.format("Wait %ds...", seconds));
+        holder.claimTaskBoostBtn.setText(String.format(java.util.Locale.US, "Wait %ds...", seconds));
         handler.postDelayed(() -> showCountdownAndComplete(holder, seconds - 1, onComplete), 1000);
     }
 

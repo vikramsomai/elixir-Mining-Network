@@ -531,6 +531,7 @@ public class AdManager {
             }
         });
 
+        AdRewardVerifier.prepare(cached); // server-side verification (adVerify.js)
         cached.show(activity, rewardItem -> {
             sessionAdCompletions++;
             // Ads never credit LYX from the device: each placement's perk is granted by its
@@ -600,6 +601,7 @@ public class AdManager {
             }
         });
 
+        AdRewardVerifier.prepare(cached); // server-side verification (adVerify.js)
         cached.show(activity, rewardItem -> {
             sessionAdCompletions++;
             recordLegacyReward(activity, effectiveAdUnitId, rewardItem);
@@ -641,7 +643,7 @@ public class AdManager {
         AdRequest adRequest = new AdRequest.Builder().build();
         Log.d(TAG_AUDIT, "AD_REQUEST: Format=[INTERSTITIAL], Unit=[" + AD_UNIT_INTERSTITIAL + "]");
 
-        InterstitialAd.load(context.getApplicationContext(), AD_UNIT_INTERSTITIAL, adRequest, new InterstitialAdLoadCallback() {
+        InterstitialAd.load(context.getApplicationContext(), getEffectiveAdUnitId(AD_UNIT_INTERSTITIAL), adRequest, new InterstitialAdLoadCallback() {
             @Override
             public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
                 cachedInterstitialAd = interstitialAd;

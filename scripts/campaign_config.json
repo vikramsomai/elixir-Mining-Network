@@ -1,0 +1,39 @@
+{
+  "campaignId": "campaign_13",
+  "boardType": "weekly",
+  "banner": {
+    "enabled": true,
+    "debugOnly": false,
+    "status": "published",
+    "tag": "Campaign 13",
+    "title": "Campaign 13 Squad Results Are In",
+    "subtitle": "#1 @thai (2 verified active invites)"
+  },
+  "feedItem": {
+    "enabled": true,
+    "debugOnly": false,
+    "status": "published",
+    "tag": "Campaign 13",
+    "title": "Campaign 13 Squad Results Are In",
+    "body": "Campaign 13 verified active squad standings are live:\n• #1 Active Inviter: @thai (2 verified active invites)\n\nHigher squad milestones (3+ active invites and 10+ active invites in Top 5) remain open for upcoming rounds. Official community details are posted on X (@lynxnetwork_) and Telegram.",
+    "pinned": true,
+    "ctaLabel": "Open Official X",
+    "ctaUrl": "https://x.com/lynxnetwork_"
+  },
+  "leaderboardPeriod": {
+    "enabled": true,
+    "debugOnly": false,
+    "status": "published",
+    "periodLabel": "Campaign 13 • Verified Standings",
+    "announcementUrl": "https://x.com/lynxnetwork_",
+    "entries": [
+      {
+        "rank": 1,
+        "uid": "FDlAKhTZ9zcEylnw2ngTKVN0Z0H2",
+        "username": "thai",
+        "activeReferrals": 2,
+        "seasonPoints": 153
+      }
+    ]
+  }
+}

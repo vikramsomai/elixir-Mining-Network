@@ -202,17 +202,27 @@ public class SmartNotificationService extends IntentService {
         }
     }
 
+    /** Server-first read of a few users/{uid} fields, blocking up to 10s; null on failure. */
+    private static UserFields readFieldsBlocking(String uid, String... fields) {
+        try {
+            return Tasks.await(UserFields.fetch(uid, fields), 10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.e(TAG, "RTDB field read failed for users/" + uid, e);
+            return null;
+        }
+    }
+
     private static void checkAndSendMiningReminder(Context ctx) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
 
         // Current session state lives at users/{uid}/isSessionActive (the legacy
         // mining/isMiningActive flag is not written by the current session flow).
-        DataSnapshot snapshot = readBlocking(FirebaseDatabase.getInstance()
-                .getReference("users").child(user.getUid()));
+        // Only the 2 fields used (users/{uid} itself is the whole record and history).
+        UserFields snapshot = readFieldsBlocking(user.getUid(), "isSessionActive", "mining/isMiningActive");
         if (snapshot == null) return;
-        boolean active = UserDataSanitizer.getBooleanSafe(snapshot, "isSessionActive", false)
-                || Boolean.TRUE.equals(snapshot.child("mining").child("isMiningActive").getValue(Boolean.class));
+        boolean active = snapshot.getBoolean("isSessionActive", false)
+                || snapshot.getBoolean("mining/isMiningActive", false);
         if (!active) {
             sendFromGroup(ctx, 0, SmartNotificationScheduler.MINING_REMINDER, "mining_reminder");
         }
@@ -222,10 +232,9 @@ public class SmartNotificationService extends IntentService {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
 
-        DataSnapshot snapshot = readBlocking(FirebaseDatabase.getInstance()
-                .getReference("users").child(user.getUid()));
+        UserFields snapshot = readFieldsBlocking(user.getUid(), "lastLoginDate");
         if (snapshot == null) return;
-        String lastLoginDate = snapshot.child("lastLoginDate").getValue(String.class);
+        String lastLoginDate = snapshot.getString("lastLoginDate");
         String today = String.valueOf(System.currentTimeMillis() / (24 * 60 * 60 * 1000));
 
         if (lastLoginDate == null || !lastLoginDate.equals(today)) {
@@ -337,17 +346,7 @@ public class SmartNotificationService extends IntentService {
         int count = prefs.getInt(notificationType + "_sent", 0);
         prefs.edit().putInt(notificationType + "_sent", count + 1).apply();
 
-        // Track in Firebase for analytics
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null) {
-            DatabaseReference analyticsRef = FirebaseDatabase.getInstance()
-                    .getReference("analytics")
-                    .child("smart_notifications")
-                    .child(user.getUid());
-
-            String timestamp = String.valueOf(System.currentTimeMillis());
-            analyticsRef.child(timestamp).setValue(notificationType);
-        }
+        // (The old /analytics write was always rejected: that path has no database rule.)
     }
 
     public static void recordAppOpen(Context context) {

@@ -494,7 +494,7 @@ public class AdManagerPro implements DefaultLifecycleObserver {
 
         AdRequest adRequest = new AdRequest.Builder().build();
 
-        RewardedAd.load(context, adUnitId, adRequest, new RewardedAdLoadCallback() {
+        RewardedAd.load(context, AdManager.getEffectiveAdUnitId(adUnitId), adRequest, new RewardedAdLoadCallback() {
             @Override
             public void onAdLoaded(@NonNull RewardedAd rewardedAd) {
                 long loadTime = System.currentTimeMillis() - loadStartTime;
@@ -662,6 +662,7 @@ public class AdManagerPro implements DefaultLifecycleObserver {
             }
         });
 
+        AdRewardVerifier.prepare(ad); // server-side verification (adVerify.js)
         ad.show(activity, rewardItem -> {
             sessionCompletions.incrementAndGet();
             if (metrics != null) metrics.completions.incrementAndGet();

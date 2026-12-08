@@ -2313,8 +2313,9 @@ public class HomeFragment extends Fragment {
             public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
                 if (!isAdded() || getView() == null || cardAnnouncementBanner == null) return;
                 boolean enabled = Boolean.TRUE.equals(snap.child("enabled").getValue(Boolean.class));
+                boolean livePublished = AnnouncementStore.isLivePublishedSnapshot(snap, BuildConfig.DEBUG);
                 Object title = snap.child("title").getValue();
-                if (!enabled || title == null) {
+                if (!enabled || !livePublished || title == null) {
                     if (BuildConfig.DEBUG) {
                         showDebugTestBanner();
                     } else {
@@ -2420,13 +2421,17 @@ public class HomeFragment extends Fragment {
                 .getReference("leaderboard").child("weekly")
                 .orderByChild("publishedAt").limitToLast(1);
         squadWeeklyMetaListener = createSquadPublishedListener();
-        squadWeeklyMetaQuery.addListenerForSingleValueEvent(squadWeeklyMetaListener);
+        squadWeeklyMetaQuery.get()
+                .addOnSuccessListener(squadWeeklyMetaListener::onDataChange)
+                .addOnFailureListener(e -> {});
 
         squadMonthlyMetaQuery = com.google.firebase.database.FirebaseDatabase.getInstance()
                 .getReference("leaderboard").child("monthly")
                 .orderByChild("publishedAt").limitToLast(1);
         squadMonthlyMetaListener = createSquadPublishedListener();
-        squadMonthlyMetaQuery.addListenerForSingleValueEvent(squadMonthlyMetaListener);
+        squadMonthlyMetaQuery.get()
+                .addOnSuccessListener(squadMonthlyMetaListener::onDataChange)
+                .addOnFailureListener(e -> {});
     }
 
     private com.google.firebase.database.ValueEventListener createSquadPublishedListener() {
@@ -2435,6 +2440,7 @@ public class HomeFragment extends Fragment {
             public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
                 if (!isAdded() || getView() == null || getContext() == null) return;
                 for (com.google.firebase.database.DataSnapshot p : snap.getChildren()) {
+                    if (!AnnouncementStore.isLivePublishedSnapshot(p, BuildConfig.DEBUG)) continue;
                     long ts = AnnouncementStore.toLong(p.child("publishedAt").getValue());
                     if (ts > latestSquadPublishedAt) {
                         latestSquadPublishedAt = ts;

@@ -59,17 +59,17 @@ public class SessionNotificationScheduler {
                         com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
                 if (fbUser == null) return Result.success();
 
-                com.google.firebase.database.DataSnapshot snapshot = com.google.android.gms.tasks.Tasks.await(
-                        com.google.firebase.database.FirebaseDatabase.getInstance()
-                                .getReference("users").child(fbUser.getUid()).get(),
+                // Only the 2 fields used (users/{uid} itself is the whole record and history).
+                UserFields snapshot = com.google.android.gms.tasks.Tasks.await(
+                        UserFields.fetch(fbUser.getUid(), "isSessionActive", "sessionEffectiveRate"),
                         10, TimeUnit.SECONDS);
-                boolean isSessionActive = UserDataSanitizer.getBooleanSafe(snapshot, "isSessionActive", false);
+                boolean isSessionActive = snapshot.getBoolean("isSessionActive", false);
                 if (!isSessionActive) {
                     Log.d(TAG, "Session already claimed/reset - suppressing stale notification");
                     return Result.success();
                 }
 
-                double sessionEffectiveRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", 0.0);
+                double sessionEffectiveRate = snapshot.getDouble("sessionEffectiveRate", 0.0);
                 double estimatedEarned = Math.max(0.0, Math.min(sessionEffectiveRate * 24.0, 500.0));
                 NotificationHelper helper = NotificationHelper.getInstance(getApplicationContext());
                 helper.showSessionComplete(estimatedEarned);
@@ -157,14 +157,14 @@ public class SessionNotificationScheduler {
             com.google.firebase.auth.FirebaseUser fbUser =
                     com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
             if (fbUser == null) return;
-            com.google.firebase.database.FirebaseDatabase.getInstance()
-                    .getReference("users").child(fbUser.getUid()).get()
+            // Only the 3 fields used (users/{uid} itself is the whole record and history).
+            UserFields.fetch(fbUser.getUid(), "isSessionActive", "sessionEndAt", "sessionStartAt")
                     .addOnSuccessListener(snapshot -> {
                         try {
-                            if (!UserDataSanitizer.getBooleanSafe(snapshot, "isSessionActive", false)) return;
-                            long endAt = UserDataSanitizer.getLongSafe(snapshot, "sessionEndAt", 0L);
+                            if (!snapshot.getBoolean("isSessionActive", false)) return;
+                            long endAt = snapshot.getLong("sessionEndAt", 0L);
                             if (endAt <= 0) {
-                                long startAt = UserDataSanitizer.getLongSafe(snapshot, "sessionStartAt", 0L);
+                                long startAt = snapshot.getLong("sessionStartAt", 0L);
                                 if (startAt > 0) endAt = startAt + SESSION_DURATION_MS;
                             }
                             scheduleSessionEndAt(appCtx, endAt);

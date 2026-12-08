@@ -10,8 +10,8 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
-import androidx.lifecycle.LifecycleObserver;
-import androidx.lifecycle.OnLifecycleEvent;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 
 import com.google.android.gms.ads.AdError;
@@ -30,7 +30,7 @@ import java.util.Date;
  * - Strictly respects Google UMP user consent
  * - Never interrupts active mining, redemption, or onboarding flows
  */
-public class AppOpenAdManager implements LifecycleObserver, Application.ActivityLifecycleCallbacks {
+public class AppOpenAdManager implements DefaultLifecycleObserver, Application.ActivityLifecycleCallbacks {
     private static final String TAG = "AppOpenAdManager";
     private static final String TAG_AUDIT = "AdMobAudit";
     public static final String AD_UNIT_ID = "ca-app-pub-1396109779371789/4580141705";
@@ -74,7 +74,30 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
         return instance;
     }
 
-    @OnLifecycleEvent(androidx.lifecycle.Lifecycle.Event.ON_START)
+    /** Whole app came to the foreground (ProcessLifecycleOwner; not each screen). */
+    @Override
+    public void onStart(@NonNull LifecycleOwner owner) {
+        onMoveToForeground();
+    }
+
+    /** Whole app went to the background: remember when, and get an ad ready for the return. */
+    @Override
+    public void onStop(@NonNull LifecycleOwner owner) {
+        backgroundTimestamp = System.currentTimeMillis();
+        loadAd();
+    }
+
+    /**
+     * Earliest time the next ad may show: the remote-config interval, never below 4 hours.
+     * Loading before then wastes the request: the ad sits unused and expires (AdMob drops
+     * it after 4 hours), which lowers the show rate and with it the eCPM.
+     */
+    private long nextShowAllowedAt() {
+        long intervalMs = Math.max(FOUR_HOURS_MS,
+                RemoteAdConfigManager.getInstance().getAppOpenIntervalSec() * 1000L);
+        return prefs.getLong(KEY_LAST_SHOW_TIME, 0L) + intervalMs;
+    }
+
     public void onMoveToForeground() {
         // App moving to foreground resets the retry circuit breaker
         isRetryStopped = false;
@@ -106,11 +129,9 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
             return;
         }
 
-        // Verify 4-hour cooldown
-        long intervalMs = RemoteAdConfigManager.getInstance().getAppOpenIntervalSec() * 1000L;
-        long lastShow = prefs.getLong(KEY_LAST_SHOW_TIME, 0L);
-        if (System.currentTimeMillis() - lastShow < intervalMs) {
-            Log.d(TAG, "App Open ad suppressed by cooldown (" + intervalMs / 1000 + "s).");
+        // Cooldown between impressions (at least 4 hours)
+        if (System.currentTimeMillis() < nextShowAllowedAt()) {
+            Log.d(TAG, "App Open ad suppressed by cooldown.");
             return;
         }
 
@@ -171,13 +192,18 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
             Log.d(TAG_AUDIT, "AD_REQUEST_BLOCKED: [AppOpen] Max 3 retries reached. Stopped until next app foreground.");
             return;
         }
+        // Don't load an ad that cannot be shown before it expires (protects show rate / eCPM).
+        if (System.currentTimeMillis() < nextShowAllowedAt() - 2 * 60 * 1000L) {
+            Log.d(TAG_AUDIT, "AD_REQUEST_SKIPPED: [AppOpen] Cooldown still running; loading later.");
+            return;
+        }
 
         isLoading = true;
         AdManager.getInstance().setFormatLoading(AdManager.AdFormat.APP_OPEN, true);
         Log.d(TAG_AUDIT, "AD_REQUEST: Format=[APP_OPEN], Unit=[" + AD_UNIT_ID + "]");
 
         AppOpenAd.load(
-                app, AD_UNIT_ID, new AdRequest.Builder().build(),
+                app, AdManager.getEffectiveAdUnitId(AD_UNIT_ID), new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback() {
                     @Override
                     public void onAdLoaded(@NonNull AppOpenAd ad) {
@@ -226,9 +252,8 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
             return;
         }
 
-        // Enforce 4-hour cooldown between impressions
-        long lastShow = prefs.getLong(KEY_LAST_SHOW_TIME, 0L);
-        if (System.currentTimeMillis() - lastShow < FOUR_HOURS_MS) {
+        // Cooldown between impressions (at least 4 hours)
+        if (System.currentTimeMillis() < nextShowAllowedAt()) {
             return;
         }
 
@@ -293,11 +318,9 @@ public class AppOpenAdManager implements LifecycleObserver, Application.Activity
 
     @Override
     public void onActivityStopped(@NonNull Activity activity) {
+        // Background time is tracked by onStop(LifecycleOwner): this manager starts after the
+        // first screens are already open, so counting activities here would be off.
         startedActivities = Math.max(0, startedActivities - 1);
-        if (startedActivities == 0) {
-            backgroundTimestamp = System.currentTimeMillis();
-            Log.d(TAG, "App sent to background at " + backgroundTimestamp);
-        }
     }
 
     @Override

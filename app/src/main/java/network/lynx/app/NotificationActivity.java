@@ -144,6 +144,8 @@ public class NotificationActivity extends AppCompatActivity implements Notificat
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 swipeRefresh.setRefreshing(false);
                 notificationList.clear();
+                // Keep at most the 50 shown here; older ones are never visible anyway.
+                HistoryTrimmer.capNotifications(userId, snapshot);
 
                 if (snapshot.exists() && snapshot.hasChildren()) {
                     for (DataSnapshot child : snapshot.getChildren()) {

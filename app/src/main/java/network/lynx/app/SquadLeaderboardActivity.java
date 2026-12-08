@@ -173,6 +173,7 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
                 List<SquadWinnersAdapter.Row> rows = new ArrayList<>();
                 String firstLabel = null;
                 for (DataSnapshot p : periods) {
+                    if (!AnnouncementStore.isLivePublishedSnapshot(p, BuildConfig.DEBUG)) continue;
                     String label = str(p, "periodLabel");
                     if (label == null) label = p.getKey();
                     List<SquadWinnersAdapter.Row> entries = parseEntries(p.child("entries"), weekly ? 20 : 5);
@@ -185,7 +186,11 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
                     rows.addAll(entries);
                 }
                 if (rows.isEmpty()) {
-                    loadLivePublicFallback(weekly, tab);
+                    if (!weekly) {
+                        loadMonthlyStandingsFallback(tab);
+                    } else {
+                        loadLivePublicFallback(true, tab);
+                    }
                 } else {
                     progress.setVisibility(View.GONE);
                     adapter.setRows(rows);
@@ -200,10 +205,74 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
             public void onCancelled(@NonNull DatabaseError error) {
                 Log.w(TAG, "Squad board load failed: " + error.getMessage());
                 if (isFinishing() || isDestroyed() || currentTab != tab) return;
-                loadLivePublicFallback(weekly, tab);
+                if (!weekly) {
+                    loadMonthlyStandingsFallback(tab);
+                } else {
+                    loadLivePublicFallback(true, tab);
+                }
             }
         };
-        activeQuery.addListenerForSingleValueEvent(activeListener);
+        activeQuery.get()
+                .addOnSuccessListener(activeListener::onDataChange)
+                .addOnFailureListener(e -> activeListener.onCancelled(DatabaseError.fromException(e)));
+    }
+
+    /** Fallback to /monthly_squad_standings/{YYYY-MM} before /publicProfiles. */
+    private void loadMonthlyStandingsFallback(int tab) {
+        detach();
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.US);
+        fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        String seasonId = fmt.format(new java.util.Date());
+        activeQuery = FirebaseDatabase.getInstance().getReference("monthly_squad_standings")
+                .child(seasonId).orderByChild("rank").limitToFirst(20);
+        activeListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snap) {
+                if (isFinishing() || isDestroyed() || currentTab != tab) return;
+                List<Object[]> raw = new ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (DataSnapshot u : snap.getChildren()) {
+                    long refs = AnnouncementStore.toLong(u.child("verifiedInvites").getValue());
+                    if (refs <= 0) continue;
+                    String uname = str(u, "username");
+                    if (AnnouncementStore.isExcludedFromRewardWinners(u.getKey(), uname, u)) continue;
+                    String dedupeKey = u.getKey() != null ? u.getKey() : (uname != null ? uname.trim().toLowerCase(java.util.Locale.US) : "");
+                    if (!dedupeKey.isEmpty() && !seen.add(dedupeKey)) continue;
+                    long rank = AnnouncementStore.toLong(u.child("rank").getValue());
+                    long pts = AnnouncementStore.toLong(u.child("lyxContribution").getValue());
+                    if (pts <= 0) continue;
+                    boolean isMe = myUid != null && myUid.equals(u.getKey());
+                    raw.add(new Object[]{rank, refs, pts, uname, isMe});
+                }
+                if (raw.isEmpty()) {
+                    loadLivePublicFallback(false, tab);
+                    return;
+                }
+                Collections.sort(raw, (a, b) -> {
+                    int cmp = Long.compare((long) b[1], (long) a[1]);
+                    return cmp != 0 ? cmp : Long.compare((long) b[2], (long) a[2]);
+                });
+                List<SquadWinnersAdapter.Row> rows = new ArrayList<>();
+                rows.add(SquadWinnersAdapter.Row.header("Monthly Hall of Fame (" + seasonId + ")"));
+                for (int i = 0; i < raw.size() && i < 20; i++) {
+                    Object[] r = raw.get(i);
+                    rows.add(SquadWinnersAdapter.Row.entry(i + 1, (String) r[3], (long) r[1], (long) r[2], (boolean) r[4]));
+                }
+                progress.setVisibility(View.GONE);
+                adapter.setRows(rows);
+                periodLabel.setText("Monthly Hall of Fame • " + seasonId);
+                periodLabel.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (isFinishing() || isDestroyed() || currentTab != tab) return;
+                loadLivePublicFallback(false, tab);
+            }
+        };
+        activeQuery.get()
+                .addOnSuccessListener(activeListener::onDataChange)
+                .addOnFailureListener(e -> activeListener.onCancelled(DatabaseError.fromException(e)));
     }
 
     /** Fallback to live /publicProfiles referral leaders when /leaderboard/{weekly|monthly} is empty. */
@@ -223,6 +292,7 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
                     if (pts <= 0) pts = AnnouncementStore.toLong(u.child("seasonLyx").getValue());
                     String uname = str(u, "username");
                     if (uname == null || uname.isEmpty()) uname = str(u, "displayName");
+                    if (AnnouncementStore.isExcludedFromRewardWinners(u.getKey(), uname, u)) continue;
                     boolean isMe = myUid != null && myUid.equals(u.getKey());
                     raw.add(new Object[]{refs, pts, uname, isMe});
                 }
@@ -257,17 +327,26 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
                 empty.setVisibility(View.VISIBLE);
             }
         };
-        activeQuery.addListenerForSingleValueEvent(activeListener);
+        activeQuery.get()
+                .addOnSuccessListener(activeListener::onDataChange)
+                .addOnFailureListener(e -> activeListener.onCancelled(DatabaseError.fromException(e)));
     }
 
     private List<SquadWinnersAdapter.Row> parseEntries(DataSnapshot entries, int max) {
         List<Object[]> raw = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
         for (DataSnapshot e : entries.getChildren()) {
             long rank = AnnouncementStore.toLong(e.child("rank").getValue());
             long refs = AnnouncementStore.toLong(e.child("activeReferrals").getValue());
             long pts = AnnouncementStore.toLong(e.child("seasonPoints").getValue());
             String uname = str(e, "username");
             String uid = str(e, "uid");
+            String resolvedUid = uid != null ? uid : e.getKey();
+            if (AnnouncementStore.isExcludedFromRewardWinners(resolvedUid, uname, e)) {
+                continue;
+            }
+            String dedupeKey = resolvedUid != null ? resolvedUid : (uname != null ? uname.trim().toLowerCase(java.util.Locale.US) : "");
+            if (!dedupeKey.isEmpty() && !seen.add(dedupeKey)) continue;
             boolean isMe = myUid != null && (myUid.equals(uid) || myUid.equals(e.getKey()));
             raw.add(new Object[]{rank, refs, pts, uname, isMe});
         }

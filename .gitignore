@@ -16,3 +16,9 @@ local.properties
 scripts/firebase-service.json
 hs_err_pid*.log
 replay_pid*.log
+
+# Removed-entry backups from scripts/trim_user_history.js (contain user data)
+scripts/backups/*.jsonl
+# Database backups and field reports (contain user data; keep them local only)
+scripts/backups/*.zip
+scripts/backups/*.json

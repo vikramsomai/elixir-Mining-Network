@@ -194,24 +194,8 @@ public class AnalyticsManager {
      * Upload insights to Firebase for analysis
      */
     public void syncToFirebase() {
-        try {
-            if (FirebaseAuth.getInstance().getCurrentUser() == null) return;
-
-            String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
-            DatabaseReference ref = FirebaseDatabase.getInstance()
-                    .getReference("analytics")
-                    .child(userId);
-
-            Map<String, Object> data = getInsights();
-            data.put("lastSync", System.currentTimeMillis());
-            data.put("appVersion", AppConfig.APP_VERSION);
-
-            ref.updateChildren(data);
-            Log.d(TAG, "Analytics synced to Firebase");
-
-        } catch (Exception e) {
-            Log.e(TAG, "Error syncing analytics", e);
-        }
+        // No-op: there is no database rule for /analytics, so the server rejected every
+        // write. Insights stay local (getInsights / getEngagementScore).
     }
 
     /**

@@ -234,7 +234,8 @@ public final class DailyStreakManager {
             callback.onError("Not signed in");
             return;
         }
-        FirebaseFunctions.getInstance().getHttpsCallable("claimDailyStreakAdBonus").call()
+        final java.util.Map<String, Object> payload = adBonusPayload();
+        FirebaseFunctions.getInstance().getHttpsCallable("claimDailyStreakAdBonus").call(payload)
                 .addOnSuccessListener(result -> {
                     Object data = result.getData();
                     if (!(data instanceof Map)) {
@@ -259,6 +260,7 @@ public final class DailyStreakManager {
                     }
                 })
                 .addOnFailureListener(e -> {
+                    AdRewardVerifier.restore(payload);
                     Log.w("DailyStreakManager", "claimDailyStreakAdBonus failed", e);
                     callback.onError("Could not add bonus - please try again");
                 });
@@ -266,5 +268,12 @@ public final class DailyStreakManager {
 
     private static double toDouble(@Nullable Object value) {
         return value instanceof Number ? ((Number) value).doubleValue() : 0.0;
+    }
+
+    /** Carries the rewarded ad's verification nonce (AdRewardVerifier / adVerify.js). */
+    private static java.util.Map<String, Object> adBonusPayload() {
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        AdRewardVerifier.attach("claimDailyStreakAdBonus", data);
+        return data;
     }
 }

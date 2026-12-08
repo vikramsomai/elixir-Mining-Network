@@ -94,25 +94,25 @@ public class BackgroundNotificationWorker extends Worker {
             // isSessionActive is still true and sessionEndAt has already passed - the client's
             // own claim transaction is what eventually clears both, so this check (like
             // checkMiningComplete's server-side twin) is read-only and never mutates them.
-            DatabaseReference userRef = FirebaseDatabase.getInstance()
-                    .getReference("users").child(userId);
-
-            // get() (server-first) instead of addListenerForSingleValueEvent: with disk
+            // Server-first get() instead of addListenerForSingleValueEvent: with disk
             // persistence enabled the latter answers from the stale local cache in a cold
             // background process, so session state could be hours out of date.
-            userRef.get().addOnCompleteListener(task -> {
+            // Only the 5 fields used: this runs hourly on every device, and reading
+            // users/{uid} itself downloaded the user's whole record (ledger and history too).
+            UserFields.fetch(userId, "isSessionActive", "sessionStartAt", "sessionEndAt",
+                    "lastMiningNotifSession", "sessionEffectiveRate").addOnCompleteListener(task -> {
                     if (!task.isSuccessful() || task.getResult() == null) {
                         sharedLatch.countDown();
                         return;
                     }
-                    DataSnapshot snapshot = task.getResult();
+                    UserFields snapshot = task.getResult();
                     try {
-                        boolean isSessionActive = UserDataSanitizer.getBooleanSafe(snapshot, "isSessionActive", false);
-                        long sessionStartAt = UserDataSanitizer.getLongSafe(snapshot, "sessionStartAt", 0L);
-                        long sessionEndAt = UserDataSanitizer.getLongSafe(snapshot, "sessionEndAt", 0L);
+                        boolean isSessionActive = snapshot.getBoolean("isSessionActive", false);
+                        long sessionStartAt = snapshot.getLong("sessionStartAt", 0L);
+                        long sessionEndAt = snapshot.getLong("sessionEndAt", 0L);
                         // Same marker checkMiningComplete (Cloud Function) writes/checks - without
                         // this, an unclaimed session would re-notify every hour this worker runs.
-                        long lastNotifSession = UserDataSanitizer.getLongSafe(snapshot, "lastMiningNotifSession", 0L);
+                        long lastNotifSession = snapshot.getLong("lastMiningNotifSession", 0L);
 
                         if (isSessionActive && sessionStartAt > 0 && lastNotifSession != sessionStartAt) {
                             // sessionEndAt is a server timestamp — compare against server time,
@@ -124,7 +124,7 @@ public class BackgroundNotificationWorker extends Worker {
                                 // sessionEffectiveRate is frozen at session start - a full 24h
                                 // session's earned amount is deterministic from it alone, same
                                 // estimate the server-side checkMiningComplete function reports.
-                                double sessionEffectiveRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", 0.0);
+                                double sessionEffectiveRate = snapshot.getDouble("sessionEffectiveRate", 0.0);
                                 double estimatedEarned = Math.max(0.0, Math.min(sessionEffectiveRate * 24.0, 500.0));
 
                                 NotificationHelper.getInstance(getApplicationContext())

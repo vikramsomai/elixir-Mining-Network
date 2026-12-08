@@ -18,6 +18,7 @@
  */
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
+const fcm = require("./fcm"); // high-priority sends (see fcm.js)
 const crypto = require("crypto");
 const mail = require("./reengagementEmail");
 
@@ -190,7 +191,7 @@ async function runCampaign(dryRun) {
   });
   let pushed = 0;
   for (let i = 0; i < msgs.length; i += 500) {
-    const res = await admin.messaging().sendEach(msgs.slice(i, i + 500));
+    const res = await fcm.sendEach(msgs.slice(i, i + 500));
     pushed += res.successCount;
   }
 
