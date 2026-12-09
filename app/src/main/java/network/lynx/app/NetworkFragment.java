@@ -490,24 +490,20 @@ public class NetworkFragment extends Fragment {
         UserRepository.UserProfile me = UserRepository.getInstance().getCurrentUser();
         final double myCoins = me != null ? me.seasonCoins : 0.0;
 
-        FirebaseDatabase.getInstance().getReference("publicProfiles")
-                .orderByChild("seasonCoins")
-                .limitToLast(20)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
+        PublicProfilesSource.top("seasonCoins", 20, new PublicProfilesSource.Callback() {
                     @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    public void onRows(@NonNull List<PublicProfilesSource.Row> profileRows, @NonNull String source) {
                         if (!isAdded() || leaderboardTop3Container == null) return;
                         lastTopPioneersLoadedAt = System.currentTimeMillis();
                         if (leaderboardLoading != null) leaderboardLoading.setVisibility(View.GONE);
 
-                        List<DataSnapshot> rows = new ArrayList<>();
-                        for (DataSnapshot child : snapshot.getChildren()) rows.add(child);
+                        List<PublicProfilesSource.Row> rows = new ArrayList<>(profileRows);
                         Collections.reverse(rows); // highest seasonCoins first
 
                         int myRank = -1;
                         int rank = 1;
-                        for (DataSnapshot u : rows) {
-                            if (myUid != null && myUid.equals(u.getKey())) myRank = rank;
+                        for (PublicProfilesSource.Row u : rows) {
+                            if (myUid != null && myUid.equals(u.uid)) myRank = rank;
                             if (rank <= 3) {
                                 addLeaderboardPreviewRow(rank, u);
                             }
@@ -538,22 +534,22 @@ public class NetworkFragment extends Fragment {
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
+                    public void onError(@NonNull String message) {
                         if (leaderboardLoading != null) leaderboardLoading.setVisibility(View.GONE);
                     }
                 });
     }
 
-    private void addLeaderboardPreviewRow(int rank, DataSnapshot u) {
+    private void addLeaderboardPreviewRow(int rank, PublicProfilesSource.Row u) {
         if (leaderboardTop3Container == null || getContext() == null) return;
-        String username = u.child("username").getValue(String.class);
-        if (username == null || username.isEmpty()) username = u.child("displayName").getValue(String.class);
+        String username = u.str("username");
+        if (username == null || username.isEmpty()) username = u.str("displayName");
         if (username == null || username.isEmpty()) username = "pioneer";
-        Boolean verified = u.child("emailVerified").getValue(Boolean.class);
+        Boolean verified = u.bool("emailVerified");
         double coins = 0.0;
         // Show the same field the query is ordered by (seasonCoins), else rows can look mis-ranked.
-        Object sc = u.child("seasonCoins").getValue();
-        if (sc == null) sc = u.child("seasonLyx").getValue();
+        Object sc = u.get("seasonCoins");
+        if (sc == null) sc = u.get("seasonLyx");
         if (sc instanceof Number) coins = ((Number) sc).doubleValue();
 
         android.widget.LinearLayout row = new android.widget.LinearLayout(getContext());

@@ -22,3 +22,7 @@ scripts/backups/*.jsonl
 # Database backups and field reports (contain user data; keep them local only)
 scripts/backups/*.zip
 scripts/backups/*.json
+
+# Supabase secret key for local migration/verify scripts
+scripts/.supabase-secret
+supabase/.temp/

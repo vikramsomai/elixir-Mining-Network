@@ -7,6 +7,7 @@ import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
@@ -20,6 +21,9 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +57,8 @@ public class AnnouncementsActivity extends AppCompatActivity {
     private final List<AnnouncementItem> feedItems = new ArrayList<>();
     private final List<AnnouncementItem> rewardBoardItems = new ArrayList<>();
     private boolean feedLoaded, weeklyLoaded, monthlyLoaded;
+    /** Bumped on every load so a slow Supabase reply from an earlier refresh is ignored. */
+    private int feedGeneration;
 
     private long lastSeenAtOpen;
     private long lastSquadSeenAtOpen;
@@ -148,33 +154,8 @@ public class AnnouncementsActivity extends AppCompatActivity {
             progress.setVisibility(View.VISIBLE);
         }
 
-        // 1. General & event announcements from /announcements/feed
-        feedQuery = FirebaseDatabase.getInstance().getReference("announcements").child("feed")
-                .orderByChild("publishedAt").limitToLast(50);
-        feedListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snap) {
-                if (isFinishing() || isDestroyed()) return;
-                feedItems.clear();
-                for (DataSnapshot c : snap.getChildren()) {
-                    AnnouncementItem it = AnnouncementItem.from(c);
-                    if (it != null) feedItems.add(it);
-                }
-                feedLoaded = true;
-                maybeFinishLoad();
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.w(TAG, "Announcements load failed: " + error.getMessage());
-                if (isFinishing() || isDestroyed()) return;
-                feedLoaded = true;
-                maybeFinishLoad();
-            }
-        };
-        feedQuery.get()
-                .addOnSuccessListener(feedListener::onDataChange)
-                .addOnFailureListener(e -> feedListener.onCancelled(DatabaseError.fromException(e)));
+        // 1. General & event announcements: Supabase first, Firebase /announcements/feed on any failure.
+        loadFeed(++feedGeneration);
 
         // 2. Weekly squad reward cycle metadata (/leaderboard/weekly)
         weeklyQuery = FirebaseDatabase.getInstance().getReference("leaderboard").child("weekly")
@@ -223,6 +204,63 @@ public class AnnouncementsActivity extends AppCompatActivity {
         monthlyQuery.get()
                 .addOnSuccessListener(monthlyListener::onDataChange)
                 .addOnFailureListener(e -> monthlyListener.onCancelled(DatabaseError.fromException(e)));
+    }
+
+    private void loadFeed(int generation) {
+        SupabaseClient.queryTable(
+                "announcements?select=id,tag,title,body,pinned,cta_label,cta_url,published_at"
+                        + "&kind=eq.feed&order=published_at.desc&limit=50",
+                new SupabaseClient.JsonArrayCallback() {
+                    @Override
+                    public void onSuccess(@NonNull JSONArray rows) {
+                        if (generation != feedGeneration || isFinishing() || isDestroyed()) return;
+                        feedItems.clear();
+                        for (int i = 0; i < rows.length(); i++) {
+                            JSONObject r = rows.optJSONObject(i);
+                            AnnouncementItem it = r != null ? AnnouncementItem.fromSupabase(r) : null;
+                            if (it != null) feedItems.add(it);
+                        }
+                        Log.i(TAG, "Announcements feed served by Supabase (" + feedItems.size() + " items)");
+                        feedLoaded = true;
+                        maybeFinishLoad();
+                    }
+
+                    @Override
+                    public void onFallback(@Nullable String reason) {
+                        if (generation != feedGeneration || isFinishing() || isDestroyed()) return;
+                        Log.i(TAG, "Announcements feed served by Firebase (Supabase: " + reason + ")");
+                        loadFeedFromFirebase();
+                    }
+                });
+    }
+
+    private void loadFeedFromFirebase() {
+        feedQuery = FirebaseDatabase.getInstance().getReference("announcements").child("feed")
+                .orderByChild("publishedAt").limitToLast(50);
+        feedListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snap) {
+                if (isFinishing() || isDestroyed()) return;
+                feedItems.clear();
+                for (DataSnapshot c : snap.getChildren()) {
+                    AnnouncementItem it = AnnouncementItem.from(c);
+                    if (it != null) feedItems.add(it);
+                }
+                feedLoaded = true;
+                maybeFinishLoad();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.w(TAG, "Announcements load failed: " + error.getMessage());
+                if (isFinishing() || isDestroyed()) return;
+                feedLoaded = true;
+                maybeFinishLoad();
+            }
+        };
+        feedQuery.get()
+                .addOnSuccessListener(feedListener::onDataChange)
+                .addOnFailureListener(e -> feedListener.onCancelled(DatabaseError.fromException(e)));
     }
 
     private void addRewardPeriods(DataSnapshot snap, boolean weekly) {

@@ -59,6 +59,8 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
     private final List<SeasonLeaderboardAdapter.PioneerItem> items = new ArrayList<>();
     private Query currentQuery;
     private ValueEventListener currentListener;
+    /** Bumped on every load/detach so a late reply from an earlier load is ignored. */
+    private int loadGeneration;
     private String currentUid;
 
     @Override
@@ -138,6 +140,7 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
     }
 
     private void detachQueryListener() {
+        loadGeneration++;
         if (currentQuery != null && currentListener != null) {
             currentQuery.removeEventListener(currentListener);
             currentQuery = null;
@@ -156,20 +159,19 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
         detachQueryListener();
 
         // Leaderboards read the public mirror (name, avatar, scores only) - never /users.
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
         // Query a 60-user buffer by seasonLyx so after 7-day active filtering, a full Top 20 renders.
-        currentQuery = usersRef.orderByChild("seasonLyx").limitToLast(ACTIVE_FETCH_BUFFER);
-        currentListener = new ValueEventListener() {
+        final int generation = ++loadGeneration;
+        PublicProfilesSource.top("seasonLyx", ACTIVE_FETCH_BUFFER, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (isFinishing() || isDestroyed()) return;
+            public void onRows(@NonNull List<PublicProfilesSource.Row> snapshot, @NonNull String source) {
+                if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
 
                 // orderByChild() still returns users that LACK the child (sorted first, by key),
                 // so limitToLast(50) is non-empty whenever /users has any rows even if nobody has
                 // seasonLyx - which made the fallback unreachable and listed 50 arbitrary users.
                 boolean anySeasonLyx = false;
-                for (DataSnapshot c : snapshot.getChildren()) {
-                    if (c.child("seasonLyx").getValue() instanceof Number) { anySeasonLyx = true; break; }
+                for (PublicProfilesSource.Row c : snapshot) {
+                    if (c.get("seasonLyx") instanceof Number) { anySeasonLyx = true; break; }
                 }
                 if (!anySeasonLyx) {
                     // Fallback query to seasonCoins if seasonLyx was not yet migrated/populated
@@ -181,31 +183,30 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.w(TAG, "Failed to load seasonLyx leaderboard: " + error.getMessage());
+            public void onError(@NonNull String message) {
+                if (generation != loadGeneration) return;
+                Log.w(TAG, "Failed to load seasonLyx leaderboard: " + message);
                 // Attempt fallback
                 loadFallbackSeasonCoins();
             }
-        };
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
     private void loadFallbackSeasonCoins() {
         detachQueryListener();
         // Leaderboards read the public mirror (name, avatar, scores only) - never /users.
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
-        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(ACTIVE_FETCH_BUFFER);
-        currentListener = new ValueEventListener() {
+        final int generation = ++loadGeneration;
+        PublicProfilesSource.top("seasonCoins", ACTIVE_FETCH_BUFFER, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (isFinishing() || isDestroyed()) return;
+            public void onRows(@NonNull List<PublicProfilesSource.Row> snapshot, @NonNull String source) {
+                if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
                 processSnapshot(snapshot);
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.e(TAG, "Failed to load fallback season leaderboard: " + error.getMessage());
-                if (isFinishing() || isDestroyed()) return;
+            public void onError(@NonNull String message) {
+                Log.e(TAG, "Failed to load fallback season leaderboard: " + message);
+                if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
@@ -215,34 +216,33 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
                     }
                 });
             }
-        };
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
-    private void processSnapshot(@NonNull DataSnapshot snapshot) {
+    private void processSnapshot(@NonNull List<PublicProfilesSource.Row> snapshot) {
         long nowMs = System.currentTimeMillis();
         boolean enforce7DayFilter = LeaderBoardActivity.hasAnyLastActive(snapshot);
         List<SeasonLeaderboardAdapter.PioneerItem> candidates = new ArrayList<>();
         Set<String> seenUids = new HashSet<>();
 
-        for (DataSnapshot u : snapshot.getChildren()) {
-            String uid = u.getKey();
-            if (uid == null || seenUids.contains(uid)) continue;
+        for (PublicProfilesSource.Row u : snapshot) {
+            String uid = u.uid;
+            if (seenUids.contains(uid)) continue;
             seenUids.add(uid);
             if (enforce7DayFilter && !LeaderBoardActivity.isActiveLast7Days(u, currentUid, nowMs)) continue;
 
-            String username = u.child("username").getValue(String.class);
+            String username = u.str("username");
             if (username == null || username.trim().isEmpty()) {
-                username = u.child("displayName").getValue(String.class);
+                username = u.str("displayName");
             }
             if (username == null || username.trim().isEmpty()) {
                 username = "pioneer";
             }
 
-            Boolean verified = u.child("emailVerified").getValue(Boolean.class);
+            Boolean verified = u.bool("emailVerified");
             double coins = 0.0;
-            Object raw = u.child("seasonLyx").getValue();
-            if (raw == null) raw = u.child("seasonCoins").getValue();
+            Object raw = u.get("seasonLyx");
+            if (raw == null) raw = u.get("seasonCoins");
             if (raw instanceof Number) {
                 coins = ((Number) raw).doubleValue();
             } else if (raw != null) {

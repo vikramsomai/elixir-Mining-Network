@@ -11,6 +11,7 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -358,22 +359,20 @@ public class LeaderBoardActivity extends AppCompatActivity {
         }
 
         // Query top 60 candidates by totalcoins so after filtering out users inactive > 7 days, Top 20 badge holders still render.
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
-        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(ACTIVE_FETCH_BUFFER);
-        currentListener = new ValueEventListener() {
+        PublicProfilesSource.top("totalcoins", ACTIVE_FETCH_BUFFER, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(DataSnapshot dataSnapshot) {
+            public void onRows(@NonNull List<PublicProfilesSource.Row> rows, @NonNull String source) {
                 if (isFinishing() || isDestroyed()) return;
 
                 leaderboardExecutor.execute(() -> {
                 try {
                     long nowMs = System.currentTimeMillis();
-                    boolean enforce7DayFilter = hasAnyLastActive(dataSnapshot);
+                    boolean enforce7DayFilter = hasAnyLastActive(rows);
                     List<LeaderBoardModel> newItems = new ArrayList<>();
                     Set<String> seenUids = new HashSet<>();
 
-                    for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                        String uid = snapshot.getKey();
+                    for (PublicProfilesSource.Row snapshot : rows) {
+                        String uid = snapshot.uid;
                         if (uid == null || seenUids.contains(uid)) continue;
                         seenUids.add(uid);
                         if (enforce7DayFilter && !isActiveLast7Days(snapshot, currentUid, nowMs)) continue;
@@ -425,12 +424,11 @@ public class LeaderBoardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(DatabaseError databaseError) {
-                Log.e(TAG, "Badge leaderboard cancelled: " + databaseError.getMessage());
+            public void onError(@NonNull String message) {
+                Log.e(TAG, "Badge leaderboard cancelled: " + message);
                 onLoadError();
             }
-        };
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
     /**
@@ -496,20 +494,50 @@ public class LeaderBoardActivity extends AppCompatActivity {
         return (nowMs - lastActive) <= SEVEN_DAYS_MS;
     }
 
+    static boolean hasAnyLastActive(List<PublicProfilesSource.Row> rows) {
+        if (rows == null) return false;
+        for (PublicProfilesSource.Row r : rows) {
+            if (r.lng("lastActive") > 0L || r.lng("lastActiveAt") > 0L) return true;
+        }
+        return false;
+    }
+
+    /** Same 7-day rule as {@link #isActiveLast7Days(DataSnapshot, String, long)}, for source-neutral rows. */
+    static boolean isActiveLast7Days(PublicProfilesSource.Row row, String currentUid, long nowMs) {
+        if (row == null) return false;
+        long lastActive = row.lng("lastActive");
+        if (lastActive <= 0L) lastActive = row.lng("lastActiveAt");
+        if (lastActive <= 0L) {
+            if (row.lng("sessionEndAt") > nowMs) return true;
+            if (row.uid.equals(currentUid)) {
+                try {
+                    UserRepository repo = UserRepository.getInstance();
+                    UserRepository.UserProfile me = repo.getCurrentUser();
+                    if (me != null && (me.isSessionActive || me.sessionEndAt > nowMs)) {
+                        repo.setLastActiveAt(nowMs);
+                        return true;
+                    }
+                } catch (Exception ignored) {}
+            }
+            return false;
+        }
+        return (nowMs - lastActive) <= SEVEN_DAYS_MS;
+    }
+
     /** Parses one /publicProfiles row with full uncapped balance (no 100:1 division, no 5k cap). */
-    private LeaderBoardModel parseAllTimeRow(String uid, DataSnapshot snapshot) {
-        String username = snapshot.child("username").getValue(String.class);
-        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
+    private LeaderBoardModel parseAllTimeRow(String uid, PublicProfilesSource.Row snapshot) {
+        String username = snapshot.str("username");
+        String profilePic = snapshot.str("profilePicUrl");
 
-        double season = readNum(snapshot.child("seasonCoins").getValue());
-        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
+        double season = snapshot.num("seasonCoins");
+        if (season <= 0) season = snapshot.num("seasonLyx");
 
-        double total = readNum(snapshot.child("totalcoins").getValue());
-        if (total <= 0) total = readNum(snapshot.child("totalCoins").getValue());
+        double total = snapshot.num("totalcoins");
+        if (total <= 0) total = snapshot.num("totalCoins");
 
-        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
-        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
-        double legacySnapshot = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+        Boolean isOgFounder = snapshot.bool("isOgFounder");
+        Boolean isOgLegend = snapshot.bool("isOgLegend");
+        double legacySnapshot = snapshot.num("legacyCoinsSnapshot");
         boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || legacySnapshot > 0;
 
         double coins = Math.max(total, legacySnapshot + season);
@@ -529,32 +557,32 @@ public class LeaderBoardActivity extends AppCompatActivity {
         return new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, false, legacySnapshot);
     }
 
-    private LeaderBoardModel parseSeason1Row(String uid, DataSnapshot snapshot) {
-        String username = snapshot.child("username").getValue(String.class);
-        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
-        double season = readNum(snapshot.child("seasonCoins").getValue());
-        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
-        double total = readNum(snapshot.child("totalcoins").getValue());
-        if (total <= 0) total = readNum(snapshot.child("totalCoins").getValue());
-        double legacy = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+    private LeaderBoardModel parseSeason1Row(String uid, PublicProfilesSource.Row snapshot) {
+        String username = snapshot.str("username");
+        String profilePic = snapshot.str("profilePicUrl");
+        double season = snapshot.num("seasonCoins");
+        if (season <= 0) season = snapshot.num("seasonLyx");
+        double total = snapshot.num("totalcoins");
+        if (total <= 0) total = snapshot.num("totalCoins");
+        double legacy = snapshot.num("legacyCoinsSnapshot");
 
         double s1 = legacy > 0 ? legacy : (total > 50000.0 ? Math.max(0.0, total - season) : 0.0);
-        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
-        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
+        Boolean isOgFounder = snapshot.bool("isOgFounder");
+        Boolean isOgLegend = snapshot.bool("isOgLegend");
         boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || s1 > 0;
         if (username == null || username.isEmpty()) username = "";
         double finalCoins = Math.round(s1 * 100.0) / 100.0;
         return new LeaderBoardModel(uid, username, profilePic, finalCoins, isOg, 0, false, finalCoins);
     }
 
-    private LeaderBoardModel parseSeasonRow(String uid, DataSnapshot snapshot) {
-        String username = snapshot.child("username").getValue(String.class);
-        String profilePic = snapshot.child("profilePicUrl").getValue(String.class);
-        double season = readNum(snapshot.child("seasonCoins").getValue());
-        if (season <= 0) season = readNum(snapshot.child("seasonLyx").getValue());
-        Boolean isOgFounder = snapshot.child("isOgFounder").getValue(Boolean.class);
-        Boolean isOgLegend = snapshot.child("isOgLegend").getValue(Boolean.class);
-        double legacySnapshot = readNum(snapshot.child("legacyCoinsSnapshot").getValue());
+    private LeaderBoardModel parseSeasonRow(String uid, PublicProfilesSource.Row snapshot) {
+        String username = snapshot.str("username");
+        String profilePic = snapshot.str("profilePicUrl");
+        double season = snapshot.num("seasonCoins");
+        if (season <= 0) season = snapshot.num("seasonLyx");
+        Boolean isOgFounder = snapshot.bool("isOgFounder");
+        Boolean isOgLegend = snapshot.bool("isOgLegend");
+        double legacySnapshot = snapshot.num("legacyCoinsSnapshot");
         boolean isOg = Boolean.TRUE.equals(isOgFounder) || Boolean.TRUE.equals(isOgLegend) || legacySnapshot > 0;
         if (username == null || username.isEmpty()) username = "";
         double finalCoins = Math.round(season * 100.0) / 100.0;
@@ -571,18 +599,16 @@ public class LeaderBoardActivity extends AppCompatActivity {
         if (!swipeRefreshLayout.isRefreshing() && items.isEmpty()) {
             progressBar.setVisibility(View.VISIBLE);
         }
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
-        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(50);
-        currentListener = new ValueEventListener() {
+        PublicProfilesSource.top("totalcoins", 50, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(DataSnapshot dataSnapshot) {
+            public void onRows(@NonNull List<PublicProfilesSource.Row> rows, @NonNull String source) {
                 if (isFinishing() || isDestroyed()) return;
                 leaderboardExecutor.execute(() -> {
                     try {
                         List<LeaderBoardModel> newItems = new ArrayList<>();
                         Set<String> seenUids = new HashSet<>();
-                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                            String uid = snapshot.getKey();
+                        for (PublicProfilesSource.Row snapshot : rows) {
+                            String uid = snapshot.uid;
                             if (uid == null || seenUids.contains(uid)) continue;
                             seenUids.add(uid);
                             LeaderBoardModel m = parseSeason1Row(uid, snapshot);
@@ -614,11 +640,10 @@ public class LeaderBoardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(DatabaseError databaseError) {
+            public void onError(@NonNull String message) {
                 onLoadError();
             }
-        };
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
     private void loadSeason2Leaderboard(boolean forceRefresh) {
@@ -631,20 +656,18 @@ public class LeaderBoardActivity extends AppCompatActivity {
         if (!swipeRefreshLayout.isRefreshing() && items.isEmpty()) {
             progressBar.setVisibility(View.VISIBLE);
         }
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
-        currentQuery = usersRef.orderByChild("seasonCoins").limitToLast(ACTIVE_FETCH_BUFFER);
-        currentListener = new ValueEventListener() {
+        PublicProfilesSource.top("seasonCoins", ACTIVE_FETCH_BUFFER, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(DataSnapshot dataSnapshot) {
+            public void onRows(@NonNull List<PublicProfilesSource.Row> rows, @NonNull String source) {
                 if (isFinishing() || isDestroyed()) return;
                 leaderboardExecutor.execute(() -> {
                     try {
                         long nowMs = System.currentTimeMillis();
-                        boolean enforce7DayFilter = hasAnyLastActive(dataSnapshot);
+                        boolean enforce7DayFilter = hasAnyLastActive(rows);
                         List<LeaderBoardModel> newItems = new ArrayList<>();
                         Set<String> seenUids = new HashSet<>();
-                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                            String uid = snapshot.getKey();
+                        for (PublicProfilesSource.Row snapshot : rows) {
+                            String uid = snapshot.uid;
                             if (uid == null || seenUids.contains(uid)) continue;
                             seenUids.add(uid);
                             if (enforce7DayFilter && !isActiveLast7Days(snapshot, currentUid, nowMs)) continue;
@@ -677,11 +700,10 @@ public class LeaderBoardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(DatabaseError databaseError) {
+            public void onError(@NonNull String message) {
                 onLoadError();
             }
-        };
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
     /**
@@ -702,11 +724,9 @@ public class LeaderBoardActivity extends AppCompatActivity {
 
         // Query top 50 by totalcoins so OG legends like TheBoss appear in All-Time,
         // ranked by converted V2 starter (<= 5,000) + real seasonCoins (no 5k ties), then trimmed to Top 20.
-        DatabaseReference usersRef = FirebaseDatabase.getInstance().getReference("publicProfiles");
-        currentQuery = usersRef.orderByChild("totalcoins").limitToLast(50);
-        currentListener = new ValueEventListener() {
+        PublicProfilesSource.top("totalcoins", 50, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(DataSnapshot dataSnapshot) {
+            public void onRows(@NonNull List<PublicProfilesSource.Row> rows, @NonNull String source) {
                 if (isFinishing() || isDestroyed()) return;
 
                 leaderboardExecutor.execute(() -> {
@@ -714,8 +734,8 @@ public class LeaderBoardActivity extends AppCompatActivity {
                     List<LeaderBoardModel> newItems = new ArrayList<>();
                     Set<String> seenUids = new HashSet<>();
 
-                    for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                        String uid = snapshot.getKey();
+                    for (PublicProfilesSource.Row snapshot : rows) {
+                        String uid = snapshot.uid;
                         if (uid == null || seenUids.contains(uid)) continue;
                         seenUids.add(uid);
 
@@ -766,13 +786,11 @@ public class LeaderBoardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(DatabaseError databaseError) {
-                Log.e(TAG, "Global leaderboard error: " + databaseError.getMessage());
+            public void onError(@NonNull String message) {
+                Log.e(TAG, "Global leaderboard error: " + message);
                 onLoadError();
             }
-        };
-
-        currentQuery.addListenerForSingleValueEvent(currentListener);
+        });
     }
 
     private void onLoadError() {
@@ -828,6 +846,8 @@ public class LeaderBoardActivity extends AppCompatActivity {
                 if (!cached.isEmpty()) {
                     adapter.updateItems(cached);
                     updatePodium(items, false);
+                    // Cached tabs skipped this, leaving "Your rank" at the layout's "--".
+                    updateCurrentUserRankAndNeighborhood();
                     recyclerView1.setVisibility(View.VISIBLE);
                     return true;
                 }

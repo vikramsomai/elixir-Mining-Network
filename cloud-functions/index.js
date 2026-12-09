@@ -1660,6 +1660,8 @@ for (const [name, fn] of Object.entries(economy)) {
   if (name !== "helpers") exports[name] = fn;
 }
 Object.assign(exports, require("./winback"));
+// Read-only mirror of users/referrals/announcements/standings into Supabase (supabaseSync.js).
+Object.assign(exports, require("./supabaseSync"));
 {
   const ad = require("./adVerify");
   exports.admobSsv = ad.admobSsv;

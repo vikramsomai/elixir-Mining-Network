@@ -17,6 +17,7 @@ const admin = require("firebase-admin");
 const fcm = require("./fcm"); // high-priority sends (see fcm.js)
 const history = require("./historyTrim");
 const adVerify = require("./adVerify").helpers;
+const supabaseStats = require("./supabaseStats"); // network_stats() from the Supabase mirror
 const AD_NOT_VERIFIED = "Ad reward not verified yet - please try again in a moment.";
 const adRejectStatus = () => ({status: "REJECTED", message: AD_NOT_VERIFIED});
 const adRejectError = () => {
@@ -763,35 +764,49 @@ async function updateNetworkStatsNow() {
 
   const prev = (await db.ref("stats/network").once("value")).val() || {};
 
-  // totalMined (reads all of /publicProfiles) and totalUsers (shallow read of every /users
-  // key) only refresh hourly; activeMiners above still updates every run.
+  // totalMined and totalUsers (shallow read of every /users key) only refresh hourly;
+  // activeMiners above still updates every run.
   let totalMined = num(prev.totalMined);
   let totalUsers = num(prev.totalUsers);
   let totalsAt = num(prev.totalsAt);
-  if (now - totalsAt >= HOUR || !totalUsers) {
-    totalMined = 0;
-    const profiles = (await db.ref("publicProfiles").once("value")).val() || {};
-    for (const p of Object.values(profiles)) totalMined += Math.max(0, num(p && p.totalcoins));
+  const needTotals = now - totalsAt >= HOUR || !totalUsers;
+  const needWeekly = now - num(prev.weeklyAt) >= 6 * HOUR;
+  // Both heavy figures come from the Supabase mirror (one small query) instead of downloading
+  // all of /publicProfiles and every week-miner's full record; RTDB is the fallback.
+  const sb = (needTotals || needWeekly) ? await supabaseStats.networkStats(now - 6 * DAY) : null;
+  if (needTotals) {
+    if (sb) {
+      totalMined = sb.totalMined;
+    } else {
+      totalMined = 0;
+      const profiles = (await db.ref("publicProfiles").once("value")).val() || {};
+      for (const p of Object.values(profiles)) totalMined += Math.max(0, num(p && p.totalcoins));
+    }
     totalUsers = await countUserNodes();
     totalsAt = now;
   }
 
-  // Weekly figures are the heaviest (full records of every user who mined this week + paging
-  // Auth), so refresh them every 6 hours.
+  // Weekly figures (miners this week, countries, paging Auth for sign-ups) refresh every 6 hours.
   let activeWeek = num(prev.activeWeek);
   let joinedWeek = num(prev.joinedWeek);
   let weeklyAt = num(prev.weeklyAt);
-  if (now - weeklyAt >= 6 * HOUR) {
+  if (needWeekly) {
     // Mined in the last 7 days = a session that ended (or ends) after now - 6 days.
-    const wk = await db.ref("users").orderByChild("sessionEndAt").startAt(now - 6 * DAY).once("value");
-    activeWeek = wk.numChildren();
-    // Miners this week per country (top 10), for the app's country board.
-    const byCountry = {};
-    wk.forEach((c) => {
-      const cc = validCountry(c.child("country").val());
-      if (cc) byCountry[cc] = (byCountry[cc] || 0) + 1;
-    });
-    const top = Object.entries(byCountry).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    let top;
+    if (sb) {
+      activeWeek = sb.activeWeek;
+      top = sb.countries;
+    } else {
+      const wk = await db.ref("users").orderByChild("sessionEndAt").startAt(now - 6 * DAY).once("value");
+      activeWeek = wk.numChildren();
+      // Miners this week per country (top 10), for the app's country board.
+      const byCountry = {};
+      wk.forEach((c) => {
+        const cc = validCountry(c.child("country").val());
+        if (cc) byCountry[cc] = (byCountry[cc] || 0) + 1;
+      });
+      top = Object.entries(byCountry).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    }
     await db.ref("stats/countries").set(top.length ? Object.fromEntries(top) : null);
     // Sign-ups in the last 7 days, from Firebase Auth (users/{uid}/createdAt isn't set by
     // every sign-up path, e.g. Google sign-in on the Login screen).

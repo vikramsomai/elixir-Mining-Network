@@ -25,6 +25,16 @@ public final class AppConfig {
     public static final int APP_VERSION_CODE = 22;
 
     // ============================================
+    // SUPABASE HYBRID READ CONFIGURATION
+    // ============================================
+    public static final String SUPABASE_URL = "https://yiahczhfpaxewyfovaav.supabase.co";
+    public static final String SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3E17C_awx7MbvUq5CWqwnQ_s3ADh864";
+    // Master switch for Supabase reads. Each caller falls back to Firebase on any failure.
+    // Used by: AnnouncementsActivity (feed) and PublicProfilesSource (all leaderboards).
+    // Off = every screen reads Firebase only.
+    public static final boolean ENABLE_SUPABASE_READS = true;
+
+    // ============================================
     // MINING CONFIGURATION
     // ============================================
     public static final long MINING_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours

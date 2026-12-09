@@ -53,6 +53,8 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
     private String announcementUrl;
     private Query activeQuery;
     private ValueEventListener activeListener;
+    /** Bumped on each public-profiles fallback load and on detach; late replies are dropped. */
+    private int publicFallbackGeneration;
     private String myUid;
 
     @Override
@@ -278,22 +280,23 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
     /** Fallback to live /publicProfiles referral leaders when /leaderboard/{weekly|monthly} is empty. */
     private void loadLivePublicFallback(boolean weekly, int tab) {
         detach();
-        activeQuery = FirebaseDatabase.getInstance().getReference("publicProfiles")
-                .orderByChild("verifiedReferrals").limitToLast(20);
-        activeListener = new ValueEventListener() {
+        final int generation = ++publicFallbackGeneration;
+        PublicProfilesSource.top("verifiedReferrals", 20, new PublicProfilesSource.Callback() {
             @Override
-            public void onDataChange(@NonNull DataSnapshot snap) {
+            public void onRows(@NonNull List<PublicProfilesSource.Row> snap, @NonNull String source) {
+                if (generation != publicFallbackGeneration) return;
                 if (isFinishing() || isDestroyed() || currentTab != tab) return;
                 List<Object[]> raw = new ArrayList<>();
-                for (DataSnapshot u : snap.getChildren()) {
-                    long refs = AnnouncementStore.toLong(u.child("verifiedReferrals").getValue());
+                for (PublicProfilesSource.Row u : snap) {
+                    long refs = AnnouncementStore.toLong(u.get("verifiedReferrals"));
                     if (refs <= 0) continue;
-                    long pts = AnnouncementStore.toLong(u.child("seasonCoins").getValue());
-                    if (pts <= 0) pts = AnnouncementStore.toLong(u.child("seasonLyx").getValue());
-                    String uname = str(u, "username");
-                    if (uname == null || uname.isEmpty()) uname = str(u, "displayName");
-                    if (AnnouncementStore.isExcludedFromRewardWinners(u.getKey(), uname, u)) continue;
-                    boolean isMe = myUid != null && myUid.equals(u.getKey());
+                    long pts = AnnouncementStore.toLong(u.get("seasonCoins"));
+                    if (pts <= 0) pts = AnnouncementStore.toLong(u.get("seasonLyx"));
+                    String uname = u.str("username");
+                    if (uname == null || uname.isEmpty()) uname = u.str("displayName");
+                    // publicProfiles holds none of the per-user exclusion flags; uid/handle checks still apply.
+                    if (AnnouncementStore.isExcludedFromRewardWinners(u.uid, uname, null)) continue;
+                    boolean isMe = myUid != null && myUid.equals(u.uid);
                     raw.add(new Object[]{refs, pts, uname, isMe});
                 }
                 Collections.sort(raw, (a, b) -> {
@@ -321,15 +324,13 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onCancelled(@NonNull DatabaseError error) {
+            public void onError(@NonNull String message) {
+                if (generation != publicFallbackGeneration) return;
                 if (isFinishing() || isDestroyed() || currentTab != tab) return;
                 progress.setVisibility(View.GONE);
                 empty.setVisibility(View.VISIBLE);
             }
-        };
-        activeQuery.get()
-                .addOnSuccessListener(activeListener::onDataChange)
-                .addOnFailureListener(e -> activeListener.onCancelled(DatabaseError.fromException(e)));
+        });
     }
 
     private List<SquadWinnersAdapter.Row> parseEntries(DataSnapshot entries, int max) {
@@ -372,6 +373,7 @@ public class SquadLeaderboardActivity extends AppCompatActivity {
     }
 
     private void detach() {
+        publicFallbackGeneration++;
         if (activeQuery != null && activeListener != null) activeQuery.removeEventListener(activeListener);
         activeQuery = null;
         activeListener = null;

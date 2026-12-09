@@ -216,6 +216,8 @@ public class HomeFragment extends Fragment {
     private com.google.firebase.database.ValueEventListener squadMonthlyMetaListener;
     private com.google.firebase.database.Query homeLeaderboardQuery;
     private com.google.firebase.database.ValueEventListener homeLeaderboardListener;
+    /** Bumped on each load and on detach, so a late reply (Supabase or Firebase) is dropped. */
+    private int homeLeaderboardGeneration;
     private com.google.firebase.database.DatabaseReference homeNewsRef;
     private com.google.firebase.database.ValueEventListener homeNewsListener;
 
@@ -2579,24 +2581,24 @@ public class HomeFragment extends Fragment {
         }
 
         detachHomeLeaderboardListener();
-        homeLeaderboardQuery = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("publicProfiles")
-                .orderByChild("totalcoins").limitToLast(20);
-        homeLeaderboardListener = new com.google.firebase.database.ValueEventListener() {
+        final int generation = ++homeLeaderboardGeneration;
+        PublicProfilesSource.top("totalcoins", 20, new PublicProfilesSource.Callback() {
                     @Override
-                    public void onDataChange(@NonNull com.google.firebase.database.DataSnapshot snap) {
+                    public void onRows(@NonNull java.util.List<PublicProfilesSource.Row> profileRows, @NonNull String source) {
+                        if (generation != homeLeaderboardGeneration) return;
                         if (!isAdded() || getContext() == null || getView() == null) return;
                         java.util.List<Object[]> list = new java.util.ArrayList<>();
                         java.util.Set<String> seenUids = new java.util.HashSet<>();
-                        for (com.google.firebase.database.DataSnapshot u : snap.getChildren()) {
-                            String uid = u.getKey();
-                            if (uid == null || !seenUids.add(uid)) continue;
-                            double total = readDouble(u.child("totalcoins").getValue());
-                            double legacy = readDouble(u.child("legacyCoinsSnapshot").getValue());
-                            double season = readDouble(u.child("seasonCoins").getValue());
-                            if (season <= 0) season = readDouble(u.child("seasonLyx").getValue());
+                        for (PublicProfilesSource.Row u : profileRows) {
+                            String uid = u.uid;
+                            if (!seenUids.add(uid)) continue;
+                            double total = u.num("totalcoins");
+                            double legacy = u.num("legacyCoinsSnapshot");
+                            double season = u.num("seasonCoins");
+                            if (season <= 0) season = u.num("seasonLyx");
                             double c = Math.max(total, legacy + season);
                             if (c <= 0) continue;
-                            String name = u.child("username").getValue(String.class);
+                            String name = u.str("username");
                             if (name == null || name.isEmpty()) name = "Lynx Member";
                             list.add(new Object[]{name, c});
                         }
@@ -2622,23 +2624,16 @@ public class HomeFragment extends Fragment {
                         }
                     }
 
-                    private double readDouble(Object raw) {
-                        if (raw instanceof Number) return ((Number) raw).doubleValue();
-                        if (raw != null) {
-                            try { return Double.parseDouble(raw.toString()); } catch (Exception ignored) {}
-                        }
-                        return 0.0;
-                    }
-
                     @Override
-                    public void onCancelled(@NonNull com.google.firebase.database.DatabaseError error) {
+                    public void onError(@NonNull String message) {
+                        if (generation != homeLeaderboardGeneration) return;
                         if (loading != null && isAdded()) loading.setText("Leaderboard unavailable. Tap View all.");
                     }
-                };
-        homeLeaderboardQuery.addListenerForSingleValueEvent(homeLeaderboardListener);
+                });
     }
 
     private void detachHomeLeaderboardListener() {
+        homeLeaderboardGeneration++;
         if (homeLeaderboardQuery != null && homeLeaderboardListener != null) {
             homeLeaderboardQuery.removeEventListener(homeLeaderboardListener);
         }
