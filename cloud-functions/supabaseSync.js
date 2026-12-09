@@ -21,7 +21,9 @@ const rows = require("./supabaseRows");
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://yiahczhfpaxewyfovaav.supabase.co";
 const HOUR = 60 * 60 * 1000;
-const MAX_EVENT_AGE_MS = 2 * HOUR;
+// A late event re-reads current RTDB data (see currentValue), so it can never write stale
+// values: keep retrying through a day-long Supabase outage instead of losing the update.
+const MAX_EVENT_AGE_MS = 24 * HOUR;
 const RETRY_AFTER_MS = 30 * 1000;  // an event this old is a retry: re-read fresh data
 // last_active_at alone changes on every app open; only push it when it enters a new hour.
 const LAST_ACTIVE_STEP_MS = HOUR;

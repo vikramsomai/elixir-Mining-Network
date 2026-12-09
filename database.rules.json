@@ -330,6 +330,16 @@
         }
       }
     },
+    "userNotifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        ".indexOn": [
+          "timestamp",
+          "read"
+        ]
+      }
+    },
     "publicProfiles": {
       ".read": "auth != null",
       ".indexOn": [

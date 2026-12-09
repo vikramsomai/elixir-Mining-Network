@@ -169,9 +169,12 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
                 // orderByChild() still returns users that LACK the child (sorted first, by key),
                 // so limitToLast(50) is non-empty whenever /users has any rows even if nobody has
                 // seasonLyx - which made the fallback unreachable and listed 50 arbitrary users.
+                // seasonLyx is present but 0 for everyone until the LYX season starts, so only
+                // a positive value counts; otherwise rank by seasonCoins.
                 boolean anySeasonLyx = false;
                 for (PublicProfilesSource.Row c : snapshot) {
-                    if (c.get("seasonLyx") instanceof Number) { anySeasonLyx = true; break; }
+                    Object v = c.get("seasonLyx");
+                    if (v instanceof Number && ((Number) v).doubleValue() > 0) { anySeasonLyx = true; break; }
                 }
                 if (!anySeasonLyx) {
                     // Fallback query to seasonCoins if seasonLyx was not yet migrated/populated
@@ -179,7 +182,7 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
                     return;
                 }
 
-                processSnapshot(snapshot);
+                processSnapshot(snapshot, "seasonLyx");
             }
 
             @Override
@@ -200,7 +203,7 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
             @Override
             public void onRows(@NonNull List<PublicProfilesSource.Row> snapshot, @NonNull String source) {
                 if (generation != loadGeneration || isFinishing() || isDestroyed()) return;
-                processSnapshot(snapshot);
+                processSnapshot(snapshot, "seasonCoins");
             }
 
             @Override
@@ -219,7 +222,8 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
         });
     }
 
-    private void processSnapshot(@NonNull List<PublicProfilesSource.Row> snapshot) {
+    /** scoreField: the field the rows were queried by, so every row is scored in the same unit. */
+    private void processSnapshot(@NonNull List<PublicProfilesSource.Row> snapshot, @NonNull String scoreField) {
         long nowMs = System.currentTimeMillis();
         boolean enforce7DayFilter = LeaderBoardActivity.hasAnyLastActive(snapshot);
         List<SeasonLeaderboardAdapter.PioneerItem> candidates = new ArrayList<>();
@@ -241,8 +245,7 @@ public class SeasonLeaderboardActivity extends AppCompatActivity {
 
             Boolean verified = u.bool("emailVerified");
             double coins = 0.0;
-            Object raw = u.get("seasonLyx");
-            if (raw == null) raw = u.get("seasonCoins");
+            Object raw = u.get(scoreField);
             if (raw instanceof Number) {
                 coins = ((Number) raw).doubleValue();
             } else if (raw != null) {

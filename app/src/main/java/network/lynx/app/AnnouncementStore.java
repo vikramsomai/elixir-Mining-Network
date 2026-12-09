@@ -169,8 +169,7 @@ public final class AnnouncementStore {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) { cb.onCount(0); return; }
 
-        FirebaseDatabase.getInstance().getReference("users").child(user.getUid())
-                .child("notifications").limitToLast(50)
+        NotificationStore.ref(user.getUid()).limitToLast(50)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override public void onDataChange(DataSnapshot snap) {
                         int n = 0;

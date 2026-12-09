@@ -150,7 +150,9 @@ public class MainActivity extends AppCompatActivity {
                 if (currentUserId != null) {
                     checkForNotifications();
                     attachRealtimeNotificationListener(currentUserId);
-                    // Drop in-app notifications older than 30 days (usually a no-op query).
+                    // Move notifications out of /users/{uid} (no-op once moved), then drop
+                    // ones older than 30 days (usually a no-op query).
+                    NotificationStore.start(currentUserId);
                     HistoryTrimmer.trimOldNotifications(currentUserId);
                 }
 
@@ -627,7 +629,7 @@ public class MainActivity extends AppCompatActivity {
     private void attachRealtimeNotificationListener(String userId) {
         if (userId == null) return;
         try {
-            notifsRef = FirebaseDatabase.getInstance().getReference("users").child(userId).child("notifications");
+            notifsRef = NotificationStore.ref(userId);
             final long sessionStartTime = System.currentTimeMillis() - 5000L; // 5s window
 
             realTimeNotifListener = new com.google.firebase.database.ChildEventListener() {
@@ -743,7 +745,7 @@ public class MainActivity extends AppCompatActivity {
             String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
             DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
 
-            userRef.child("notifications").orderByChild("read").equalTo(false).limitToLast(30)
+            NotificationStore.ref(userId).orderByChild("read").equalTo(false).limitToLast(30)
                     .addListenerForSingleValueEvent(new ValueEventListener() {
                         @Override
                         public void onDataChange(@NonNull DataSnapshot snapshot) {

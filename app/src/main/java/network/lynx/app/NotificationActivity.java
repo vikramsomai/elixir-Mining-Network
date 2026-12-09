@@ -101,7 +101,7 @@ public class NotificationActivity extends AppCompatActivity implements Notificat
         }
 
         if (userId != null && !userId.isEmpty()) {
-            notificationsRef = FirebaseDatabase.getInstance().getReference("users").child(userId).child("notifications");
+            notificationsRef = NotificationStore.ref(userId);
         }
     }
 

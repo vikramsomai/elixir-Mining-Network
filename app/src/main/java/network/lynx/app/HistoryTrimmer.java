@@ -45,7 +45,7 @@ final class HistoryTrimmer {
     }
 
     private static DatabaseReference notificationsRef(String uid) {
-        return FirebaseDatabase.getInstance().getReference("users").child(uid).child("notifications");
+        return NotificationStore.ref(uid);
     }
 
     /**

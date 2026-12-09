@@ -842,7 +842,7 @@ public class NotificationHelper {
         if (userId == null || userId.isEmpty()) return;
         try {
             com.google.firebase.database.DatabaseReference usersRef = com.google.firebase.database.FirebaseDatabase.getInstance().getReference("users").child(userId);
-            com.google.firebase.database.DatabaseReference notifsRef = usersRef.child("notifications");
+            com.google.firebase.database.DatabaseReference notifsRef = NotificationStore.ref(userId);
             String notifId = notifsRef.push().getKey();
             if (notifId == null) notifId = String.valueOf(System.currentTimeMillis());
 

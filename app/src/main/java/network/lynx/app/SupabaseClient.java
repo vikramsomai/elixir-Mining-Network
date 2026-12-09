@@ -99,8 +99,8 @@ public final class SupabaseClient {
                 URL url = new URL(AppConfig.SUPABASE_URL + "/rest/v1/" + restPathAndQuery);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(6000);
+                conn.setConnectTimeout(4000); // slow Supabase: fall back to Firebase quickly
+                conn.setReadTimeout(4000);
                 conn.setRequestProperty("apikey", AppConfig.SUPABASE_PUBLISHABLE_KEY);
                 conn.setRequestProperty("Accept", "application/json");
                 if (bearerToken != null && !bearerToken.isEmpty()) {
