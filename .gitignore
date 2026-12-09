@@ -26,3 +26,9 @@ scripts/backups/*.json
 # Supabase secret key for local migration/verify scripts
 scripts/.supabase-secret
 supabase/.temp/
+
+# Release signing: never commit (the GitHub repo is public)
+*.jks
+*.keystore
+keystore.properties
+SIGNING_KEYS.md
