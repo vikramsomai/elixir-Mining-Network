@@ -31,9 +31,9 @@
         android:paddingVertical="@dimen/spacing_sm">
 
         <ImageView
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:src="@drawable/ic_lynx_logo_swiss"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@drawable/ic_lynx_mark"
             android:contentDescription="App Logo" />
 
         <TextView

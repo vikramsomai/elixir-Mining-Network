@@ -29,9 +29,9 @@
         <!-- Crisp geometric brand vector without flattening tint -->
         <ImageView
             android:id="@+id/splashLogo"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            android:src="@drawable/ic_lynx_logo_swiss"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:src="@drawable/ic_lynx_mark"
             android:contentDescription="@string/app_name" />
 
         <!-- Swiss International Typographic Brand Wordmark -->

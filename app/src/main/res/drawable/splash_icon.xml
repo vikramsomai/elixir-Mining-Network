@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- API 24-25 fallback. InsetDrawable only accepts percentage (%) insets from API 26; older
      versions throw UnsupportedOperationException (type=0x6) and crash SplashActivity.
-     The compat splash draws this icon on a 288dp canvas, so 102dp per side = 35.4%, which
-     leaves the same 84dp logo as drawable-v26/splash_icon.xml. -->
+     The compat splash draws this icon on a 288dp canvas, so 112dp per side leaves the same
+     64dp mark as drawable-v26/splash_icon.xml. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_lynx_logo_swiss"
-    android:inset="102dp" />
+    android:drawable="@drawable/ic_lynx_mark"
+    android:inset="112dp" />

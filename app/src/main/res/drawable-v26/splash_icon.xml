@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ system splash icon: the system draws it on a 288dp canvas and clips to a
-     192dp circle. Inset so the hexagon shows whole at 84dp, the same size as the logo on
+<!-- Android 12+ system splash icon: drawn on a 288dp canvas, clipped to a 192dp circle.
+     Inset 38.9% (112dp per side) leaves a 64dp mark, the same size as splashLogo in
      activity_splash, so the hand-off from system splash to app splash doesn't jump. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_lynx_logo_swiss"
-    android:inset="35.4%" />
+    android:drawable="@drawable/ic_lynx_mark"
+    android:inset="38.9%" />
