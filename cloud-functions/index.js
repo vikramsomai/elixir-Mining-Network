@@ -1687,3 +1687,22 @@ Object.assign(exports, require("./supabaseSync"));
   exports.admobSsv = ad.admobSsv;
   exports.cleanupAdRewards = ad.cleanupAdRewards;
 }
+
+// Christmas squad sprint (2026-12-10 .. 2026-12-25 10:00 UTC): freeze the final standings in
+// Supabase (christmas_sprint_freeze, supabase/migrations/20261210000003). Runs every 15 min on
+// Dec 25 from 10:00 UTC; the first run that succeeds wins (ON CONFLICT DO NOTHING), the rest
+// are retries. Prizes are USDT paid by hand from these results.
+exports.freezeChristmasSprint = functions.pubsub
+  .schedule("*/15 10-23 25 12 *").timeZone("UTC")
+  .onRun(async () => {
+    if (Date.now() < Date.parse("2026-12-25T10:00:00Z")) return null;
+    const key = process.env.SUPABASE_SECRET_KEY;
+    if (!key) { console.error("freezeChristmasSprint: SUPABASE_SECRET_KEY not set"); return null; }
+    const url = (process.env.SUPABASE_URL || "https://yiahczhfpaxewyfovaav.supabase.co") + "/rest/v1/rpc/christmas_sprint_freeze";
+    const res = await fetch(url, {method: "POST",
+      headers: {apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json"}, body: "{}"});
+    const body = await res.text();
+    if (!res.ok) throw new Error(`freezeChristmasSprint ${res.status}: ${body.slice(0, 300)}`);
+    console.log("Christmas sprint frozen", body.slice(0, 2000));
+    return null;
+  });
