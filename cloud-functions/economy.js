@@ -289,6 +289,10 @@ const ledgerPath = (uid) => `userLedger/${uid}`;
 
 /** Ledger: last 15 days, never fewer than the newest 50 (what the app shows). */
 async function trimLedger(uid) {
+  // Most ledgers hold fewer than keepMin entries but some older than the cutoff, so every
+  // trim downloaded the newest 50 only to delete nothing. Trimming on ~1 write in 10 keeps
+  // the list bounded (a few extra entries at most) for a tenth of the reads.
+  if (Math.random() >= 0.1) return;
   const p = history.POLICY.ledger;
   await trimQuietly(ledgerPath(uid), {cutoffMs: Date.now() - p.days * history.DAY, keepMin: p.keepMin});
 }
