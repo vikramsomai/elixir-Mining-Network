@@ -64,9 +64,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Christmas squad sprint (until Dec 25 10:00 UTC; results shown a week after) -->
-        <include layout="@layout/view_christmas_sprint" />
-
         <!-- ============================================================ -->
         <!-- ACTIVE-ONLY BOOST SUMMARY                                    -->
         <!-- ============================================================ -->
