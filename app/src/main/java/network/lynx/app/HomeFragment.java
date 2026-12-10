@@ -318,7 +318,23 @@ public class HomeFragment extends Fragment {
     public void onStart() {
         super.onStart();
         loadNativeAdHome();
-        loadNativeAdSecondary();
+        // The second ad sits far down the feed: load it only once the user scrolls near it.
+        // Loading it on every Home visit fetched ads most users never saw (AdMob show rate 21%).
+        if (homeScrollView != null) homeScrollView.post(this::maybeLoadNativeAdSecondary);
+    }
+
+    /** Loads the second native ad when its slot is within one screen of the visible area. */
+    private void maybeLoadNativeAdSecondary() {
+        if (nativeAdSecondaryLoaded || nativeAdSecondaryContainer == null || homeScrollView == null
+                || homeScrollView.getHeight() == 0 || !isAdded()) return;
+        int y = 0;
+        View v = nativeAdSecondaryContainer;
+        while (v != null && v != homeScrollView) {
+            y += v.getTop();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        if (v == null) return; // not attached to the scroll view yet
+        if (y <= homeScrollView.getScrollY() + 2 * homeScrollView.getHeight()) loadNativeAdSecondary();
     }
 
     private void loadNativeAdHome() {
@@ -571,6 +587,7 @@ public class HomeFragment extends Fragment {
             homeScrollView.setSmoothScrollingEnabled(true);
             homeScrollView.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener) (v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
                 isUserScrolling = true;
+                if (!nativeAdSecondaryLoaded) maybeLoadNativeAdSecondary();
                 scrollIdleHandler.removeCallbacks(scrollIdleRunnable);
                 scrollIdleHandler.postDelayed(scrollIdleRunnable, 250);
             });

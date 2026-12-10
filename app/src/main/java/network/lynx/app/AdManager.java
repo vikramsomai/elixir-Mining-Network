@@ -289,6 +289,13 @@ public class AdManager {
         if (!UmpConsentManager.canRequestAds(context)) {
             return false;
         }
+        // Don't preload for a placement already used up today: the ad would sit unseen until it
+        // expires (startup and post-watch preloads ignored the cap; AdMob show rate was 21%).
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        resetDailyCountersIfNeeded(prefs);
+        if (prefs.getInt("count_" + placement.fieldKey, 0) >= placement.defaultMaxDaily) {
+            return false;
+        }
         // Only preload if within 60s of cooldown expiration or already ready
         long cooldownRemaining = getPlacementCooldownRemaining(context, placement);
         return cooldownRemaining <= 60000L;
