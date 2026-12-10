@@ -83,14 +83,18 @@ public class SplashActivity extends AppCompatActivity {
             return;
         }
 
-        // Edge-to-edge: pad content behind status / navigation bars.
+        // Edge-to-edge: only the bottom caption needs to clear the navigation bar. The root
+        // is NOT padded: status-bar padding pushed the centred logo ~40px below where the
+        // system splash drew it, so the logo visibly jumped at hand-off.
         View splashRoot = findViewById(R.id.splashRoot);
-        if (splashRoot != null) {
+        View splashBottom = findViewById(R.id.splashBottomGroup);
+        if (splashRoot != null && splashBottom != null) {
             try {
+                final int baseBottom = splashBottom.getPaddingBottom();
                 ViewCompat.setOnApplyWindowInsetsListener(splashRoot, (v, insets) -> {
-                    Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
                     Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-                    v.setPadding(v.getPaddingLeft(), status.top, v.getPaddingRight(), nav.bottom);
+                    splashBottom.setPadding(splashBottom.getPaddingLeft(), splashBottom.getPaddingTop(),
+                            splashBottom.getPaddingRight(), baseBottom + nav.bottom);
                     return insets;
                 });
             } catch (Throwable ignored) {}
