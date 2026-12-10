@@ -87,8 +87,8 @@ public final class ChristmasSprintCard {
             return;
         }
         long d = left / 86_400_000L, h = (left / 3_600_000L) % 24, m = (left / 60_000L) % 60;
-        countdown.setText(d > 0 ? String.format(Locale.US, "Ends Dec 25, 10:00 UTC · %dd %dh left", d, h)
-                : String.format(Locale.US, "Ends today 10:00 UTC · %dh %dm left", h, m));
+        countdown.setText(d > 0 ? String.format(Locale.US, "%dd %dh left", d, h)
+                : String.format(Locale.US, "%dh %dm left", h, m));
     }
 
     private void load() {
