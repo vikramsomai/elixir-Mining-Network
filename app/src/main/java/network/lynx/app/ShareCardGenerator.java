@@ -151,7 +151,7 @@ public final class ShareCardGenerator {
         UserRepository.UserProfile user = repo.getCurrentUser();
         UserRepository.NetworkConfig config = repo.getCurrentConfig();
 
-        double baseRate = EarningFormula.resolveBaseRate(config);
+        double baseRate = EarningFormula.SESSION_BASE_RATE;
         double coreCircleBoost = repo.getTrustCircleBoost();
         boolean ad2xActive = EarningFormula.isAd2xActive(user.boostExpiresAt,
                 AntiCheatValidator.getInstance(ctx).getServerTime());

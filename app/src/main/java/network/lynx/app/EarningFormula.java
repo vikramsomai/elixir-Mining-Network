@@ -34,6 +34,13 @@ public final class EarningFormula {
      * admin-set /config/network/baseRate (> 0) always wins; otherwise falls back to the
      * halving-tier lookup derived from currentUsersCount.
      */
+    /**
+     * Base LYX/hour of a mining session, as the server pays it (economy.js SESSION_BASE_RATE:
+     * a fixed 500 LYX base over 24h). Use this, not resolveBaseRate(), for anything that
+     * estimates what a session earns; resolveBaseRate() is the network halving-tier rate.
+     */
+    public static final double SESSION_BASE_RATE = SessionEarningsCalculator.BASE_SESSION_LYX / 24.0;
+
     public static double resolveBaseRate(UserRepository.NetworkConfig config) {
         if (config != null && config.baseRate > 0) {
             return config.baseRate;
