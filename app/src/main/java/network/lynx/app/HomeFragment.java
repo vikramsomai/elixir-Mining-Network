@@ -842,7 +842,7 @@ public class HomeFragment extends Fragment {
         if (actionLedger != null) {
             actionLedger.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
-                startActivity(new android.content.Intent(requireContext(), LedgerActivity.class));
+                startActivity(new android.content.Intent(requireContext(), WalletActivity.class));
             });
         }
         View actionSpin = view.findViewById(R.id.actionSpin);

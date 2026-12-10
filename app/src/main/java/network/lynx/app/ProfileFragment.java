@@ -496,16 +496,18 @@ public class ProfileFragment extends Fragment {
         if (!isAdded() || profileVerificationRows == null) return;
         profileVerificationRows.removeAllViews();
 
+        // Email is shown by the card above. "Device" is the one-account-per-device check
+        // (multiAccountFlag): it was labelled "Device Integrity ... Pending", but nothing ever
+        // re-checks it, so a flagged account showed "Pending" forever.
         boolean devicePassed = user != null && !user.multiAccountFlag;
         boolean seasonActive = user != null
                 && (user.isSessionActive || user.v2ActiveDays > 0 || user.seasonCoins > 0);
 
-        addVerificationRow("Email Verified", isEmailVerified);
-        addVerificationRow("Device Integrity Passed", devicePassed);
-        addVerificationRow("Season 2 Active", seasonActive);
+        addVerificationRow("One account on this device", devicePassed, "Passed", "Shared device", R.color.error_color);
+        addVerificationRow("Season 2", seasonActive, "Active", "Not started", R.color.textTertiary);
     }
 
-    private void addVerificationRow(String label, boolean met) {
+    private void addVerificationRow(String label, boolean met, String metText, String unmetText, int unmetColor) {
         LinearLayout row = new LinearLayout(requireContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -523,11 +525,11 @@ public class ProfileFragment extends Fragment {
         row.addView(tv);
 
         TextView status = new TextView(requireContext());
-        status.setText(met ? "Verified" : "Pending");
+        status.setText(met ? metText : unmetText);
         status.setTextSize(13);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
         status.setTextColor(ContextCompat.getColor(requireContext(),
-                met ? R.color.success : R.color.textTertiary));
+                met ? R.color.success : unmetColor));
         row.addView(status);
 
         profileVerificationRows.addView(row);
@@ -823,7 +825,11 @@ public class ProfileFragment extends Fragment {
     private void populateSeasonVaultUI(UserRepository.UserProfile user) {
         if (!isAdded()) return;
 
-        double legacyTotalCoins = user.legacyTotalCoins;
+        // Season 1 row = everything earned before this season (balance - season coins). The
+        // archived snapshot (legacyTotalCoins) only counted Season 1 mining, so grants credited
+        // before Season 2 were missing and the two rows didn't add up to the balance.
+        double legacyTotalCoins = Math.max(user.legacyTotalCoins, user.balance - user.seasonCoins);
+        if (user.legacyTotalCoins <= 0) legacyTotalCoins = 0; // new users: Season 1 not completed
 
         if (profileActiveSeasonCoins != null) {
             double initialLiveCoins = UserRepository.getInstance().getLiveSeasonCoins(getContext());

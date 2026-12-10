@@ -95,6 +95,7 @@
 
                     <ImageView
                         android:id="@+id/homeEditProfileIcon"
+            android:visibility="gone"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:layout_marginStart="4dp"
@@ -203,6 +204,7 @@
              Display-only, zero RTDB cost - never labeled wallet/crypto/mainnet address. -->
         <LinearLayout
             android:id="@+id/homeNodeIdPill"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
@@ -1271,13 +1273,13 @@
                         android:layout_height="24dp"
                         android:src="@drawable/ic_article"
                         app:tint="@color/textSecondary"
-                        android:contentDescription="Ledger"/>
+                        android:contentDescription="Wallet"/>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Ledger"
+                        android:text="Wallet"
                         android:textColor="@color/textPrimary"
                         android:textSize="12sp"
                         android:textAllCaps="false"

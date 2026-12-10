@@ -430,6 +430,7 @@
         <!-- ANNOUNCEMENTS NAV -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/profileAnnouncementsCard"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_md"
@@ -486,6 +487,7 @@
         <!-- HOW IT WORKS & FEATURES GUIDE -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/profileHowItWorksCard"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_sm"
@@ -538,170 +540,6 @@
                     android:importantForAccessibility="no"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <!-- ============================================================ -->
-        <!-- ACCOUNT                                                      -->
-        <!-- ============================================================ -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_lg"
-            android:layout_marginBottom="@dimen/spacing_sm"
-            android:text="Account"
-            android:textColor="@color/textTertiary"
-            android:textSize="@dimen/text_overline"
-            android:fontFamily="sans-serif-medium"/>
-
-        <!-- Account: was a separate Account & security screen; its contents live here now. -->
-        <LinearLayout
-            android:id="@+id/profileAccountCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_swiss_card"
-            android:orientation="vertical"
-            android:paddingVertical="4dp">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:minHeight="48dp"
-                android:paddingHorizontal="@dimen/card_padding_md">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Email"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="@dimen/text_body_small"/>
-                <TextView
-                    android:id="@+id/accountEmailText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:ellipsize="middle"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="@dimen/text_body_small"/>
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:minHeight="48dp"
-                android:paddingHorizontal="@dimen/card_padding_md">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="This device"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="@dimen/text_body_small"/>
-                <TextView
-                    android:id="@+id/accountDeviceText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:ellipsize="middle"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="@dimen/text_body_small"/>
-            </LinearLayout>
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/borderColor"/>
-            <LinearLayout
-                android:id="@+id/accountPasswordRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:minHeight="52dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackground"
-                android:paddingHorizontal="@dimen/card_padding_md">
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_lock"
-                    app:tint="@color/textSecondary"
-                    android:importantForAccessibility="no"/>
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:text="Reset password"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="@dimen/text_body_small"
-                    android:fontFamily="sans-serif-medium"/>
-                <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:src="@drawable/arrow"
-                    app:tint="@color/textTertiary"
-                    android:importantForAccessibility="no"/>
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/accountLogoutRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:minHeight="52dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackground"
-                android:paddingHorizontal="@dimen/card_padding_md">
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_logout"
-                    app:tint="@color/textSecondary"
-                    android:importantForAccessibility="no"/>
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:text="Log out"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="@dimen/text_body_small"
-                    android:fontFamily="sans-serif-medium"/>
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/accountDeleteRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:minHeight="52dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackground"
-                android:paddingHorizontal="@dimen/card_padding_md">
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/trash"
-                    app:tint="@color/error_color"
-                    android:importantForAccessibility="no"/>
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:text="Delete account"
-                    android:textColor="@color/error_color"
-                    android:textSize="@dimen/text_body_small"
-                    android:fontFamily="sans-serif-medium"/>
-            </LinearLayout>
-        </LinearLayout>
 
         <!-- ============================================================ -->
         <!-- NOTIFICATIONS                                                -->
@@ -1092,6 +930,171 @@
                 app:tint="@color/textTertiary"
                 android:contentDescription="Arrow"/>
         </LinearLayout>
+
+        <!-- ============================================================ -->
+        <!-- ACCOUNT                                                      -->
+        <!-- ============================================================ -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:layout_marginBottom="@dimen/spacing_sm"
+            android:text="Account"
+            android:textColor="@color/textTertiary"
+            android:textSize="@dimen/text_overline"
+            android:fontFamily="sans-serif-medium"/>
+
+        <!-- Account: was a separate Account & security screen; its contents live here now. -->
+        <LinearLayout
+            android:id="@+id/profileAccountCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_swiss_card"
+            android:orientation="vertical"
+            android:paddingVertical="4dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:paddingHorizontal="@dimen/card_padding_md">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Email"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_body_small"/>
+                <TextView
+                    android:id="@+id/accountEmailText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/spacing_md"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:ellipsize="middle"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"/>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:paddingHorizontal="@dimen/card_padding_md">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="This device"
+                    android:textColor="@color/textSecondary"
+                    android:textSize="@dimen/text_body_small"/>
+                <TextView
+                    android:id="@+id/accountDeviceText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/spacing_md"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:ellipsize="middle"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"/>
+            </LinearLayout>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/borderColor"/>
+            <LinearLayout
+                android:id="@+id/accountPasswordRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="@dimen/card_padding_md">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/textSecondary"
+                    android:importantForAccessibility="no"/>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/spacing_md"
+                    android:text="Reset password"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:fontFamily="sans-serif-medium"/>
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/arrow"
+                    app:tint="@color/textTertiary"
+                    android:importantForAccessibility="no"/>
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/accountLogoutRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="@dimen/card_padding_md">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/ic_logout"
+                    app:tint="@color/textSecondary"
+                    android:importantForAccessibility="no"/>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/spacing_md"
+                    android:text="Log out"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="@dimen/text_body_small"
+                    android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/accountDeleteRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="@dimen/card_padding_md">
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:src="@drawable/trash"
+                    app:tint="@color/error_color"
+                    android:importantForAccessibility="no"/>
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/spacing_md"
+                    android:text="Delete account"
+                    android:textColor="@color/error_color"
+                    android:textSize="@dimen/text_body_small"
+                    android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+        </LinearLayout>
+
 
         <!-- Version Text -->
         <TextView
