@@ -157,26 +157,25 @@ public class ReferralUtils {
             }
 
             if (code == null || code.isEmpty()) return;
-
-            String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
-            String message = "Join my Lynx Network Squad\n\n" +
-                    "Earn LYX tokens directly from your mobile phone. Use my referral code: " + code + " to receive:\n\n" +
-                    "50 LYX Instant Welcome Bonus\n" +
-                    "+20% Shared Earning Boost\n" +
-                    "Squad Earning Multipliers Forever\n\n" +
-                    "Download App: " + inviteLink + "\n" +
-                    "Referral Code: " + code;
-
-            Intent shareIntent = new Intent(Intent.ACTION_SEND);
-            shareIntent.setType("text/plain");
-            shareIntent.putExtra(Intent.EXTRA_TEXT, message);
-            shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Join my Lynx Network Squad");
-            Intent chooser = Intent.createChooser(shareIntent, "Share Referral Link via");
-            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(chooser);
+            shareReferralCode(ctx, code);
         } catch (Exception e) {
             Log.e(TAG, "Error sharing referral", e);
         }
+    }
+
+    /**
+     * Shares an invite for {@code code}: the invite banner plus this text. Every reward named
+     * here must match economy.js (WELCOME_GRANT 10 + INVITE_BONUS 10, both credited with the
+     * first mining session); the old text promised 50 LYX and a +20% boost that don't exist.
+     */
+    public static void shareReferralCode(Context ctx, String code) {
+        if (ctx == null || code == null || code.isEmpty()) return;
+        String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
+        String message = "Join my squad on Lynx Network and mine LYX every day from your phone.\n\n"
+                + "Use my invite code " + code + " when you sign up: you get +10 LYX on top of the "
+                + "10 LYX welcome grant with your first mining session.\n\n"
+                + "Download: " + inviteLink;
+        ShareCardGenerator.shareInvite(ctx, code, "Join my Lynx Network squad", message);
     }
 
     public static void copyReferralCode(Context ctx, String code) {

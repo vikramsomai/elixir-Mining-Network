@@ -891,14 +891,8 @@ public class UserRepository {
      * Dual-sided referral share with native Android Share Sheet.
      */
     public static void shareReferral(@NonNull Activity activity, @NonNull String referralCode) {
-        String msg = "Join Lynx Network with my code " + referralCode + " to claim +1 Bonus Squad Boost on Day 1\n\n"
-                + "Earn daily loyalty points and compete in monthly season leaderboards:\n"
-                + "https://play.google.com/store/apps/details?id=network.lynx.app";
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_SUBJECT, "Join Lynx Network");
-        intent.putExtra(Intent.EXTRA_TEXT, msg);
-        activity.startActivity(Intent.createChooser(intent, "Invite Friends via"));
+        // One invite everywhere: banner image + truthful text (ReferralUtils.shareReferralCode).
+        ReferralUtils.shareReferralCode(activity, referralCode);
     }
 
     /**
@@ -906,7 +900,7 @@ public class UserRepository {
      */
     public static void shareStreak(@NonNull Activity activity, int streakDays, @NonNull String referralCode) {
         String msg = "I'm on a " + streakDays + "-day streak on Lynx Network\n\n"
-                + "Join with my code " + referralCode + " to claim your starter bonus and join the active Season:\n"
+                + "Join with my code " + referralCode + " for +10 LYX with your first mining session:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
@@ -920,7 +914,7 @@ public class UserRepository {
      */
     public static void shareRank(@NonNull Activity activity, int rank, @NonNull String referralCode) {
         String msg = "I am currently ranked #" + rank + " on the Lynx Network Season Leaderboard\n\n"
-                + "Use my code " + referralCode + " for a +1 Bonus Squad Boost this Season:\n"
+                + "Use my code " + referralCode + " for +10 LYX with your first mining session:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");

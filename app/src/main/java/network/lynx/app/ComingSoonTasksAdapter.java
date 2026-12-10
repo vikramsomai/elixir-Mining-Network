@@ -565,16 +565,8 @@ public class ComingSoonTasksAdapter extends RecyclerView.Adapter<ComingSoonTasks
         userRef.child("referralCode").get().addOnSuccessListener(snapshot -> {
             String referralCode = snapshot.getValue(String.class);
             if (referralCode != null) {
-                String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + referralCode;
-                String message = "Join Lynx Network and earn rewards. Use my referral code: " + referralCode +
-                        "\nDownload here: " + inviteLink +
-                        "\n\nWe both get speed boosts and you earn 20% of my rewards";
-                Intent sendIntent = new Intent();
-                sendIntent.setAction(Intent.ACTION_SEND);
-                sendIntent.putExtra(Intent.EXTRA_TEXT, message);
-                sendIntent.setType("text/plain");
-                Intent shareIntent = Intent.createChooser(sendIntent, "Share via");
-                context.startActivity(shareIntent);
+                // Same invite as everywhere else (the old text promised "20% of my rewards").
+                ReferralUtils.shareReferralCode(context, referralCode);
             }
         });
     }

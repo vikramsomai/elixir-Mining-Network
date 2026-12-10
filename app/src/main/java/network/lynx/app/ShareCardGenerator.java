@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.net.Uri;
 
@@ -43,6 +45,122 @@ public final class ShareCardGenerator {
         public String joinCode = "";
     }
 
+    // Same shapes as res/drawable/ic_lynx_mark.xml (52x52 viewport after its translate).
+    private static final String MARK_BODY = "M 41.2,34.4 L 60.0,49.8 L 78.8,34.4 L 83.9,60.0 L 60.0,83.9 L 36.1,60.0 Z "
+            + "M 46.3,43.8 L 43.8,58.3 L 60.0,74.4 L 76.2,58.3 L 73.7,43.8 L 60.0,55.8 Z";
+    private static final String MARK_CORE = "M 60.0,59.6 L 65.6,65.1 L 60.0,70.7 L 54.4,65.1 Z";
+
+    /** Draws the Lynx mark (light body, orange core) in a size x size box at (left, top). */
+    static void drawMark(Canvas c, float left, float top, float size) {
+        Matrix m = new Matrix();
+        m.setTranslate(-34f, -33.15f);
+        m.postScale(size / 52f, size / 52f);
+        m.postTranslate(left, top);
+        Path body = androidx.core.graphics.PathParser.createPathFromPathData(MARK_BODY);
+        body.setFillType(Path.FillType.EVEN_ODD);
+        body.transform(m);
+        Path core = androidx.core.graphics.PathParser.createPathFromPathData(MARK_CORE);
+        core.transform(m);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(FG);
+        c.drawPath(body, p);
+        p.setColor(ACCENT);
+        c.drawPath(core, p);
+    }
+
+    /**
+     * Invite banner sent with the invite link (1200x630, the usual link-preview shape), so
+     * chats show the Lynx brand and the code instead of the store page's preview.
+     * Claims must match economy.js: +10 LYX invite bonus with the first mining session.
+     */
+    public static Bitmap buildInviteBanner(String code) {
+        final int bw = 1200, bh = 630, m = 72;
+        Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(BG);
+        c.drawRect(0, 0, bw, bh, p);
+
+        // Brand row
+        drawMark(c, m, m - 6, 64);
+        p.setColor(FG);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTextSize(36);
+        c.drawText("Lynx Network", m + 84, m + 40, p);
+
+        // Headline + line
+        p.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        p.setTextSize(84);
+        c.drawText("Join my squad", m, 268, p);
+        p.setColor(MUTED);
+        p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        p.setTextSize(36);
+        c.drawText("Mine LYX every day from your phone.", m, 326, p);
+
+        // Code box
+        int boxTop = 380, boxH = 128;
+        p.setColor(HAIRLINE);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3f);
+        c.drawRect(m, boxTop, bw - m, boxTop + boxH, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(MUTED);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTextSize(26);
+        c.drawText("INVITE CODE", m + 36, boxTop + 46, p);
+        p.setColor(ACCENT);
+        p.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        p.setTextSize(58);
+        c.drawText(code == null ? "" : code, m + 36, boxTop + 106, p);
+        p.setColor(FG);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTextSize(30);
+        String bonus = "+10 LYX bonus with this code";
+        c.drawText(bonus, bw - m - 36 - p.measureText(bonus), boxTop + 96, p);
+
+        // Footer
+        p.setColor(MUTED);
+        p.setTextSize(28);
+        c.drawText("Get it on Google Play", m, bh - 44, p);
+        return bmp;
+    }
+
+    /** Shares the invite text with the invite banner attached (text-only if the image fails). */
+    public static void shareInvite(Context ctx, String code, String subject, String text) {
+        if (ctx == null) return;
+        final Context appCtx = ctx.getApplicationContext();
+        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(() -> {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.putExtra(Intent.EXTRA_SUBJECT, subject);
+            send.putExtra(Intent.EXTRA_TEXT, text);
+            send.setType("text/plain");
+            try {
+                Bitmap bmp = buildInviteBanner(code);
+                File dir = new File(appCtx.getCacheDir(), "shared_cards");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, "lynx_invite.png");
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                }
+                bmp.recycle();
+                Uri uri = FileProvider.getUriForFile(appCtx, appCtx.getPackageName() + ".fileprovider", out);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Throwable ignored) {
+                // Image is a nice-to-have: fall back to sharing the text alone.
+            }
+            Intent chooser = Intent.createChooser(send, "Share invite via");
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            main.post(() -> {
+                try {
+                    appCtx.startActivity(chooser);
+                } catch (Exception ignored) {}
+            });
+        }, "InviteShare").start();
+    }
+
     /** Builds the card bitmap (ARGB_8888, 1080x1350). */
     public static Bitmap build(CardData data) {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -65,17 +183,8 @@ public final class ShareCardGenerator {
         p.setTextSize(34);
         c.drawText(data.kicker.toUpperCase(Locale.US), margin, margin + 110, p);
 
-        // LX monogram top-right
-        p.setColor(FG);
-        p.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
-        p.setTextSize(96);
-        String lx = "LX";
-        float lxW = p.measureText(lx);
-        c.drawText(lx, W - margin - lxW, margin + 120, p);
-        // recolor X portion accent for brand
-        p.setColor(ACCENT);
-        float lW = p.measureText("L");
-        c.drawText("X", W - margin - p.measureText("X"), margin + 120, p);
+        // Lynx mark top-right
+        drawMark(c, W - margin - 110, margin + 10, 110);
 
         // Headline
         p.setColor(FG);

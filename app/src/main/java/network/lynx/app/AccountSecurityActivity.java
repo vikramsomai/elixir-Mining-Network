@@ -468,20 +468,15 @@ public class AccountSecurityActivity extends AppCompatActivity {
     }
 
     private void shareReferralCode() {
-        String referralCode = referralCodeView != null ? referralCodeView.getText().toString() : "";
+        String referralCode = referralCodeView != null ? referralCodeView.getText().toString().trim() : "";
+        // Same invite as the Squad tab. No code on screen yet: let ReferralUtils find the
+        // user's real code (this used to invent one from the user id, and linked to
+        // lynx.network/join, which returns 404).
         if (referralCode.isEmpty() || referralCode.equals("XXXXXX")) {
-            referralCode = rawUserId != null ? rawUserId.substring(0, Math.min(6, rawUserId.length())) : "LYNX";
+            ReferralUtils.shareReferral(this);
+        } else {
+            ReferralUtils.shareReferralCode(this, referralCode);
         }
-
-        String shareMessage = "Join my Lynx Squad\n"
-                + "Use my invite code: " + referralCode + " to activate your account and earn +10% boost\n\n"
-                + "Download the app: https://lynx.network/join?ref=" + referralCode;
-
-        Intent shareIntent = new Intent(Intent.ACTION_SEND);
-        shareIntent.setType("text/plain");
-        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Lynx Mining Invitation");
-        shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage);
-        startActivity(Intent.createChooser(shareIntent, "Share Referral Code via"));
     }
 
     private void handlePasswordManagement() {

@@ -1274,7 +1274,7 @@ exports.bindReferral = functions.https.onCall(async (data, context) => {
     isActive: false,
     totalCommission: 0,
   });
-  return {ok: true, message: "Referral linked. Complete 3 active days to unlock your 500 LYX bonus."};
+  return {ok: true, message: "Referral linked. Your +10 LYX invite bonus arrives with your first mining session."};
 });
 
 /** The caller's own referred users, with only the fields the squad screen shows. */
