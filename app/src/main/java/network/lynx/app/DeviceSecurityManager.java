@@ -68,41 +68,24 @@ public class DeviceSecurityManager {
         DatabaseReference devicesRef = FirebaseDatabase.getInstance().getReference("devices").child(deviceId);
         DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(uid);
 
-        devicesRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                String boundUid = snapshot.getValue(String.class);
-
-                if (boundUid == null) {
-                    // First time device is registered: link to this uid
-                    devicesRef.setValue(uid, (error, ref) -> {
-                        if (error != null) {
-                            Log.w(TAG, "devicesRef write notice: " + error.getMessage());
-                        }
-                    });
-                    userRef.child("deviceId").setValue(deviceId);
-                    prefs.edit().putBoolean("is_multi_account", false).apply();
-                    callback.onVerified(false);
-                } else if (boundUid.equals(uid)) {
-                    // Correct matching account
-                    userRef.child("deviceId").setValue(deviceId);
-                    prefs.edit().putBoolean("is_multi_account", false).apply();
-                    callback.onVerified(false);
-                } else {
-                    // MULTI-ACCOUNT DETECTED: Device is already registered to a different user!
-                    Log.w(TAG, "Multi-account detected! Device " + deviceId + " is bound to " + boundUid + " but logged in as " + uid);
-                    userRef.child("multiAccountFlag").setValue(true);
-                    userRef.child("deviceId").setValue(deviceId);
-                    prefs.edit().putBoolean("is_multi_account", true).apply();
-                    callback.onVerified(true);
-                }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Log.w(TAG, "Device verification cancelled (permission denied or offline): " + error.getMessage());
-                // Permissive fallback: do not block legitimate users if rules restrict /devices
+        // Claim the device with a write instead of reading who owns it. The rules accept
+        // devices/{id} = uid only if the entry is empty or already ours, and the server decides
+        // that, so a stale offline-cache copy can't make the real owner look like a second
+        // account (reads here were answered from the cache and flagged the owner on every start).
+        devicesRef.setValue(uid, (error, ref) -> {
+            if (error == null) {
                 userRef.child("deviceId").setValue(deviceId);
+                prefs.edit().putBoolean("is_multi_account", false).apply();
+                callback.onVerified(false);
+            } else if (error.getCode() == DatabaseError.PERMISSION_DENIED) {
+                // Device already registered to a different account.
+                Log.w(TAG, "Multi-account detected on device " + deviceId);
+                userRef.child("multiAccountFlag").setValue(true);
+                userRef.child("deviceId").setValue(deviceId);
+                prefs.edit().putBoolean("is_multi_account", true).apply();
+                callback.onVerified(true);
+            } else {
+                Log.w(TAG, "Device verification skipped: " + error.getMessage());
                 callback.onVerified(false);
             }
         });

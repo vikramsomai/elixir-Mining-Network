@@ -838,6 +838,15 @@ public class HomeFragment extends Fragment {
         }
         loadHomeLeaderboard(view);
 
+        // Tapping the balance opens the Wallet breakdown (it did nothing before).
+        View balanceHero = view.findViewById(R.id.cardPrimaryHero);
+        if (balanceHero != null) {
+            balanceHero.setOnClickListener(v -> {
+                HapticUtil.lightClick(v);
+                startActivity(new android.content.Intent(requireContext(), WalletActivity.class));
+            });
+        }
+
         View actionLedger = view.findViewById(R.id.actionLedger);
         if (actionLedger != null) {
             actionLedger.setOnClickListener(v -> {

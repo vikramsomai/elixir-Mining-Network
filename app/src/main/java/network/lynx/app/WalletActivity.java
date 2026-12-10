@@ -168,13 +168,15 @@ public class WalletActivity extends AppCompatActivity {
                 if (Double.isNaN(season1Coins) || season1Coins < 0.0) {
                     season1Coins = 0.0;
                 }
+                // Same as Profile: everything earned before this season, so Season 1 + season
+                // = total (the archived snapshot missed grants credited before Season 2).
+                if (season1Coins > 0.0) season1Coins = Math.max(season1Coins, totalCoins - seasonCoins);
                 int streakCount = (int) UserDataSanitizer.getLongSafe(snapshot, "streakCount", 0L);
                 double lastStreakReward = UserDataSanitizer.getDoubleSafe(snapshot, "lastStreakReward", 0.0);
 
+                // Verified only: falling back to referralCount showed invited-but-unverified
+                // friends as "verified" (Squad tab said 0 for the same account).
                 long verifiedReferrals = UserDataSanitizer.getLongSafe(snapshot, "verifiedReferrals", 0L);
-                if (verifiedReferrals <= 0L) {
-                    verifiedReferrals = UserDataSanitizer.getLongSafe(snapshot, "referralCount", 0L);
-                }
                 int recentJoinCount = 0;
                 DataSnapshot joinsSnap = snapshot.child("recentReferralJoins");
                 if (joinsSnap.exists()) {
