@@ -10,45 +10,12 @@
     android:id="@+id/signupRoot"
     tools:context="network.lynx.app.SignupActivity">
 
+    <!-- Card is centred when it fits; the screen scrolls only on very small phones. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="vertical">
-
-        <!-- Top Section with Welcome -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:paddingHorizontal="@dimen/spacing_xxl"
-            android:paddingTop="@dimen/spacing_xxxl"
-            android:paddingBottom="@dimen/spacing_xl">
-
-            <ImageView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
-                android:src="@drawable/ic_lynx_logo_swiss"
-                android:contentDescription="App Logo" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Join our network"
-                android:textColor="@color/textPrimary"
-                android:textSize="@dimen/text_headline"
-                android:fontFamily="sans-serif-medium"
-                android:layout_marginTop="@dimen/spacing_lg"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Create account to start earning"
-                android:textColor="@color/textSecondary"
-                android:textSize="@dimen/text_body_small"
-                android:layout_marginTop="@dimen/spacing_xs"/>
-
-        </LinearLayout>
 
         <!-- Form Card -->
         <com.google.android.material.card.MaterialCardView
@@ -67,7 +34,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/spacing_xxl">
+                android:paddingHorizontal="@dimen/spacing_xxl"
+                android:paddingVertical="@dimen/spacing_xl">
 
                 <!-- Title -->
                 <TextView
@@ -85,7 +53,7 @@
                     android:textColor="@color/textSecondary"
                     android:textSize="@dimen/text_body_small"
                     android:layout_marginTop="@dimen/spacing_xs"
-                    android:layout_marginBottom="@dimen/spacing_xl"/>
+                    android:layout_marginBottom="@dimen/spacing_md"/>
 
                 <!-- Username Field -->
                 <TextView
@@ -99,14 +67,14 @@
                 <LinearLayout
                     android:id="@+id/usernameContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_input_box_selector"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:layout_marginBottom="@dimen/spacing_md"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:layout_marginBottom="@dimen/spacing_sm"
                     android:addStatesFromChildren="true">
 
                     <ImageView
@@ -151,14 +119,14 @@
                 <LinearLayout
                     android:id="@+id/emailContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_input_box_selector"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:layout_marginBottom="@dimen/spacing_md"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:layout_marginBottom="@dimen/spacing_sm"
                     android:addStatesFromChildren="true">
 
                     <ImageView
@@ -202,14 +170,14 @@
                 <LinearLayout
                     android:id="@+id/passwordContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_input_box_selector"
                     android:paddingStart="16dp"
                     android:paddingEnd="8dp"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:layout_marginBottom="@dimen/spacing_md"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:layout_marginBottom="@dimen/spacing_sm"
                     android:addStatesFromChildren="true">
 
                     <ImageView
@@ -266,14 +234,14 @@
                 <LinearLayout
                     android:id="@+id/referralContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:background="@drawable/bg_input_box_selector"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:layout_marginBottom="@dimen/spacing_lg"
+                    android:layout_marginTop="@dimen/spacing_xs"
+                    android:layout_marginBottom="@dimen/spacing_md"
                     android:addStatesFromChildren="true">
 
                     <ImageView
@@ -311,7 +279,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="@dimen/spacing_xl">
+                    android:layout_marginBottom="@dimen/spacing_md">
 
                     <com.google.android.material.checkbox.MaterialCheckBox
                         android:id="@+id/termsCheckBox"
@@ -353,7 +321,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginVertical="@dimen/spacing_xl">
+                    android:layout_marginVertical="@dimen/spacing_md">
 
                     <View
                         android:layout_width="0dp"
@@ -415,7 +383,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center"
-                    android:layout_marginTop="@dimen/spacing_xl">
+                    android:layout_marginTop="@dimen/spacing_sm">
 
                     <TextView
                         android:layout_width="wrap_content"

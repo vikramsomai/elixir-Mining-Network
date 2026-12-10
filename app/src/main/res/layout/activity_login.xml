@@ -1,29 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<!-- Scrolls only when the brand block and the form don't both fit (short screens, large
+     font sizes): the brand block used to spill over the card and under the status bar. -->
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="never"
+    android:scrollbars="none"
     android:background="@color/backgroundColor"
     tools:context="network.lynx.app.LoginActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
     <!-- Top Section with Welcome -->
     <LinearLayout
         android:id="@+id/topSection"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:gravity="center"
         android:paddingHorizontal="@dimen/spacing_xxl"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottomCard"
-        app:layout_constraintHeight_min="200dp">
+        android:paddingVertical="@dimen/spacing_sm">
 
         <ImageView
-            android:layout_width="84dp"
-            android:layout_height="84dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:src="@drawable/ic_lynx_logo_swiss"
             android:contentDescription="App Logo" />
 
@@ -51,7 +60,6 @@
         android:id="@+id/bottomCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="parent"
         app:cardBackgroundColor="@color/cardBackground"
         app:cardCornerRadius="@dimen/corner_radius_xxl"
         app:cardElevation="0dp"
@@ -82,7 +90,7 @@
                 android:textColor="@color/textSecondary"
                 android:textSize="@dimen/text_body_small"
                 android:layout_marginTop="@dimen/spacing_xs"
-                android:layout_marginBottom="@dimen/spacing_xxl"/>
+                android:layout_marginBottom="@dimen/spacing_lg"/>
 
             <!-- Email Field -->
             <TextView
@@ -155,7 +163,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="8dp"
                 android:layout_marginTop="@dimen/spacing_sm"
-                android:layout_marginBottom="@dimen/spacing_xxl"
+                android:layout_marginBottom="@dimen/spacing_xs"
                 android:addStatesFromChildren="true">
 
                 <ImageView
@@ -206,8 +214,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="end"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="16dp">
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="12dp">
 
                 <TextView
                     android:id="@+id/forgotPassword"
@@ -247,7 +255,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginVertical="@dimen/spacing_xl">
+                android:layout_marginVertical="@dimen/spacing_md">
 
                 <View
                     android:layout_width="0dp"
@@ -309,7 +317,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center"
-                android:layout_marginTop="@dimen/spacing_xxl">
+                android:layout_marginTop="@dimen/spacing_lg">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -332,4 +340,5 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+</ScrollView>

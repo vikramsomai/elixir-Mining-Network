@@ -80,7 +80,11 @@ public class LoginActivity extends AppCompatActivity {
         if (mainView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(mainView, (v, insets) -> {
                 Insets status = insets.getInsets(WindowInsetsCompat.Type.statusBars());
-                v.setPadding(v.getPaddingLeft(), status.top, v.getPaddingRight(), v.getPaddingBottom());
+                // Bottom: clear the navigation bar, or the keyboard while it is open, so the
+                // (scrollable) form can always be scrolled into view.
+                Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                v.setPadding(v.getPaddingLeft(), status.top, v.getPaddingRight(), Math.max(nav.bottom, ime.bottom));
                 return insets;
             });
         }
