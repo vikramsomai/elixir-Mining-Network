@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "187179770639-djgjfr2n3s60ktmhgmocqrlsetk30ok7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "network.lynx.app",
+            "certificate_hash": "716bb3f9084638015783a752eb0b93f11480e1ae"
+          }
+        },
+        {
           "client_id": "187179770639-fo5211mc2b86v37o4g91d5hf3vpl8krn.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
