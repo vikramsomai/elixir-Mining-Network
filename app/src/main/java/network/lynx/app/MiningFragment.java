@@ -130,14 +130,6 @@ public class MiningFragment extends Fragment {
             });
         }
 
-        // Center orb tap
-        if (miningBlobView != null) {
-            miningBlobView.setOnClickListener(v -> {
-                HapticUtil.lightClick(v);
-                onMiningActionTapped();
-            });
-        }
-
         // Primary action button
         if (btnMiningAction != null) {
             btnMiningAction.setOnClickListener(v -> {
@@ -516,7 +508,12 @@ public class MiningFragment extends Fragment {
         }
 
         if (txtMiningTimeLeft != null) {
-            txtMiningTimeLeft.setText(isMiningSessionActive ? formatTimeLeft(remaining) : "No active session");
+            txtMiningTimeLeft.setText(isMiningSessionActive ? formatTimeLeft(remaining) : "");
+            txtMiningTimeLeft.setVisibility(isMiningSessionActive ? View.VISIBLE : View.GONE);
+        }
+        // Idle: the status pill and progress card already say no session is running.
+        if (txtMiningAccrued != null) {
+            txtMiningAccrued.setVisibility(isMiningSessionActive ? View.VISIBLE : View.GONE);
         }
 
         // 6. Mining Streak Card
@@ -607,12 +604,8 @@ public class MiningFragment extends Fragment {
                         txtMiningTimeLeft.setText(formatTimeLeft(remaining));
                     }
                 } else {
-                    if (txtMiningAccrued != null) {
-                        txtMiningAccrued.setText("+0.0000 LYX");
-                    }
-                    if (txtMiningTimeLeft != null) {
-                        txtMiningTimeLeft.setText("No active session");
-                    }
+                    if (txtMiningAccrued != null) txtMiningAccrued.setVisibility(View.GONE);
+                    if (txtMiningTimeLeft != null) txtMiningTimeLeft.setVisibility(View.GONE);
                     // Auto-credit the finished session (cheap no-op unless ended & unsettled).
                     UserRepository.getInstance().settleExpiredSessionIfDue(requireContext(), (start, credited) -> {
                         if (!isAdded() || getContext() == null) return;

@@ -245,7 +245,6 @@
                 android:id="@+id/cardNodeHashrate"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 app:cardBackgroundColor="@color/cardBackground"
                 app:cardCornerRadius="0dp"
@@ -293,9 +292,11 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Card 2: Mining Streak -->
+            <!-- Card 2: Mining Streak. Hidden: it repeated the streak card on Home and only
+                 said "Claim daily on Home". Kept in the layout so its view lookups stay valid. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardMiningStreak"
+                android:visibility="gone"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"

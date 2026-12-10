@@ -50,7 +50,7 @@ public class MiningBlobView extends View {
     private float sessionProgress = 0f;      // 0..1 of the 24h session
     private int securityCircleCount = 0;
     private int activeMinersCount = 0;
-    private String miningStatus = "TAP TO START";
+    private String miningStatus = "READY";
 
     private float phase = 0f;                // 0..1, drives ripple + breathing
     private ValueAnimator animator;
