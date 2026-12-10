@@ -134,6 +134,10 @@
         <meta-data
             android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
             android:value="true" />
+        <!-- Runs the Ads SDK's startup work off the main thread (Home jank at launch). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
 
         <activity
             android:name=".SplashActivity"
