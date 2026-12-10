@@ -106,7 +106,9 @@ public class LynxApplication extends Application {
         startupExecutor.execute(() -> {
             runStartupStep("AdMobPolicyGuardian", AdMobPolicyGuardian::initialize);
             runStartupStep("SessionManager", this::initializeSessionManager);
-            runStartupStep("DataMigration", () -> DataMigrationUtil.migrateReferralDataIfNeeded(this));
+            // (DataMigrationUtil removed: its one-time referral migration read every referred
+            // friend's record and wrote users/{friend}/isActive, which the rules deny - one
+            // client sent 4,400 denied writes in 3 minutes.)
             runStartupStep("MiningInfrastructure", this::initializeMiningInfrastructure);
             // MiningSyncManager reads prefs in its constructor; first use was on the main
             // thread from HomeFragment (ANR in getOrCreateDeviceId). Warm it here instead.

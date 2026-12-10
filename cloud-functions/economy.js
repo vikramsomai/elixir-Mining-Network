@@ -749,13 +749,25 @@ exports.settleEndedSessions = functions
  */
 async function settleDueSessions(from, upTo) {
     const now = upTo || Date.now();
-    const snap = await db.ref("users").orderByChild("sessionEndAt")
-      .startAt(from).endAt(now).once("value");
     const due = [];
-    snap.forEach((c) => {
-      const u = c.val() || {};
-      if (num(u.sessionStartAt) > num(u.lastSettledSessionStartTime)) due.push(c.key);
-    });
+    // Candidates from the Supabase mirror (session_end_at), then 2 small fields each from RTDB:
+    // the RTDB range query downloaded every candidate's whole record just to compare them.
+    const LIMIT = 5000;
+    const uids = await supabaseStats.sessionsEndedBetween(from, now, LIMIT);
+    if (uids && uids.length < LIMIT) {
+      for (const uid of uids) {
+        const u = await readUserFields(uid, ["sessionStartAt", "lastSettledSessionStartTime"]);
+        if (u && num(u.sessionStartAt) > num(u.lastSettledSessionStartTime)) due.push(uid);
+      }
+    } else {
+      // Mirror unavailable (or a full page that may be cut off): the RTDB query as before.
+      const snap = await db.ref("users").orderByChild("sessionEndAt")
+        .startAt(from).endAt(now).once("value");
+      snap.forEach((c) => {
+        const u = c.val() || {};
+        if (num(u.sessionStartAt) > num(u.lastSettledSessionStartTime)) due.push(c.key);
+      });
+    }
     if (!due.length) return 0;
     let failed = 0;
     const config = await readConfig();
