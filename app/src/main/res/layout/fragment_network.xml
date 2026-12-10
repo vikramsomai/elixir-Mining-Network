@@ -79,11 +79,12 @@
                     android:id="@+id/statNextHalving"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="@dimen/spacing_sm"/>
+                    android:layout_weight="1"/>
 
+                <!-- Active Squad repeated the Squad tab; hidden. -->
                 <network.lynx.app.components.StatCard
                     android:id="@+id/statActiveSquad"
+                    android:visibility="gone"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"

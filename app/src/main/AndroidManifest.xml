@@ -80,14 +80,6 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Patra" />
         <activity
-            android:name=".AccountSecurityActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
-            android:name=".ProfileEditActivity"
-            android:screenOrientation="portrait"
-            android:exported="false" />
-        <activity
             android:name=".RewardsHubActivity"
             android:screenOrientation="portrait"
             android:exported="false" />

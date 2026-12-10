@@ -779,8 +779,7 @@ public class HomeFragment extends Fragment {
         if (homeEditProfileIcon != null) {
             homeEditProfileIcon.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
-                startActivity(new android.content.Intent(requireContext(), AccountSecurityActivity.class)
-                        .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true));
+                openUsernameEdit();
             });
         }
         if (homeNotificationButton != null) {
@@ -886,7 +885,8 @@ public class HomeFragment extends Fragment {
                 }
             });
         }
-        loadHomeNetworkNews();
+        // News card hidden on Home (the Network tab has the same "Lynx ecosystem news" row);
+        // skip its /config/news read too.
 
         if (homeNodeIdPill != null) {
             homeNodeIdPill.setOnClickListener(v -> copyNodeIdToClipboard());
@@ -980,14 +980,13 @@ public class HomeFragment extends Fragment {
             shareStreakCard.setOnClickListener(v -> shareMyStreak());
         }
 
-        // Starter Checklist Step 1: Set Your Username via Account & Security
+        // Starter Checklist Step 1: Set Your Username
         if (starterStep1 != null) {
             starterStep1.setOnClickListener(v -> {
                 HapticUtil.lightClick(v);
                 markStarterStep(1);
                 if (isAdded()) {
-                    startActivity(new android.content.Intent(requireContext(), AccountSecurityActivity.class)
-                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true));
+                    openUsernameEdit();
                 }
             });
         }
@@ -1650,6 +1649,13 @@ public class HomeFragment extends Fragment {
 
     private String formatStreakLyx(double amount) {
         return amount == Math.floor(amount) ? String.valueOf((long) amount) : String.valueOf(amount);
+    }
+
+    /** Username dialog (was on the removed Account & security screen). */
+    private void openUsernameEdit() {
+        if (!isAdded()) return;
+        UserRepository.UserProfile u = UserRepository.getInstance().getCurrentUser();
+        new AccountActions(requireActivity()).editUsername(u != null ? u.username : "", null);
     }
 
     /** Compact Home card: single read of /config/news cached for 30 minutes to minimize RTDB reads. */

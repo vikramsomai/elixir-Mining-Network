@@ -49,7 +49,9 @@ public class ProfileFragment extends Fragment {
     private View profileEditIcon;
     private TextView profileAvatarInitial;
     // Account & Security
-    private View profileAccountSecurityCard;
+    private TextView accountEmailText, accountDeviceText;
+    private View accountPasswordRow, accountLogoutRow, accountDeleteRow;
+    private AccountActions accountActions;
     // Node ID (single source of truth: UserRepository.getNodeHexId()/getShortNodeHexId())
     private View profileNodeIdPill;
     private TextView profileNodeIdText;
@@ -197,7 +199,11 @@ public class ProfileFragment extends Fragment {
         profileUsername = view.findViewById(R.id.profileUsername);
         profileEditIcon = view.findViewById(R.id.profileEditIcon);
         profileAvatarInitial = view.findViewById(R.id.profileAvatarInitial);
-        profileAccountSecurityCard = view.findViewById(R.id.profileAccountSecurityCard);
+        accountEmailText = view.findViewById(R.id.accountEmailText);
+        accountDeviceText = view.findViewById(R.id.accountDeviceText);
+        accountPasswordRow = view.findViewById(R.id.accountPasswordRow);
+        accountLogoutRow = view.findViewById(R.id.accountLogoutRow);
+        accountDeleteRow = view.findViewById(R.id.accountDeleteRow);
         profileNodeIdPill = view.findViewById(R.id.profileNodeIdPill);
         profileNodeIdText = view.findViewById(R.id.profileNodeIdText);
         profileNodeIdCopyIcon = view.findViewById(R.id.profileNodeIdCopyIcon);
@@ -584,26 +590,34 @@ public class ProfileFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        // Tap the name / handle / security card to open Account & Security (where username edit is hosted).
-        if (profileName != null) {
-            profileName.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
-                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
+        // Account actions live on this tab (the separate Account & security screen is gone).
+        accountActions = new AccountActions(requireActivity());
+        View.OnClickListener editName = v -> {
+            if (!isAdded()) return;
+            String current = profileName != null ? profileName.getText().toString() : "";
+            accountActions.editUsername(current, newName -> {
+                if (!isAdded()) return;
+                if (profileName != null) profileName.setText(newName);
+                if (profileUsername != null) profileUsername.setText("@" + newName);
+            });
+        };
+        if (profileName != null) profileName.setOnClickListener(editName);
+        if (profileUsername != null) profileUsername.setOnClickListener(editName);
+        if (profileEditIcon != null) profileEditIcon.setOnClickListener(editName);
+
+        com.google.firebase.auth.FirebaseUser fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+        if (accountEmailText != null) {
+            String email = fbUser != null ? fbUser.getEmail() : null;
+            accountEmailText.setText(email != null && !email.isEmpty() ? email : "Not set");
         }
-        if (profileUsername != null) {
-            profileUsername.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
-                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
+        if (accountDeviceText != null) accountDeviceText.setText(AccountActions.deviceName());
+        if (accountPasswordRow != null) {
+            // Google / Facebook sign-ins have no password to reset.
+            accountPasswordRow.setVisibility(accountActions.hasPassword() ? View.VISIBLE : View.GONE);
+            accountPasswordRow.setOnClickListener(v -> accountActions.resetPassword());
         }
-        if (profileEditIcon != null) {
-            profileEditIcon.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)
-                            .putExtra(AccountSecurityActivity.EXTRA_EDIT_USERNAME, true)));
-        }
-        if (profileAccountSecurityCard != null) {
-            profileAccountSecurityCard.setOnClickListener(v ->
-                    startActivity(new Intent(requireContext(), AccountSecurityActivity.class)));
-        }
+        if (accountLogoutRow != null) accountLogoutRow.setOnClickListener(v -> accountActions.confirmLogout());
+        if (accountDeleteRow != null) accountDeleteRow.setOnClickListener(v -> accountActions.confirmDeleteAccount());
         if (profileNodeIdPill != null) {
             profileNodeIdPill.setOnClickListener(v -> copyNodeIdToClipboard());
         }
