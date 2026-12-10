@@ -77,6 +77,8 @@ public class UserRepository {
         /** Base part of the session rate (0 = session started before the base/bonus split). */
         public double sessionBaseRate = 0.0;
         public double sessionBonusCap = 0.0;
+        /** Base LYX cap stored at session start (halving-aware); 0 = pre-halving 500. */
+        public double sessionBaseCap = 0.0;
         /** Verified referrals mining right now (counted at session start). */
         public int activeReferrals = 0;
         /** Mid-session 2x windows the server added (economy.js addBoostSegment): {from, to, extraRate}. */
@@ -184,6 +186,7 @@ public class UserRepository {
         currentUser.sessionEffectiveRate = 0.0;
         currentUser.sessionBaseRate = 0.0;
         currentUser.sessionBonusCap = 0.0;
+        currentUser.sessionBaseCap = 0.0;
         currentUser.activeReferrals = 0;
         currentUser.lastSettledSessionStartTime = 0L;
         currentUser.boostExpiresAt = 0L;
@@ -361,6 +364,7 @@ public class UserRepository {
                 currentUser.sessionEffectiveRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionEffectiveRate", currentUser.sessionEffectiveRate);
                 currentUser.sessionBaseRate = UserDataSanitizer.getDoubleSafe(snapshot, "sessionBaseRate", 0.0);
                 currentUser.sessionBonusCap = UserDataSanitizer.getDoubleSafe(snapshot, "sessionBonusCap", 0.0);
+                currentUser.sessionBaseCap = UserDataSanitizer.getDoubleSafe(snapshot, "sessionBaseCap", 0.0);
                 currentUser.activeReferrals = (int) UserDataSanitizer.getLongSafe(snapshot, "activeReferrals", 0L);
                 currentUser.lastSettledSessionStartTime = UserDataSanitizer.getLongSafe(snapshot, "lastSettledSessionStartTime", currentUser.lastSettledSessionStartTime);
                 currentUser.sessionBoostSegments.clear();
@@ -900,7 +904,7 @@ public class UserRepository {
      */
     public static void shareStreak(@NonNull Activity activity, int streakDays, @NonNull String referralCode) {
         String msg = "I'm on a " + streakDays + "-day streak on Lynx Network\n\n"
-                + "Join with my code " + referralCode + " for +10 LYX with your first mining session:\n"
+                + "Join with my code " + referralCode + " and get 500 LYX after 3 active days:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
@@ -914,7 +918,7 @@ public class UserRepository {
      */
     public static void shareRank(@NonNull Activity activity, int rank, @NonNull String referralCode) {
         String msg = "I am currently ranked #" + rank + " on the Lynx Network Season Leaderboard\n\n"
-                + "Use my code " + referralCode + " for +10 LYX with your first mining session:\n"
+                + "Use my code " + referralCode + " and get 500 LYX after 3 active days:\n"
                 + "https://play.google.com/store/apps/details?id=network.lynx.app";
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
@@ -965,7 +969,7 @@ public class UserRepository {
         double[] s = getLiveSessionSplit(context);
         if (currentUser.sessionBaseRate <= 0) return s[0] >= SessionEarningsCalculator.MAX_SESSION_EARNING - 1e-6;
         double cap = currentUser.sessionBonusCap > 0 ? currentUser.sessionBonusCap : SessionEarningsCalculator.SESSION_BONUS_CAP;
-        return s[0] >= SessionEarningsCalculator.BASE_SESSION_LYX - 1e-6 && s[1] >= cap - 1e-6;
+        return s[0] >= getSessionBaseCap() - 1e-6 && s[1] >= cap - 1e-6;
     }
 
     /** True when this session's bonus is capped (only base accrues from here on). */
@@ -976,6 +980,11 @@ public class UserRepository {
     }
 
     public double getSessionBaseRate() { return currentUser.sessionBaseRate; }
+
+    /** This session's base LYX cap: stored at start (halving-aware), else the pre-halving 500. */
+    public double getSessionBaseCap() {
+        return currentUser.sessionBaseCap > 0 ? currentUser.sessionBaseCap : SessionEarningsCalculator.BASE_SESSION_LYX;
+    }
 
     /** {base, bonus} earned so far this session (same split the server pays at settlement). */
     public double[] getLiveSessionSplit(@Nullable Context context) {
@@ -1016,7 +1025,7 @@ public class UserRepository {
             if (ms > 0) earned += (ms / 3_600_000.0) * g[2];
         }
         return SessionEarningsCalculator.splitBaseBonus(earned, elapsedMs / 3_600_000.0,
-                currentUser.sessionBaseRate, currentUser.sessionBonusCap);
+                currentUser.sessionBaseRate, currentUser.sessionBaseCap, currentUser.sessionBonusCap);
     }
 
     /**

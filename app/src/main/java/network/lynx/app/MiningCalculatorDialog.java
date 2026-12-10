@@ -60,7 +60,7 @@ public class MiningCalculatorDialog {
         // boost reflect the signed-in user's actual standing. Squad count and streak/boost
         // tiers below are the user-adjustable "what if" inputs.
         UserRepository.UserProfile currentUser = UserRepository.getInstance().getCurrentUser();
-        float baseRate = (float) EarningFormula.SESSION_BASE_RATE;
+        float baseRate = (float) EarningFormula.sessionBaseRate(UserRepository.getInstance().getCurrentConfig());
         boolean ogLegend = currentUser != null && currentUser.isOgLegend;
         boolean isAmbassador = currentUser != null && currentUser.isAmbassador;
         double coreCircleBoost = UserRepository.getInstance().getTrustCircleBoost();

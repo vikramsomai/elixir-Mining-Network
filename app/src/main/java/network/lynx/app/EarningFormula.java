@@ -41,6 +41,22 @@ public final class EarningFormula {
      */
     public static final double SESSION_BASE_RATE = SessionEarningsCalculator.BASE_SESSION_LYX / 24.0;
 
+    /** User counts at which the session base halves (economy.js HALVING_AT). */
+    public static final long[] HALVING_AT = {10_000L, 50_000L, 250_000L};
+
+    /** Halvings reached for this network size (0 below 10k users). */
+    public static int halvingStep(UserRepository.NetworkConfig config) {
+        long users = config != null ? config.currentUsersCount : 1L;
+        int step = 0;
+        for (long t : HALVING_AT) if (users >= t) step++;
+        return step;
+    }
+
+    /** Session base LYX/hour a session starting now gets (economy.js sessionTerms). */
+    public static double sessionBaseRate(UserRepository.NetworkConfig config) {
+        return SESSION_BASE_RATE / Math.pow(2, halvingStep(config));
+    }
+
     public static double resolveBaseRate(UserRepository.NetworkConfig config) {
         if (config != null && config.baseRate > 0) {
             return config.baseRate;

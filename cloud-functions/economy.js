@@ -34,11 +34,12 @@ const DAY = 24 * HOUR;
 
 const SESSION_MS = 24 * HOUR;
 const MAX_SESSION_EARNING = 500;            // legacy cap: sessions started before base/bonus split
-// Season 2 session model: a fixed 500 LYX base over 24h, plus bonus LYX on top from active
-// referrals, boosts and perks, capped per session. Halving does not touch the base this season.
+// Season 2 session model: a 500 LYX base over 24h, plus bonus LYX on top from active
+// referrals, boosts and perks, capped per session. Both halve at each network milestone
+// (HALVING_AT users); a session keeps the base and caps it started with.
 const BASE_SESSION_LYX = 500;
-const SESSION_BASE_RATE = BASE_SESSION_LYX / 24; // 20.8333 LYX/hr
 const SESSION_BONUS_CAP = 250;
+const HALVING_AT = [10000, 50000, 250000];
 const DEFAULT_BASE_RATE = 25;
 const OG_BOOST = 0.15;
 const SQUAD_BOOST_PER_MEMBER = 0.05;
@@ -345,6 +346,19 @@ async function readConfig() {
   return snap.val() || {};
 }
 
+/** Halvings reached: 0 below 10k users, 1 from 10k, 2 from 50k, 3 from 250k. */
+function halvingStep(config) {
+  const users = num((config || {}).currentUsersCount, 1);
+  return HALVING_AT.filter((t) => users >= t).length;
+}
+
+/** Base LYX, base LYX/hr and bonus cap for a session starting now. */
+function sessionTerms(config) {
+  const f = Math.pow(2, halvingStep(config));
+  const baseLyx = BASE_SESSION_LYX / f;
+  return {baseLyx, baseRate: baseLyx / 24, bonusCap: SESSION_BONUS_CAP / f};
+}
+
 function baseRateFrom(config) {
   const explicit = num(config.baseRate);
   if (explicit > 0) return explicit;
@@ -400,7 +414,7 @@ function trustCircleCount(user) {
  * the base as bonus (<= SESSION_BONUS_CAP). activeReferrals = verified referrals mining now.
  */
 function effectiveRate(user, config, activeReferrals, now, squadActiveToday) {
-  const base = SESSION_BASE_RATE;
+  const base = sessionTerms(config).baseRate;
   const maxSquad = user.isAmbassador === true ? 50 : 10;
   const squad = Math.max(0, Math.min(maxSquad, activeReferrals)) * SQUAD_BOOST_PER_MEMBER;
   const trust = trustCircleCount(user) * TRUST_BOOST_PER_MEMBER;
@@ -494,11 +508,15 @@ function settleInto(user, now, force, config) {
   let bonusAmt = 0;
   const baseRate = num(user.sessionBaseRate);
   if (baseRate > 0) {
-    // Base/bonus session: base accrues at the base rate up to 500; everything the multipliers
-    // and boost windows add on top is bonus, capped per session.
+    // Base/bonus session: base accrues at the base rate up to the session's base cap;
+    // everything the multipliers and boost windows add on top is bonus, capped per session.
+    // Caps stored at session start (halving-aware); sessions started before they were
+    // stored use the pre-halving 500 / 250.
+    const baseCap = num(user.sessionBaseCap) > 0 ? num(user.sessionBaseCap) : BASE_SESSION_LYX;
+    const bonusCap = num(user.sessionBonusCap) > 0 ? num(user.sessionBonusCap) : SESSION_BONUS_CAP;
     const baseRaw = (elapsed / HOUR) * baseRate;
-    baseAmt = Math.min(BASE_SESSION_LYX, baseRaw);
-    bonusAmt = Math.min(SESSION_BONUS_CAP, Math.max(0, raw - baseRaw));
+    baseAmt = Math.min(baseCap, baseRaw);
+    bonusAmt = Math.min(bonusCap, Math.max(0, raw - baseRaw));
     amount = baseAmt + bonusAmt;
   } else {
     amount = Math.min(MAX_SESSION_EARNING, raw); // session started before the split
@@ -646,8 +664,10 @@ exports.startSession = functions.https.onCall(async (data, context) => {
     user.sessionEndAt = end;
     user.isSessionActive = true;
     user.sessionEffectiveRate = round6(rate);
-    user.sessionBaseRate = round6(SESSION_BASE_RATE);
-    user.sessionBonusCap = SESSION_BONUS_CAP;
+    const terms = sessionTerms(config);
+    user.sessionBaseRate = round6(terms.baseRate);
+    user.sessionBaseCap = terms.baseLyx;
+    user.sessionBonusCap = terms.bonusCap;
     user.activeReferrals = refs.activeVerified;
     user.verifiedReferrals = refs.verified;
     user.referralCount = refs.total;
@@ -670,7 +690,7 @@ exports.startSession = functions.https.onCall(async (data, context) => {
     sessionStartAt: r.start, sessionEndAt: r.end, rate: r.rate,
     settledLyx: r.settled ? r.settled.amount : 0,
     comebackBoost: r.comeback === true,
-    baseRate: round6(SESSION_BASE_RATE), baseCap: BASE_SESSION_LYX, bonusCap: SESSION_BONUS_CAP,
+    baseRate: num(user.sessionBaseRate), baseCap: num(user.sessionBaseCap), bonusCap: num(user.sessionBonusCap),
     activeReferrals: r.activeRefs,
   };
 });
@@ -1274,7 +1294,7 @@ exports.bindReferral = functions.https.onCall(async (data, context) => {
     isActive: false,
     totalCommission: 0,
   });
-  return {ok: true, message: "Referral linked. Your +10 LYX invite bonus arrives with your first mining session."};
+  return {ok: true, message: "Referral linked. Complete 3 active days to unlock your 500 LYX bonus."};
 });
 
 /** The caller's own referred users, with only the fields the squad screen shows. */

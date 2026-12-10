@@ -246,11 +246,13 @@ public class NetworkFragment extends Fragment {
         configListener = config -> {
             if (!isAdded()) return;
 
-            // Base Rate — from /config/network/baseRate, default 1.25 if unset
+            // Base Rate: the session base the server pays a session started now (halving-aware,
+            // economy.js sessionTerms) - was the old network tier rate, 25 vs the 20.83 paid.
+            double sessionBase = EarningFormula.sessionBaseRate(config);
             if (statBaseRate != null) {
                 double milestoneMult = DailyBoostMilestoneManager.getInstance(requireContext())
                         .getMultiplier(requireContext(), AntiCheatValidator.getInstance(requireContext()).getServerTime());
-                double effectiveRate = EarningFormula.resolveBaseRate(config) * milestoneMult;
+                double effectiveRate = sessionBase * milestoneMult;
                 statBaseRate.setLabel("Base Rate");
                 statBaseRate.setValue(String.format(Locale.US, "%.2f LYX/hr", effectiveRate));
                 statBaseRate.setSubtitle(milestoneMult > 1.0
@@ -283,9 +285,8 @@ public class NetworkFragment extends Fragment {
                 }
                 if (halvingScarcitySubtitle != null) {
                     halvingScarcitySubtitle.setText(String.format(Locale.US,
-                            "Base rate halves from %.2f to %.2f LYX/hr at %,d users",
-                            EarningFormula.resolveBaseRate(config), EarningFormula.resolveBaseRate(config) / 2.0,
-                            config.nextHalvingAt));
+                            "Session base halves from %.0f to %.0f LYX per day at %,d users",
+                            sessionBase * 24, sessionBase * 12, config.nextHalvingAt));
                 }
             }
 

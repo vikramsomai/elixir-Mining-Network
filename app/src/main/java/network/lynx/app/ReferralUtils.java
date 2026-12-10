@@ -165,15 +165,16 @@ public class ReferralUtils {
 
     /**
      * Shares an invite for {@code code}: the invite banner plus this text. Every reward named
-     * here must match economy.js (WELCOME_GRANT 10 + INVITE_BONUS 10, both credited with the
-     * first mining session); the old text promised 50 LYX and a +20% boost that don't exist.
+     * here must match the server: 500 LYX once the friend has 3 active days (index.js
+     * REFERRAL_BONUS_LYX, verifyReferralsServerSide) and the 10 LYX invite bonus with the first
+     * mining session (economy.js INVITE_BONUS). The old text promised 50 LYX and a +20% boost.
      */
     public static void shareReferralCode(Context ctx, String code) {
         if (ctx == null || code == null || code.isEmpty()) return;
         String inviteLink = "https://play.google.com/store/apps/details?id=network.lynx.app&ref=" + code;
         String message = "Join my squad on Lynx Network and mine LYX every day from your phone.\n\n"
-                + "Use my invite code " + code + " when you sign up: you get +10 LYX on top of the "
-                + "10 LYX welcome grant with your first mining session.\n\n"
+                + "Use my invite code " + code + " when you sign up: you get 500 LYX after 3 active "
+                + "days, plus a 10 LYX invite bonus with your first mining session.\n\n"
                 + "Download: " + inviteLink;
         ShareCardGenerator.shareInvite(ctx, code, "Join my Lynx Network squad", message);
     }

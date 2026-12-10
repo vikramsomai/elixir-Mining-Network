@@ -71,7 +71,7 @@ public final class ShareCardGenerator {
     /**
      * Invite banner sent with the invite link (1200x630, the usual link-preview shape), so
      * chats show the Lynx brand and the code instead of the store page's preview.
-     * Claims must match economy.js: +10 LYX invite bonus with the first mining session.
+     * Claims must match the server: 500 LYX after 3 active days (index.js REFERRAL_BONUS_LYX).
      */
     public static Bitmap buildInviteBanner(String code) {
         final int bw = 1200, bh = 630, m = 72;
@@ -115,7 +115,7 @@ public final class ShareCardGenerator {
         p.setColor(FG);
         p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         p.setTextSize(30);
-        String bonus = "+10 LYX bonus with this code";
+        String bonus = "+500 LYX after 3 active days";
         c.drawText(bonus, bw - m - 36 - p.measureText(bonus), boxTop + 96, p);
 
         // Footer
@@ -260,7 +260,7 @@ public final class ShareCardGenerator {
         UserRepository.UserProfile user = repo.getCurrentUser();
         UserRepository.NetworkConfig config = repo.getCurrentConfig();
 
-        double baseRate = EarningFormula.SESSION_BASE_RATE;
+        double baseRate = EarningFormula.sessionBaseRate(config);
         double coreCircleBoost = repo.getTrustCircleBoost();
         boolean ad2xActive = EarningFormula.isAd2xActive(user.boostExpiresAt,
                 AntiCheatValidator.getInstance(ctx).getServerTime());

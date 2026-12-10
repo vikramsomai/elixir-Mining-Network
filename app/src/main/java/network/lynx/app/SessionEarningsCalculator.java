@@ -21,7 +21,8 @@ public final class SessionEarningsCalculator {
     /** Shared per-session earning cap, previously duplicated as a private constant in both
      *  HomeFragment and MiningFragment. */
     public static final double MAX_SESSION_EARNING = 500.0;
-    /** Season 2 model (economy.js): fixed 500 LYX base per 24h session + bonus capped at 250. */
+    /** Season 2 model (economy.js) before any halving: 500 LYX base per 24h session + bonus
+     *  capped at 250. Sessions store their own (halving-aware) caps: sessionBaseCap/BonusCap. */
     public static final double BASE_SESSION_LYX = 500.0;
     public static final double SESSION_BONUS_CAP = 250.0;
     public static final double MAX_SESSION_TOTAL = BASE_SESSION_LYX + SESSION_BONUS_CAP;
@@ -33,9 +34,15 @@ public final class SessionEarningsCalculator {
      */
     public static double[] splitBaseBonus(double earned, double elapsedHours, double baseRatePerHour,
                                           double bonusCap) {
+        return splitBaseBonus(earned, elapsedHours, baseRatePerHour, 0, bonusCap);
+    }
+
+    /** As above with the session's stored base cap (0 = the pre-halving 500). */
+    public static double[] splitBaseBonus(double earned, double elapsedHours, double baseRatePerHour,
+                                          double baseCap, double bonusCap) {
         if (baseRatePerHour <= 0) return new double[]{Math.max(0, Math.min(MAX_SESSION_EARNING, earned)), 0};
         double baseRaw = elapsedHours * baseRatePerHour;
-        double base = Math.max(0, Math.min(BASE_SESSION_LYX, baseRaw));
+        double base = Math.max(0, Math.min(baseCap > 0 ? baseCap : BASE_SESSION_LYX, baseRaw));
         double cap = bonusCap > 0 ? bonusCap : SESSION_BONUS_CAP;
         double bonus = Math.max(0, Math.min(cap, earned - baseRaw));
         return new double[]{base, bonus};

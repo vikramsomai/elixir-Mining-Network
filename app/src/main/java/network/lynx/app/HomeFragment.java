@@ -1182,7 +1182,7 @@ public class HomeFragment extends Fragment {
     private double computeCurrentEffectiveRate() {
         UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
         if (user == null || getContext() == null) return 0.0;
-        double baseRate = EarningFormula.SESSION_BASE_RATE;
+        double baseRate = EarningFormula.sessionBaseRate(UserRepository.getInstance().getCurrentConfig());
         int maxSquad = user.isAmbassador ? 50 : 10;
         int activeSquad = Math.max(0, Math.min(maxSquad, user.activeReferrals));
         double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
@@ -2033,7 +2033,7 @@ public class HomeFragment extends Fragment {
                         UserRepository.UserProfile user = UserRepository.getInstance().getCurrentUser();
                         if (user != null) {
                             long elapsedMs = Math.min(SESSION_MS, Math.max(0, SESSION_MS - remaining));
-                            double baseRate = EarningFormula.SESSION_BASE_RATE;
+                            double baseRate = EarningFormula.sessionBaseRate(UserRepository.getInstance().getCurrentConfig());
                             int maxSquad = user.isAmbassador ? 50 : 10;
                             int activeSquad = Math.max(0, Math.min(maxSquad, user.activeReferrals));
                             double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;

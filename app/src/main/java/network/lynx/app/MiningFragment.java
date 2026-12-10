@@ -441,7 +441,7 @@ public class MiningFragment extends Fragment {
         }
 
         // 2. Effective Rate per Hour
-        double baseRate = EarningFormula.SESSION_BASE_RATE;
+        double baseRate = EarningFormula.sessionBaseRate(UserRepository.getInstance().getCurrentConfig());
         boolean ogLegend = user != null && user.isOgLegend;
         int maxSquad = (user != null && user.isAmbassador) ? 50 : 10;
         int activeSquad = Math.max(0, Math.min(maxSquad, user != null ? user.activeReferrals : 0));
@@ -582,8 +582,8 @@ public class MiningFragment extends Fragment {
                         boolean newModel = UserRepository.getInstance().getSessionBaseRate() > 0;
                         breakdown.setVisibility(newModel ? View.VISIBLE : View.GONE);
                         if (newModel) {
-                            breakdown.setText(String.format(Locale.US, "%.2f / 500 base + %.2f bonus%s",
-                                    split[0], split[1],
+                            breakdown.setText(String.format(Locale.US, "%.2f / %.0f base + %.2f bonus%s",
+                                    split[0], UserRepository.getInstance().getSessionBaseCap(), split[1],
                                     UserRepository.getInstance().isSessionBonusCapped(requireContext())
                                             ? " (bonus max)" : ""));
                         }
