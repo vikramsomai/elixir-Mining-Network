@@ -34,16 +34,21 @@
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomview"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:background="@color/navBackground"
             android:elevation="0dp"
             app:elevation="0dp"
             app:itemBackground="@android:color/transparent"
-            app:itemIconSize="24dp"
+            app:itemIconSize="22dp"
+            app:itemPaddingTop="10dp"
+            app:itemPaddingBottom="10dp"
+            app:itemTextAppearanceActive="@style/TextAppearance.Lynx.NavLabel"
+            app:itemTextAppearanceInactive="@style/TextAppearance.Lynx.NavLabel"
+            app:itemActiveIndicatorStyle="@null"
             app:itemIconTint="@drawable/nav_icon_tint"
             app:itemTextColor="@drawable/nav_icon_tint"
             app:itemRippleColor="@color/rippleLight"
-            app:labelVisibilityMode="unlabeled"
+            app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_nav_menu" />
 
     </LinearLayout>

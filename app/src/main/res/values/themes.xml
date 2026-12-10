@@ -109,5 +109,11 @@
 
 
     <!-- Rounded Top Corners for ShapeableImageView -->
+    <!-- Bottom navigation labels: small, same weight active and inactive (colour shows state) -->
+    <style name="TextAppearance.Lynx.NavLabel" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
 </resources>
 
