@@ -1023,13 +1023,13 @@ public class LeaderBoardActivity extends AppCompatActivity {
                 LeaderBoardModel target = items.get(currentUserPosition - 1);
                 double gap = Math.max(0.1, target.getCoins() - userCoins);
                 String targetName = target.getUsername() != null && !target.getUsername().isEmpty() ? "@" + target.getUsername() : "Miner";
-                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Next Target (#%d %s): +%.2f LYX to rank up",
+                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Next Target (#%d %s): +%,.2f LYX to rank up",
                         currentUserPosition, targetName, gap));
             } else if (!items.isEmpty()) {
                 LeaderBoardModel gateway = items.get(items.size() - 1);
                 double gap = Math.max(0.1, gateway.getCoins() - userCoins);
                 String gatewayName = gateway.getUsername() != null && !gateway.getUsername().isEmpty() ? "@" + gateway.getUsername() : "Miner";
-                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Top 20 Gateway (#%d %s): +%.2f LYX to enter leaderboard",
+                txtNextRankTarget.setText(String.format(java.util.Locale.US, "Top 20 Gateway (#%d %s): +%,.2f LYX to enter leaderboard",
                         items.size(), gatewayName, gap));
             } else {
                 txtNextRankTarget.setText("Mine daily sessions to climb the rankings");
@@ -1074,7 +1074,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
                     } else if (i < currentUserPosition) {
                         double delta = m.getCoins() - userCoins;
                         if (pDelta != null) {
-                            pDelta.setText(String.format(java.util.Locale.US, "+%.1f", delta));
+                            pDelta.setText(String.format(java.util.Locale.US, "+%,.1f", delta));
                             pDelta.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.colorPrimary));
                         }
                     } else {
@@ -1106,7 +1106,7 @@ public class LeaderBoardActivity extends AppCompatActivity {
                     if (pCoins != null) pCoins.setText(LeaderBoardAdapter.formatNumber(m.getCoins()) + " LYX");
                     if (pDelta != null) {
                         double delta = m.getCoins() - userCoins;
-                        pDelta.setText(String.format(java.util.Locale.US, "+%.1f", delta));
+                        pDelta.setText(String.format(java.util.Locale.US, "+%,.1f", delta));
                         pDelta.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.colorPrimary));
                     }
                     layoutNeighborhoodContainer.addView(pill);
