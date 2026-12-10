@@ -319,15 +319,27 @@
           ".write": false
         },
         "notifications": {
-          ".write": "auth != null && auth.uid == $uid",
+          ".write": false,
           ".indexOn": [
             "timestamp",
             "read"
           ]
         },
+        "notificationInbox": {
+          ".write": false
+        },
         "lastSessionBonus": {
           ".write": false
         }
+      }
+    },
+    "userLedger": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": false,
+        ".indexOn": [
+          "ts"
+        ]
       }
     },
     "userNotifications": {

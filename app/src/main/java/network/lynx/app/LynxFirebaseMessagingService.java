@@ -194,9 +194,6 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
             default:
                 Log.w(TAG, "Unknown notification type: " + type);
         }
-
-        // Store notification in user's notification inbox
-        storeNotificationInFirebase(data);
     }
 
     // ═══════════ MESSAGE HANDLERS ═══════════
@@ -403,30 +400,6 @@ public class LynxFirebaseMessagingService extends FirebaseMessagingService {
             prefs.edit().clear().putInt("dedup_count", 0).apply();
         } else {
             prefs.edit().putInt("dedup_count", count).apply();
-        }
-    }
-
-    // ═══════════ FIREBASE NOTIFICATION INBOX ═══════════
-
-    private void storeNotificationInFirebase(Map<String, String> data) {
-        String userId = getCurrentUserId();
-        if (userId == null) return;
-
-        try {
-            DatabaseReference notifRef = FirebaseDatabase.getInstance()
-                    .getReference("users").child(userId).child("notificationInbox");
-
-            Map<String, Object> notification = new java.util.HashMap<>();
-            notification.put("type", data.get("type"));
-            notification.put("title", data.getOrDefault("title", ""));
-            notification.put("body", data.getOrDefault("body", ""));
-            notification.put("receivedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
-            notification.put("read", false);
-            notification.put("deepLink", data.getOrDefault("deepLink", "home"));
-
-            notifRef.push().setValue(notification);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to store notification", e);
         }
     }
 

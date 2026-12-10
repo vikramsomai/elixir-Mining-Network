@@ -184,18 +184,11 @@ public class WalletActivity extends AppCompatActivity {
                 bindSummaryUi(totalCoins, seasonCoins, season1Coins, streakCount, lastStreakReward,
                         verifiedReferrals, recentJoinCount);
 
-                // Copy raw records on callback, then sort/dedup/format off the UI thread
-                final List<RawActivityRecord> rawRecords = collectRawRecords(snapshot);
-                if (!historyExecutor.isShutdown()) {
-                    historyExecutor.execute(() -> {
-                        List<FormattedActivityRow> formatted = formatRecordsInBackground(rawRecords);
-                        mainHandler.post(() -> {
-                            if (!isFinishing() && !isDestroyed()) {
-                                renderHistoryRows(formatted);
-                            }
-                        });
-                    });
-                }
+                // History from the user record (transactions, squad joins); the ledger comes
+                // from its own location and is merged in renderHistory().
+                baseRecords = collectRawRecords(snapshot);
+                renderHistory();
+                attachLedgerListener(fbUser.getUid());
             }
 
             @Override
@@ -209,7 +202,55 @@ public class WalletActivity extends AppCompatActivity {
         userRef.addListenerForSingleValueEvent(userValueListener);
     }
 
+    private List<RawActivityRecord> baseRecords;
+    private List<RawActivityRecord> ledgerRecords = new ArrayList<>();
+    private com.google.firebase.database.Query ledgerQuery;
+    private ValueEventListener ledgerListener;
+
+    /** Live listener on userLedger/{uid} (see LedgerStore: one-off reads can be stale). */
+    private void attachLedgerListener(@NonNull String uid) {
+        if (ledgerListener != null) return;
+        ledgerQuery = LedgerStore.ref(uid).limitToLast(LedgerStore.SHOW_MAX);
+        ledgerListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot ledgerSnap) {
+                if (isFinishing() || isDestroyed()) return;
+                List<RawActivityRecord> list = new ArrayList<>();
+                addLedgerRecords(list, ledgerSnap);
+                ledgerRecords = list;
+                renderHistory();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.w(TAG, "Ledger listener cancelled: " + error.getMessage());
+            }
+        };
+        ledgerQuery.addValueEventListener(ledgerListener);
+    }
+
+    /** Merges record-based history with the ledger, then sorts/dedups/formats off the UI thread. */
+    private void renderHistory() {
+        if (baseRecords == null || historyExecutor.isShutdown()) return;
+        final List<RawActivityRecord> rawRecords = new ArrayList<>(baseRecords);
+        rawRecords.addAll(ledgerRecords);
+        historyExecutor.execute(() -> {
+            List<FormattedActivityRow> formatted = formatRecordsInBackground(rawRecords);
+            mainHandler.post(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    renderHistoryRows(formatted);
+                }
+            });
+        });
+    }
+
     private void detachUserWalletListener() {
+        if (ledgerQuery != null && ledgerListener != null) {
+            try {
+                ledgerQuery.removeEventListener(ledgerListener);
+            } catch (Exception ignored) {}
+            ledgerListener = null;
+        }
         if (userRef != null && userValueListener != null) {
             try {
                 userRef.removeEventListener(userValueListener);
@@ -247,20 +288,22 @@ public class WalletActivity extends AppCompatActivity {
         }
     }
 
+    private static void addLedgerRecords(@NonNull List<RawActivityRecord> records, @NonNull DataSnapshot ledgerSnap) {
+        for (DataSnapshot child : ledgerSnap.getChildren()) {
+            String type = child.child("type").getValue(String.class);
+            if (TextUtils.isEmpty(type)) continue;
+            double amount = UserDataSanitizer.getDoubleSafe(child, "amount", 0.0);
+            long ts = UserDataSanitizer.getLongSafe(child, "ts", 0L);
+            String note = child.child("note").getValue(String.class);
+            records.add(new RawActivityRecord(type, amount, ts, note));
+        }
+    }
+
     private List<RawActivityRecord> collectRawRecords(@NonNull DataSnapshot snapshot) {
         List<RawActivityRecord> records = new ArrayList<>();
 
-        DataSnapshot ledgerSnap = snapshot.child("ledger");
-        if (ledgerSnap.exists()) {
-            for (DataSnapshot child : ledgerSnap.getChildren()) {
-                String type = child.child("type").getValue(String.class);
-                if (TextUtils.isEmpty(type)) continue;
-                double amount = UserDataSanitizer.getDoubleSafe(child, "amount", 0.0);
-                long ts = UserDataSanitizer.getLongSafe(child, "ts", 0L);
-                String note = child.child("note").getValue(String.class);
-                records.add(new RawActivityRecord(type, amount, ts, note));
-            }
-        }
+        // Entries still at the old path (account not yet moved); normally empty.
+        addLedgerRecords(records, snapshot.child("ledger"));
 
         DataSnapshot txSnap = snapshot.child("transactions");
         if (txSnap.exists()) {

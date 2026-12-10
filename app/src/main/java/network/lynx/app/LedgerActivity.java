@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Itemized LYX Activity Ledger. Reads /users/{uid}/ledger (bounded to last 50)
+ * Itemized LYX Activity Ledger. Reads /userLedger/{uid} (bounded to last 50)
  * and renders a flat, Swiss-minimalist list.
  */
 public class LedgerActivity extends AppCompatActivity {
@@ -71,9 +71,8 @@ public class LedgerActivity extends AppCompatActivity {
             showEmpty();
             return;
         }
-        com.google.firebase.database.Query ref = FirebaseDatabase.getInstance()
-                .getReference("users").child(uid).child("ledger").limitToLast(50);
-        ref.addListenerForSingleValueEvent(new ValueEventListener() {
+        ledgerQuery = LedgerStore.ref(uid).limitToLast(LedgerStore.SHOW_MAX);
+        ledgerListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 List<Entry> entries = new ArrayList<>();
@@ -109,7 +108,17 @@ public class LedgerActivity extends AppCompatActivity {
             public void onCancelled(@NonNull DatabaseError error) {
                 showEmpty();
             }
-        });
+        };
+        ledgerQuery.addValueEventListener(ledgerListener);
+    }
+
+    private com.google.firebase.database.Query ledgerQuery;
+    private ValueEventListener ledgerListener;
+
+    @Override
+    protected void onDestroy() {
+        if (ledgerQuery != null && ledgerListener != null) ledgerQuery.removeEventListener(ledgerListener);
+        super.onDestroy();
     }
 
     private void render(List<Entry> entries) {

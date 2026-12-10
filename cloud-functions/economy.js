@@ -281,15 +281,21 @@ async function trimQuietly(path, opts) {
   }
 }
 
+/**
+ * Where a user's ledger lives. It used to be users/{uid}/ledger; outside the user record it is
+ * no longer downloaded by every transaction and full read of /users/{uid}.
+ */
+const ledgerPath = (uid) => `userLedger/${uid}`;
+
 /** Ledger: last 15 days, never fewer than the newest 50 (what the app shows). */
 async function trimLedger(uid) {
   const p = history.POLICY.ledger;
-  await trimQuietly(`users/${uid}/ledger`, {cutoffMs: Date.now() - p.days * history.DAY, keepMin: p.keepMin});
+  await trimQuietly(ledgerPath(uid), {cutoffMs: Date.now() - p.days * history.DAY, keepMin: p.keepMin});
 }
 
 async function ledger(uid, type, amount, note) {
   if (!(amount > 0)) return;
-  await db.ref(`users/${uid}/ledger`).push({
+  await db.ref(ledgerPath(uid)).push({
     type, amount: round6(amount), ts: admin.database.ServerValue.TIMESTAMP, note: note || null,
   });
   await trimLedger(uid);
@@ -1195,7 +1201,7 @@ exports.purchaseItem = functions.https.onCall(async (data, context) => {
     return {balance: user.totalcoins, boostExpiresAt: num(user.boostExpiresAt)};
   });
   if (!r.ok) return {ok: false, reason: r.reason === "no_user" ? "sync_failed" : r.reason};
-  await db.ref(`users/${uid}/ledger`).push({
+  await db.ref(ledgerPath(uid)).push({
     type: "PURCHASE", amount: -cost, ts: admin.database.ServerValue.TIMESTAMP, note: id,
   });
   await trimLedger(uid);
@@ -1524,7 +1530,7 @@ exports.getEngagement = functions.https.onCall(async (data, context) => {
   top.sort((a, b) => b.count - a.count);
   const mine = (await db.ref(`referralContest/${month}/${uid}`).once("value")).val();
 
-  const ledger = (await db.ref(`users/${uid}/ledger`).orderByChild("ts").startAt(now - 14 * DAY).once("value")).val();
+  const ledger = (await db.ref(ledgerPath(uid)).orderByChild("ts").startAt(now - 14 * DAY).once("value")).val();
   const sessions = num(user.sessionsCompleted, num(user.v2ActiveDays));
 
   return {
