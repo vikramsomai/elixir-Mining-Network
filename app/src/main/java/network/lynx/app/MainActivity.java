@@ -379,11 +379,17 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Unread notifications + new announcements, shown as a badge on the Home tab. */
+    private int homeBadgeCount = 0;
+
+    /**
+     * Unread notifications + new announcements, shown as a badge on the Home tab. Hidden while
+     * Home is open: the bell on Home already shows the same count.
+     */
     public void setHomeBadgeCount(int count) {
+        homeBadgeCount = count;
         if (isFinishing() || isDestroyed() || bottomNavigationView == null) return;
         try {
-            if (count > 0) {
+            if (count > 0 && bottomNavigationView.getSelectedItemId() != R.id.navHome) {
                 com.google.android.material.badge.BadgeDrawable b = bottomNavigationView.getOrCreateBadge(R.id.navHome);
                 b.setBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.colorPrimary));
                 b.setBadgeTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white));
@@ -404,6 +410,8 @@ public class MainActivity extends AppCompatActivity {
             int itemId = item.getItemId();
             try {
                 switchTab(itemId);
+                // The selection changes after this listener returns, so re-apply the badge then.
+                bottomNavigationView.post(() -> setHomeBadgeCount(homeBadgeCount));
             } catch (Exception e) {
                 Log.e(TAG, "Error switching tab: " + e.getMessage());
             }

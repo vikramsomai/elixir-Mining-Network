@@ -52,13 +52,20 @@ public final class EngagementCache {
     public static String summary(@NonNull Context ctx) {
         if (!isMine(ctx)) return null;
         SharedPreferences p = prefs(ctx);
-        StringBuilder sb = new StringBuilder();
-        if (p.getBoolean("missionsClaimed", false)) sb.append("Missions done");
-        else if (p.getInt("missionsDone", 0) == 3) sb.append("Missions ready to claim");
-        else sb.append("Missions ").append(p.getInt("missionsDone", 0)).append("/3");
-        if (p.getBoolean("box", false)) sb.append(" · Mystery box ready");
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (p.getBoolean("missionsClaimed", false)) parts.add("Missions done");
+        else if (p.getInt("missionsDone", 0) == 3) parts.add("Missions ready to claim");
+        else parts.add("Missions " + p.getInt("missionsDone", 0) + "/3");
+        if (p.getBoolean("box", false)) parts.add("Mystery box ready");
         String tier = p.getString("tier", null);
-        if (tier != null && p.getLong("rank", 0) > 0) sb.append(" · ").append(tier).append(" #").append(p.getLong("rank", 0));
+        if (tier != null && p.getLong("rank", 0) > 0) parts.add(tier + " #" + p.getLong("rank", 0));
+        // Wrap only between items, never inside one, and keep each "·" at the end of a line
+        // (a wrapped line used to start with "· Bronze #28").
+        StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (sb.length() > 0) sb.append("\u00A0· ");
+            sb.append(part.replace(' ', '\u00A0'));
+        }
         return sb.toString();
     }
 

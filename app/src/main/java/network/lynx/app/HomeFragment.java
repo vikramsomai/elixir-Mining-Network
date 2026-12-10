@@ -2068,14 +2068,14 @@ public class HomeFragment extends Fragment {
 
                             if (timerTick % 5 == 0) {
                                 if (homeBalanceLifetime != null && getContext() != null) {
-                                    String lifeStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveLifetimeBalance(getContext()));
+                                    String lifeStr = String.format(Locale.US, "%,.2f LYX", UserRepository.getInstance().getLiveLifetimeBalance(getContext()));
                                     if (!lifeStr.equals(lastLifetimeBalanceText)) {
                                         setSafeText(homeBalanceLifetime, lifeStr);
                                         lastLifetimeBalanceText = lifeStr;
                                     }
                                 }
                                 if (homeBalanceSeason != null && getContext() != null) {
-                                    String seaStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveSeasonCoins(getContext()));
+                                    String seaStr = String.format(Locale.US, "%,.2f LYX", UserRepository.getInstance().getLiveSeasonCoins(getContext()));
                                     if (!seaStr.equals(lastSeasonBalanceText)) {
                                         setSafeText(homeBalanceSeason, seaStr);
                                         lastSeasonBalanceText = seaStr;
@@ -2113,12 +2113,12 @@ public class HomeFragment extends Fragment {
                     // Keep the balance hero live after the session ends too (it used to only
                     // refresh inside the active branch, freezing at the last pre-end value).
                     if (!isUserScrolling && timerTick % 5 == 0 && getContext() != null) {
-                        String lifeStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveLifetimeBalance(getContext()));
+                        String lifeStr = String.format(Locale.US, "%,.2f LYX", UserRepository.getInstance().getLiveLifetimeBalance(getContext()));
                         if (homeBalanceLifetime != null && !lifeStr.equals(lastLifetimeBalanceText)) {
                             setSafeText(homeBalanceLifetime, lifeStr);
                             lastLifetimeBalanceText = lifeStr;
                         }
-                        String seaStr = String.format(Locale.US, "%.2f LYX", UserRepository.getInstance().getLiveSeasonCoins(getContext()));
+                        String seaStr = String.format(Locale.US, "%,.2f LYX", UserRepository.getInstance().getLiveSeasonCoins(getContext()));
                         if (homeBalanceSeason != null && !seaStr.equals(lastSeasonBalanceText)) {
                             setSafeText(homeBalanceSeason, seaStr);
                             lastSeasonBalanceText = seaStr;
@@ -2229,7 +2229,7 @@ public class HomeFragment extends Fragment {
                 String seasonName = currentSeason == 1 ? "Origins" : (currentSeason == 2 ? "Genesis" : "Expansion");
                 double earned = UserRepository.getInstance().getLiveSeasonCoins(requireContext());
                 txtBalanceSubtitle.setText("Season " + currentSeason + " " + seasonName
-                        + " • " + String.format(Locale.US, "%.2f", earned) + " LYX earned");
+                        + " • " + String.format(Locale.US, "%,.2f", earned) + " LYX earned");
             }
         }, 1000L);
     }
@@ -2740,11 +2740,11 @@ public class HomeFragment extends Fragment {
                     case 4:
                         populateProfileHeader();
                         if (homeBalanceLifetime != null) {
-                            homeBalanceLifetime.setText(String.format(Locale.US, "%.2f LYX",
+                            homeBalanceLifetime.setText(String.format(Locale.US, "%,.2f LYX",
                                     UserRepository.getInstance().getLiveLifetimeBalance()));
                         }
                         if (homeBalanceSeason != null) {
-                            homeBalanceSeason.setText(String.format(Locale.US, "%.2f LYX",
+                            homeBalanceSeason.setText(String.format(Locale.US, "%,.2f LYX",
                                     UserRepository.getInstance().getLiveSeasonCoins()));
                         }
                         android.widget.Toast.makeText(requireContext(), "Refreshed", android.widget.Toast.LENGTH_SHORT).show();
@@ -2799,14 +2799,14 @@ public class HomeFragment extends Fragment {
         double liveLifetime = UserRepository.getInstance().getLiveLifetimeBalance();
         double liveSeason = UserRepository.getInstance().getLiveSeasonCoins();
         if (homeBalanceLifetime != null) {
-            homeBalanceLifetime.setText(String.format(Locale.US, "%.2f LYX", liveLifetime));
+            homeBalanceLifetime.setText(String.format(Locale.US, "%,.2f LYX", liveLifetime));
         }
         if (homeBalanceSeason != null) {
-            homeBalanceSeason.setText(String.format(Locale.US, "%.2f LYX", liveSeason));
+            homeBalanceSeason.setText(String.format(Locale.US, "%,.2f LYX", liveSeason));
         }
         // Keep the timer's redundant-setText caches in sync with what's now on screen.
-        lastLifetimeBalanceText = String.format(Locale.US, "%.2f LYX", liveLifetime);
-        lastSeasonBalanceText = String.format(Locale.US, "%.2f LYX", liveSeason);
+        lastLifetimeBalanceText = String.format(Locale.US, "%,.2f LYX", liveLifetime);
+        lastSeasonBalanceText = String.format(Locale.US, "%,.2f LYX", liveSeason);
         boolean verified = user != null && user.emailVerified;
         com.google.firebase.auth.FirebaseUser fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
         if (fbUser != null && fbUser.isEmailVerified()) {
@@ -2855,7 +2855,7 @@ public class HomeFragment extends Fragment {
             anim.addUpdateListener(a -> {
                 if (homeBalanceLifetime != null) {
                     float v = (float) a.getAnimatedValue();
-                    homeBalanceLifetime.setText(String.format(Locale.US, "%.2f LYX", v));
+                    homeBalanceLifetime.setText(String.format(Locale.US, "%,.2f LYX", v));
                 }
             });
             anim.start();
@@ -2919,13 +2919,13 @@ public class HomeFragment extends Fragment {
             double liveLifetime = UserRepository.getInstance().getLiveLifetimeBalance();
             double liveSeason = UserRepository.getInstance().getLiveSeasonCoins();
             if (homeBalanceLifetime != null) {
-                homeBalanceLifetime.setText(String.format(Locale.US, "%.2f LYX", liveLifetime));
+                homeBalanceLifetime.setText(String.format(Locale.US, "%,.2f LYX", liveLifetime));
             }
             if (homeBalanceSeason != null) {
-                homeBalanceSeason.setText(String.format(Locale.US, "%.2f LYX", liveSeason));
+                homeBalanceSeason.setText(String.format(Locale.US, "%,.2f LYX", liveSeason));
             }
-            lastLifetimeBalanceText = String.format(Locale.US, "%.2f LYX", liveLifetime);
-            lastSeasonBalanceText = String.format(Locale.US, "%.2f LYX", liveSeason);
+            lastLifetimeBalanceText = String.format(Locale.US, "%,.2f LYX", liveLifetime);
+            lastSeasonBalanceText = String.format(Locale.US, "%,.2f LYX", liveSeason);
             if (homeEmailVerifyBanner != null) {
                 boolean verified = user.emailVerified;
                 com.google.firebase.auth.FirebaseUser fbUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();

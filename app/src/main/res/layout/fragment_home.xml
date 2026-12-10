@@ -336,17 +336,6 @@
                         android:textSize="10sp"/>
 
                     <TextView
-                        android:id="@+id/announcementBannerTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:ellipsize="end"
-                        android:singleLine="true"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="15sp"
-                        android:textStyle="bold"/>
-
-                    <TextView
                         android:id="@+id/announcementBannerDot"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -361,6 +350,18 @@
                         android:textSize="9sp"
                         android:visibility="gone"/>
                 </LinearLayout>
+
+                <!-- Own line under the tag: long titles were cut off next to it. -->
+                <TextView
+                    android:id="@+id/announcementBannerTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
 
                 <TextView
                     android:id="@+id/announcementBannerSubtitle"
