@@ -237,12 +237,23 @@ public class MiningFragment extends Fragment {
         }
     }
 
+    private void setAdSlotHeight(int height) {
+        if (nativeAdMiningContainer == null) return;
+        ViewGroup.LayoutParams lp = nativeAdMiningContainer.getLayoutParams();
+        if (lp == null) return;
+        lp.height = height;
+        nativeAdMiningContainer.setLayoutParams(lp);
+    }
+
     private void loadNativeAdMining() {
         if (nativeAdMiningContainer == null || nativeAdMiningLoaded || getContext() == null || isHidden()) return;
         // INVISIBLE (not GONE): avoids the MediaView SurfaceView position-lag bug that
         // renders a video creative outside the ad view when first revealed (see
         // HomeFragment.loadNativeAdHome() for the full explanation).
         nativeAdMiningContainer.setVisibility(View.INVISIBLE);
+        // ...but 1px tall while loading: INVISIBLE alone kept the whole ad's height as a
+        // blank gap between the start button and the orb until (and unless) an ad arrived.
+        setAdSlotHeight(1);
         NativeAdView adView = nativeAdMiningContainer.findViewById(R.id.native_ad_view);
         if (adView == null) return;
         NativeAdManager.getInstance().loadNativeAd(requireContext(),
@@ -254,7 +265,7 @@ public class MiningFragment extends Fragment {
                         if (!isAdded() || nativeAdMiningContainer == null) return;
                         nativeAdMiningLoaded = true;
                         NativeAdManager.getInstance().populateNativeAdView(nativeAd, adView);
-                        nativeAdMiningContainer.requestLayout();
+                        setAdSlotHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
                         nativeAdMiningContainer.setVisibility(View.VISIBLE);
                     }
                     @Override
@@ -382,7 +393,7 @@ public class MiningFragment extends Fragment {
                             SessionStartGuide.maybeShow(requireActivity());
                             if (settledLyx > 0) {
                                 ToastUtils.showSuccess(requireContext(), "+"
-                                        + String.format(java.util.Locale.US, "%.2f", settledLyx)
+                                        + String.format(java.util.Locale.US, "%,.2f", settledLyx)
                                         + " LYX added to your balance · New 24h session started");
                             } else {
                                 ToastUtils.showSuccess(requireContext(), "24h mining session active — 1x rate");
@@ -434,7 +445,7 @@ public class MiningFragment extends Fragment {
         // 1. Live Lifetime Balance
         double balance = UserRepository.getInstance().getLiveLifetimeBalance(requireContext());
         if (txtMiningBalance != null) {
-            txtMiningBalance.setText(String.format(Locale.US, "%.2f", balance));
+            txtMiningBalance.setText(String.format(Locale.US, "%,.2f", balance));
         }
 
         // 2. Effective Rate per Hour
@@ -500,7 +511,7 @@ public class MiningFragment extends Fragment {
                 txtHashrateSub.setText(formatElapsed(elapsed) + " / 24h");
             } else {
                 txtHashrateValue.setText("0.0%");
-                txtHashrateSub.setText("Session Paused");
+                txtHashrateSub.setText("Not started");
             }
         }
 
@@ -606,7 +617,7 @@ public class MiningFragment extends Fragment {
                     UserRepository.getInstance().settleExpiredSessionIfDue(requireContext(), (start, credited) -> {
                         if (!isAdded() || getContext() == null) return;
                         ToastUtils.showSuccess(requireContext(), "+"
-                                + String.format(Locale.US, "%.2f", credited) + " LYX auto-credited");
+                                + String.format(Locale.US, "%,.2f", credited) + " LYX auto-credited");
                         refreshMiningUI();
                     });
                     if (isMiningSessionActive) {

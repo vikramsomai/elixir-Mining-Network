@@ -182,8 +182,10 @@ public final class AnnouncementStore {
                     @Override public void onCancelled(DatabaseError e) { done.run(); }
                 });
 
+        // Only announcements newer than the last one seen: usually none, so this downloads
+        // almost nothing (it used to fetch the newest 20 on every badge refresh).
         FirebaseDatabase.getInstance().getReference("announcements").child("feed")
-                .orderByChild("publishedAt").limitToLast(20)
+                .orderByChild("publishedAt").startAt((double) (lastSeen + 1)).limitToLast(20)
                 .get()
                 .addOnSuccessListener(snap -> {
                     int n = 0;
