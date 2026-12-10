@@ -1,32 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Squad: two people, outline style matching the other bottom-nav icons (2px round strokes). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Clean Minimalist Stats / Analytics Bar Chart -->
+    <!-- front person: head -->
     <path
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M 3,21 L 21,21" />
+        android:pathData="M 13,7 A 4,4 0 1,1 5,7 A 4,4 0 1,1 13,7 Z" />
+    <!-- front person: shoulders -->
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M 7,21 L 7,14" />
+        android:pathData="M 2,21 L 2,19 C 2,16.8 3.8,15 6,15 L 12,15 C 14.2,15 16,16.8 16,19 L 16,21" />
+    <!-- back person: head (right half) -->
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M 12,21 L 12,9" />
+        android:pathData="M 16,3.13 C 17.77,3.58 19,5.17 19,7 C 19,8.83 17.77,10.42 16,10.87" />
+    <!-- back person: shoulder -->
     <path
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2.2"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M 17,21 L 17,4" />
+        android:pathData="M 22,21 L 22,19 C 22,17.18 20.77,15.59 19,15.13" />
 </vector>
