@@ -155,8 +155,8 @@ public final class ShareCardGenerator {
         double coreCircleBoost = repo.getTrustCircleBoost();
         boolean ad2xActive = EarningFormula.isAd2xActive(user.boostExpiresAt,
                 AntiCheatValidator.getInstance(ctx).getServerTime());
-        // Squad boost mirrors the tiered math already used for the Active Squad Boost banner.
-        double activeSquadBoost = SquadBoostMath.computeBoostPct(user.verifiedReferrals) / 100.0;
+        // activeReferrals: verified teammates mining at this user's last session start (set by the server).
+        double activeSquadBoost = SquadBoostMath.computeBoostPct(user.activeReferrals, user.isAmbassador) / 100.0;
         double effectiveRate = EarningFormula.calculateEffectiveRate(
                 baseRate, user.isOgLegend, coreCircleBoost, activeSquadBoost, ad2xActive);
 

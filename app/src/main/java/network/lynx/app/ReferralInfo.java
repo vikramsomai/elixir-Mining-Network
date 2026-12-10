@@ -75,6 +75,17 @@ public class ReferralInfo {
         this.joinDate = joinDate;
     }
 
+    /** Verified and mining right now: the members the server's squad boost counts. */
+    private boolean miningNow;
+
+    public boolean isMiningNow() {
+        return miningNow;
+    }
+
+    public void setMiningNow(boolean miningNow) {
+        this.miningNow = miningNow;
+    }
+
     public boolean isActive() {
         return isActive;
     }

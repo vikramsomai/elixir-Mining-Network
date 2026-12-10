@@ -304,6 +304,7 @@ public class ReferralFragment extends Fragment {
                         info.setV2ActiveDays((int) EconomyApi.l(m, "v2ActiveDays"));
                         info.setStatus("verified".equals(EconomyApi.s(m, "status")) ? "verified" : "pending");
                         info.setActive(EconomyApi.b(m, "isActive"));
+                        info.setMiningNow(EconomyApi.b(m, "miningNow"));
                         if ("verified".equals(info.getStatus())) {
                             if (info.isActive()) activeList.add(info); else inactiveList.add(info);
                         } else {
@@ -327,21 +328,26 @@ public class ReferralFragment extends Fragment {
     private void refreshUI() {
         if (!isAdded()) return;
 
-        // Boost: first 10 active at +5% each, beyond 10 at +2% each — NO cap
+        // Boost as the server pays it: +5% per verified teammate mining right now, capped.
         int active = activeList.size();
         int idle = inactiveList.size();
         int total = activeList.size() + inactiveList.size() + pendingList.size();
-        double boostPercent = SquadBoostMath.computeBoostPct(active);
-        double idleLossPercent = SquadBoostMath.computeIdleLossPct(active, idle);
+        int miningNow = 0;
+        for (ReferralInfo r : activeList) if (r.isMiningNow()) miningNow++;
+        int verified = active + idle;
+        UserRepository.UserProfile me = UserRepository.getInstance().getCurrentUser();
+        boolean ambassador = me != null && me.isAmbassador;
+        double boostPercent = SquadBoostMath.computeBoostPct(miningNow, ambassador);
+        double idleLossPercent = SquadBoostMath.computeIdleLossPct(miningNow, verified - miningNow, ambassador);
 
         if (squadBoostPercent != null) {
             squadBoostPercent.setText("+" + (int) boostPercent + "%");
         }
         if (squadBoostSubtitle != null) {
-            int squadSize = active + idle;
-            String text = "Active Squad Boost: +" + (int) boostPercent + "% (" + active + "/" + squadSize + " Online)";
+            // The big number above already shows the boost: say where it comes from.
+            String text = miningNow + " of " + verified + " verified teammates mining now";
             if (idleLossPercent > 0) {
-                text += " · +" + (int) idleLossPercent + "% Paused (" + idle + " Idle)";
+                text += " · +" + (int) idleLossPercent + "% more if the rest mine";
             }
             squadBoostSubtitle.setText(text);
         }

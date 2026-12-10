@@ -1299,6 +1299,9 @@ exports.getMyReferrals = functions.https.onCall(async (data, context) => {
       v2ActiveDays: num(u.v2ActiveDays),
       status: isVerified ? "verified" : "pending",
       isActive: u.isSessionActive === true || (lastActiveAt > 0 && now - lastActiveAt < DAY),
+      // The squad boost counts only verified members mining right now (same rule as
+      // countVerifiedReferrals' activeVerified), so the app can show the boost it will get.
+      miningNow: isVerified && u.isSessionActive === true && num(u.sessionEndAt) > now,
     });
   });
   await db.ref(`users/${uid}`).update({verifiedReferrals: verified, referralCount: list.length, squadActiveToday: activeToday});

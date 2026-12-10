@@ -1184,7 +1184,7 @@ public class HomeFragment extends Fragment {
         if (user == null || getContext() == null) return 0.0;
         double baseRate = EarningFormula.SESSION_BASE_RATE;
         int maxSquad = user.isAmbassador ? 50 : 10;
-        int activeSquad = Math.max(0, Math.min(maxSquad, user.verifiedReferrals));
+        int activeSquad = Math.max(0, Math.min(maxSquad, user.activeReferrals));
         double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
         double trustBoost = UserRepository.getInstance().getTrustCircleBoost();
         long serverNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
@@ -1367,7 +1367,7 @@ public class HomeFragment extends Fragment {
     private void updateSquadBoostIndicator(UserRepository.UserProfile user) {
         if (!isAdded()) return;
         int maxSquad = (user != null && user.isAmbassador) ? 50 : 10;
-        int activeSquad = user != null ? Math.max(0, Math.min(maxSquad, user.verifiedReferrals)) : 0;
+        int activeSquad = user != null ? Math.max(0, Math.min(maxSquad, user.activeReferrals)) : 0;
         if (squadBoostProgressRow != null) squadBoostProgressRow.setVisibility(View.VISIBLE);
         if (squadBoostProgressText != null) {
             squadBoostProgressText.setText(activeSquad + "/" + maxSquad);
@@ -2035,7 +2035,7 @@ public class HomeFragment extends Fragment {
                             long elapsedMs = Math.min(SESSION_MS, Math.max(0, SESSION_MS - remaining));
                             double baseRate = EarningFormula.SESSION_BASE_RATE;
                             int maxSquad = user.isAmbassador ? 50 : 10;
-                            int activeSquad = Math.max(0, Math.min(maxSquad, user.verifiedReferrals));
+                            int activeSquad = Math.max(0, Math.min(maxSquad, user.activeReferrals));
                             double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
                             double trustBoost = UserRepository.getInstance().getTrustCircleBoost();
                             long tickServerNow = AntiCheatValidator.getInstance(requireContext()).getServerTime();
@@ -2273,7 +2273,7 @@ public class HomeFragment extends Fragment {
             boolean ad2xActive = EarningFormula.isAd2xActive(boostExpiresAt, serverNowForRateSummary);
             if (u != null) {
                 int maxSquad = u.isAmbassador ? 50 : 10;
-                int activeSquad = Math.max(0, Math.min(maxSquad, u.verifiedReferrals));
+                int activeSquad = Math.max(0, Math.min(maxSquad, u.activeReferrals));
                 double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
                 double trustBoost = UserRepository.getInstance().getTrustCircleBoost();
                 mult = EarningFormula.calculateEffectiveRate(1.0, u.isOgLegend, trustBoost, squadBoost, ad2xActive);

@@ -95,8 +95,10 @@ public class MonthlySquadStandingsManager {
                         }
                     }
 
-                    // Sort by rank asc
+                    // Sort by rank asc, then number the shown rows 1..n: rows skipped above
+                    // (accounts excluded from rewards) left gaps, e.g. 1, 2, 3, 4, 6.
                     Collections.sort(entries, (a, b) -> Integer.compare(a.getRank(), b.getRank()));
+                    for (int i = 0; i < entries.size(); i++) entries.get(i).setRank(i + 1);
                 }
 
                 // If the user has no entry yet, synthesize a zero entry so their card still shows

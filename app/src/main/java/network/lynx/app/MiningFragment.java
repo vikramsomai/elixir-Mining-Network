@@ -444,7 +444,7 @@ public class MiningFragment extends Fragment {
         double baseRate = EarningFormula.SESSION_BASE_RATE;
         boolean ogLegend = user != null && user.isOgLegend;
         int maxSquad = (user != null && user.isAmbassador) ? 50 : 10;
-        int activeSquad = Math.max(0, Math.min(maxSquad, user != null ? user.verifiedReferrals : 0));
+        int activeSquad = Math.max(0, Math.min(maxSquad, user != null ? user.activeReferrals : 0));
         double squadBoost = activeSquad * EarningFormula.SQUAD_BOOST_PER_MEMBER;
         double trustBoost = UserRepository.getInstance().getTrustCircleBoost();
         long serverNowForRate = AntiCheatValidator.getInstance(requireContext()).getServerTime();
