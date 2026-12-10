@@ -240,7 +240,7 @@ public class RewardsHubActivity extends AppCompatActivity {
             if (!(o instanceof Map)) continue;
             @SuppressWarnings("unchecked") Map<String, Object> r = (Map<String, Object>) o;
             i++;
-            c.addView(rankRow(i, str(r, "name"), String.format(Locale.US, "%.1f", EconomyApi.d(r, "earned")),
+            c.addView(rankRow(i, str(r, "name"), String.format(Locale.US, "%,.1f", EconomyApi.d(r, "earned")),
                     EconomyApi.b(r, "me"), i <= move));
             if (i >= 15 && rank <= 15) break;
         }
