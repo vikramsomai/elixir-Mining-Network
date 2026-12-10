@@ -46,6 +46,7 @@ import java.util.Map;
 
 public class ReferralFragment extends Fragment {
     private static final String TAG = "ReferralFragment";
+    private ChristmasSprintCard christmasSprint;
 
     // Boost summary
     private TextView squadBoostPercent, squadBoostSubtitle, squadActiveCount;
@@ -97,6 +98,9 @@ public class ReferralFragment extends Fragment {
         // MainActivity.setupViews() - applying it again here double-stacked the gap.
         try {
             initializeViews(view);
+            if (getActivity() != null) {
+                christmasSprint = new ChristmasSprintCard(getActivity(), view.findViewById(R.id.christmasSprintCard));
+            }
             setupClickListeners();
             loadReferralData();
             joinHighlightListener = user -> {
@@ -458,6 +462,7 @@ public class ReferralFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (christmasSprint != null) christmasSprint.stop();
         if (joinHighlightListener != null) {
             UserRepository.getInstance().removeUserDataListener(joinHighlightListener);
             joinHighlightListener = null;
@@ -504,6 +509,13 @@ public class ReferralFragment extends Fragment {
         super.onResume();
         loadReferralData();
         updateAmbassadorSprintBanner();
+        if (christmasSprint != null) christmasSprint.show();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (christmasSprint != null) christmasSprint.stop();
     }
 
     /** Remote-driven banner (Remote Config: ambassador_sprint_active/title/subtitle/youtube_url) -
