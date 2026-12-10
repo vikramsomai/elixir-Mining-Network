@@ -24,6 +24,7 @@ const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const fcm = require("./fcm"); // high-priority sends (see fcm.js)
 const crypto = require("crypto");
+const supabaseStats = require("./supabaseStats"); // candidate lists from the Supabase mirror
 
 admin.initializeApp();
 
@@ -73,14 +74,37 @@ exports.checkMiningComplete = functions.pubsub
       // server-only (startSession sets it; settlement leaves it alone), so the window is exact.
       // The old isSessionActive==true query downloaded up to 500 full user records (with
       // their ledger/history) every 5 minutes, mostly users still mining.
-      const snapshot = await db.ref("users")
-        .orderByChild("sessionEndAt")
-        .startAt(now - 30 * 60 * 1000)
-        .endAt(now)
-        .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
-        .once("value");
+      // Candidates come from the Supabase mirror (session_end_at), then each value is
+      // re-read from RTDB field by field: "already notified" first, so the 6 runs that see the
+      // same session cost a few bytes instead of the full user record each. RTDB query fallback.
+      const from = now - 30 * 60 * 1000;
+      const candidates = []; // {userId, u} with only the fields below
+      const uids = await supabaseStats.sessionsEndedBetween(from, now, CONFIG.MAX_NOTIFICATION_BATCH);
+      if (uids) {
+        const field = (uid, f) => db.ref(`users/${uid}/${f}`).once("value").then((x) => x.val());
+        await Promise.all(uids.map(async (uid) => {
+          const [isSessionActive, sessionStartAt, sessionEndAt, lastMiningNotifSession] = await Promise.all(
+            ["isSessionActive", "sessionStartAt", "sessionEndAt", "lastMiningNotifSession"].map((f) => field(uid, f)));
+          if (!isSessionActive || !sessionStartAt || !sessionEndAt || sessionEndAt > now) return;
+          if (lastMiningNotifSession === sessionStartAt) return;
+          const [fcmToken, sessionEffectiveRate, sessionBoostSegments] = await Promise.all(
+            ["fcmToken", "sessionEffectiveRate", "sessionBoostSegments"].map((f) => field(uid, f)));
+          candidates.push({userId: uid, u: {isSessionActive, sessionStartAt, sessionEndAt, lastMiningNotifSession,
+            fcmToken, sessionEffectiveRate, sessionBoostSegments}});
+        }));
+      } else {
+        const snapshot = await db.ref("users")
+          .orderByChild("sessionEndAt")
+          .startAt(from)
+          .endAt(now)
+          .limitToFirst(CONFIG.MAX_NOTIFICATION_BATCH)
+          .once("value");
+        snapshot.forEach((c) => {
+          candidates.push({userId: c.key, u: c.val() || {}});
+        });
+      }
 
-      if (!snapshot.exists()) {
+      if (!candidates.length) {
         console.log("No completed sessions found");
         return null;
       }
@@ -88,35 +112,31 @@ exports.checkMiningComplete = functions.pubsub
       const notifications = [];
       const updates = {};
 
-      snapshot.forEach((userSnap) => {
-        const userId = userSnap.key;
-        const isSessionActive = userSnap.child("isSessionActive").val();
-        const sessionStartAt = userSnap.child("sessionStartAt").val();
-        const sessionEndAt = userSnap.child("sessionEndAt").val();
+      for (const {userId, u} of candidates) {
+        const isSessionActive = u.isSessionActive;
+        const sessionStartAt = u.sessionStartAt;
+        const sessionEndAt = u.sessionEndAt;
         // isSessionActive==true alone just means "has an unclaimed session, done or not" -
         // still need this check to exclude sessions that are genuinely still running.
-        if (!isSessionActive || !sessionStartAt || !sessionEndAt || sessionEndAt > now) return;
+        if (!isSessionActive || !sessionStartAt || !sessionEndAt || sessionEndAt > now) continue;
 
-        const fcmToken = userSnap.child("fcmToken").val();
-        if (!fcmToken) return;
+        const fcmToken = u.fcmToken;
+        if (!fcmToken) continue;
 
         // Check if notification already sent for this exact session
-        const lastNotifSession = userSnap.child("lastMiningNotifSession").val();
-        if (lastNotifSession === sessionStartAt) return;
+        if (u.lastMiningNotifSession === sessionStartAt) continue;
 
         // sessionEffectiveRate is frozen at session start - a full 24h session's earned
-        // amount is deterministic from it alone, so this can report an accurate estimate
-        // without re-deriving the claim formula server-side (the actual credit still only
-        // happens in the client's own transaction, same as every other claim in this app).
-        // Same math as economy.js settleInto: stored rate (base rate if missing) for the
-        // session plus any mid-session boost segments, capped at 500.
-        const sessionEffectiveRate = Number(userSnap.child("sessionEffectiveRate").val()) || 25;
+        // amount is deterministic from it alone. Same math as economy.js settleInto: stored
+        // rate (base rate if missing) plus any mid-session boost segments, capped at 500.
+        const sessionEffectiveRate = Number(u.sessionEffectiveRate) || 25;
         let estimate = sessionEffectiveRate * 24;
-        userSnap.child("sessionBoostSegments").forEach((g) => {
-          const from = Math.max(Number(g.child("from").val()) || 0, sessionStartAt);
-          const to = Math.min(Number(g.child("to").val()) || 0, sessionEndAt);
-          if (to > from) estimate += ((to - from) / 3600000) * (Number(g.child("extra").val()) || 0);
-        });
+        for (const g of Object.values(u.sessionBoostSegments || {})) {
+          if (!g) continue;
+          const segFrom = Math.max(Number(g.from) || 0, sessionStartAt);
+          const segTo = Math.min(Number(g.to) || 0, sessionEndAt);
+          if (segTo > segFrom) estimate += ((segTo - segFrom) / 3600000) * (Number(g.extra) || 0);
+        }
         const estimatedEarned = Math.max(0, Math.min(estimate, 500));
 
         notifications.push({
@@ -131,7 +151,7 @@ exports.checkMiningComplete = functions.pubsub
 
         // Mark this session's reminder as sent - never touch isSessionActive/sessionStartAt.
         updates[`users/${userId}/lastMiningNotifSession`] = sessionStartAt;
-      });
+      }
 
       // Batch update Firebase
       if (Object.keys(updates).length > 0) {

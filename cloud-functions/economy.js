@@ -250,6 +250,26 @@ async function txUser(uid, mutate, opts) {
 }
 
 /**
+ * Reads only the named fields of users/{uid} (one small read each) instead of the whole
+ * record, which is what dominated the RTDB download bill. Returns null if all are missing.
+ * Use it for checks and read-only replies, never to decide a balance change: those still go
+ * through txUser, which reads the full record inside the transaction.
+ */
+async function readUserFields(uid, fields) {
+  const snaps = await Promise.all(fields.map((f) => db.ref(`users/${uid}/${f}`).once("value")));
+  const out = {};
+  let any = false;
+  fields.forEach((f, i) => {
+    const v = snaps[i].val();
+    if (v !== null) {
+      out[f] = v;
+      any = true;
+    }
+  });
+  return any ? out : null;
+}
+
+/**
  * Trims one history list after a write (see historyTrim.js). Best effort: runs after the
  * balance change has committed and never fails the caller.
  */
@@ -648,6 +668,13 @@ exports.startSession = functions.https.onCall(async (data, context) => {
 exports.settleSession = functions.https.onCall(async (data, context) => {
   const uid = requireAuth(context);
   const now = Date.now();
+  // Called on every app open; usually nothing is due. Same test as settleInto (non-forced):
+  // skip the full-record transaction unless an ended, unsettled session exists.
+  const pre = (await readUserFields(uid, ["sessionStartAt", "lastSettledSessionStartTime", "sessionEndAt"])) || {};
+  const preStart = num(pre.sessionStartAt);
+  if (!(preStart > 0) || preStart <= num(pre.lastSettledSessionStartTime) || now < sessionEnd(pre)) {
+    return {credited: 0, sessionStartAt: 0};
+  }
   const config = await readConfig();
   const r = await txUser(uid, (user) => {
     const s = settleInto(user, now, false, config);
@@ -1274,6 +1301,10 @@ exports.getMyReferrals = functions.https.onCall(async (data, context) => {
 exports.recordActiveDay = functions.https.onCall(async (data, context) => {
   const uid = requireAuth(context);
   const today = utcDay(Date.now());
+  // Already recorded today (the usual case on every app open after the first): same result
+  // as the transaction's abort, without downloading the whole record.
+  const seen = await db.ref(`users/${uid}/daily_active_days/${today}`).once("value");
+  if (seen.exists()) return {recorded: false, v2ActiveDays: null};
   const r = await txUser(uid, (user) => {
     const days = user.daily_active_days || {};
     if (days[today]) return {abort: true};
@@ -1298,6 +1329,13 @@ exports.syncEmailVerified = functions.https.onCall(async (data, context) => {
 /** One-time Lynx 2.0 migration (LegacyMigrationManager): legacy balance -> starter LYX + OG tier. */
 exports.migrateLegacy = functions.https.onCall(async (data, context) => {
   const uid = requireAuth(context);
+  // Already migrated and reported (every user after their first open): answer from 4 small
+  // fields, exactly what the transaction's abort branch returns.
+  const pre = await readUserFields(uid, ["v2Migrated", "v2MigrationNotified", "isOgFounder", "legacyCoinsSnapshot"]);
+  if (pre && pre.v2Migrated === true && pre.v2MigrationNotified !== false) {
+    return {migrated: true, isNewMigration: false, isOgFounder: pre.isOgFounder === true,
+      legacySnapshot: num(pre.legacyCoinsSnapshot), starterLyx: 0};
+  }
   const r = await txUser(uid, (user) => {
     if (user.v2Migrated === true) {
       // Converted inside another call (txUser) and not yet reported: report it once, so the
@@ -1357,6 +1395,15 @@ exports.rolloverSeason = functions.https.onCall(async (data, context) => {
   const elapsed = Math.max(0, Math.floor((now - anchorStart) / durMs));
   const current = anchorNum + elapsed;
   const seasonStart = anchorStart + elapsed * durMs;
+
+  // Nothing to do (every open within a season): the transaction would only rewrite the same
+  // values. Requires v2Migrated so txUser's legacy conversion still happens through here.
+  const pre = await readUserFields(uid, ["v2Migrated", "season1SnapshotTaken", "legacyTotalCoins", "activeSeason", "seasonCoins"]);
+  if (pre && pre.v2Migrated === true &&
+      (pre.season1SnapshotTaken === true || num(pre.legacyTotalCoins) > 0) &&
+      typeof pre.activeSeason === "number" && pre.activeSeason >= current) {
+    return {activeSeason: current, seasonStartAt: seasonStart, seasonCoins: num(pre.seasonCoins), rolledOver: false};
+  }
 
   const r = await txUser(uid, (user) => {
     let rolled = false;
@@ -1440,10 +1487,15 @@ function sumLedger(ledger, from, to) {
 }
 
 /** Everything the Rewards hub shows, in one call. Read-only except league placement. */
+const ENGAGEMENT_FIELDS = ["missions", "mysteryBox", "squadActiveToday", "sessionsCompleted", "v2ActiveDays",
+  "streakFreezes", "lastLeagueResult", "streakCount", "league", "leagueTier", "weekEarn", "username",
+  "displayName", "totalcoins"];
 exports.getEngagement = functions.https.onCall(async (data, context) => {
   const uid = requireAuth(context);
   const now = Date.now();
-  const user = (await db.ref(`users/${uid}`).once("value")).val();
+  // Only the fields used below (and by missionsFor / ensureLeague / displayName / weekEarned),
+  // not the whole record: this runs on every Home screen load.
+  const user = await readUserFields(uid, ENGAGEMENT_FIELDS);
   if (!user) throw new functions.https.HttpsError("not-found", "Profile not found.");
 
   const m = missionsFor(user, now);

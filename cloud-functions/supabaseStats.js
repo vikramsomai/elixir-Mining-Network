@@ -38,4 +38,28 @@ async function networkStats(weekStart) {
   }
 }
 
-module.exports = {networkStats};
+/**
+ * Firebase uids whose mirrored session_end_at is in [from, to] (at most `limit`), or null on
+ * any problem. Used only to pick candidates; callers re-check every value in RTDB.
+ */
+async function sessionsEndedBetween(from, to, limit) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) return null;
+  try {
+    const q = `select=firebase_uid&session_end_at=gte.${Math.trunc(from)}&session_end_at=lte.${Math.trunc(to)}` +
+      `&order=session_end_at.asc&limit=${Math.trunc(limit)}`;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/users?${q}`, {
+      headers: {apikey: key, Authorization: `Bearer ${key}`},
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) throw new Error("not an array");
+    return rows.map((r) => r.firebase_uid).filter((u) => typeof u === "string" && u);
+  } catch (e) {
+    functions.logger.warn("Supabase sessionsEndedBetween failed, using RTDB", {error: String(e && e.message || e)});
+    return null;
+  }
+}
+
+module.exports = {networkStats, sessionsEndedBetween};
